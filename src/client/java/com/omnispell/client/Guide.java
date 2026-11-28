@@ -372,7 +372,9 @@ public final class Guide {
 				"Razza did not kill the wizards who came before. He unmade them, word by word, and scattered the words so no one could speak against him again.",
 				"That is why words lie in chests and in the pockets of monsters, why the old shrines still hold wells of essence, and why the worst of his servants sit sealed in domes of ice with a door that tells you how afraid to be.",
 				"The Enchanted Forest is where the unmade went. The familiars there were theirs. The faewood remembers them, which is why only its shelves can teach a gem to hold a charm.",
-				"You are what they left. Gather the words. Say his name back to him."));
+				"You are what they left. Gather the words. Say his name back to him.",
+				"DUNGEONS",
+				"Deep under the world lie roguelike dungeons, many floors down and never twice the same, with chests worth the climb back up. Some old structures on the surface open into dungeons of their own that you can enter with friends; they hold good loot and open again after a while. Islands and ruins float in the sky above. These only appear in land no one has explored yet."));
 		return s;
 	}
 }

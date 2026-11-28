@@ -45,7 +45,19 @@ afterEvaluate {
 	}
 }
 
+repositories {
+	// Modrinth's maven, for the dungeon mods carried inside the Omnispell jar.
+	exclusiveContent {
+		forRepository { maven { name = "Modrinth"; url = "https://api.modrinth.com/maven" } }
+		filter { includeGroup "maven.modrinth" }
+	}
+}
+
 dependencies {
+	// Dungeons carried inside the Omnispell jar (open-licensed only), so updating Omnispell alone brings them.
+	include "maven.modrinth:roguelikedungeons:fabric-2.1.2+mc26.3"
+	include "maven.modrinth:dungeonz:1.4.0+26.3-fabric"
+	include "maven.modrinth:mss-moogs-soaring-structures:2.2.0"
 	// To change the versions see the gradle.properties file
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
