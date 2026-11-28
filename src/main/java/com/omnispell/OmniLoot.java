@@ -50,6 +50,8 @@ public final class OmniLoot {
 				if (context.getRandom().nextInt(3) == 0) drops.add(com.omnispell.familiar.Familiars.randomEgg(context.getRandom()));
 				return;
 			}
+			String ns = colon < 0 ? "minecraft" : name.substring(0, colon);
+			if (ns.equals("roguelike") || ns.equals("dungeonz")) dungeonLoot(ns, path, context, drops);
 			double chance = Omnispell.CONFIG.scrollChestChance * bias(opener);
 			RandomSource random = context.getRandom();
 			int[] range = chestRarity(path);
@@ -111,6 +113,46 @@ public final class OmniLoot {
 	}
 
 	/** Lowest and highest scroll rarity for a chest, from where it is. Works for other mods' chests by name too. */
+	/** Omnispell's own enchantments, for books found in dungeons (Soul Bind too). */
+	private static final String[] BOOK_ENCHANTMENTS = {
+			"omnispell:reservoir", "omnispell:wellspring", "omnispell:alacrity", "omnispell:attunement", "omnispell:deepwell", "omnispell:eloquence",
+			"omnispell:ember_ward", "omnispell:featherstep", "omnispell:fleetfoot", "omnispell:flow", "omnispell:fortune", "omnispell:leech",
+			"omnispell:potency", "omnispell:quickening", "omnispell:renewal", "omnispell:stoneskin", "omnispell:vigor", "omnispell:warding",
+			com.soulbind.SoulBind.ENCHANTMENT_ID};
+
+	/**
+	 * The dungeons Omnispell carries (Roguelike Dungeons, DungeonZ): every chest holds a word scroll, deeper and
+	 * boss chests rarer ones; often an enchanted book of Omnispell's own enchantments or Soul Bind; sometimes a
+	 * Soul Bind bundle.
+	 */
+	private static void dungeonLoot(String ns, String path, net.minecraft.world.level.storage.loot.LootContext context, java.util.List<ItemStack> drops) {
+		RandomSource random = context.getRandom();
+		int[] range;
+		if (ns.equals("dungeonz")) {
+			range = has(path, "boss", "extreme", "end_tier", "high_tier", "hard") ? new int[]{4, 5} : has(path, "mid_tier", "normal") ? new int[]{3, 4} : new int[]{2, 3};
+		} else {
+			range = path.endsWith("2") ? new int[]{2, 4} : new int[]{1, 3};
+		}
+		drops.add(WordScrollItem.ofRarity(range[0] + random.nextInt(range[1] - range[0] + 1)));
+		if (range[0] >= 4 && random.nextFloat() < 0.5f) drops.add(WordScrollItem.ofRarity(range[0]));
+		var registries = context.getLevel().registryAccess();
+		var enchantments = registries.lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
+		if (random.nextFloat() < 0.35f + 0.1f * range[0]) {
+			String id = BOOK_ENCHANTMENTS[random.nextInt(BOOK_ENCHANTMENTS.length)];
+			var holder = enchantments.get(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ENCHANTMENT, net.minecraft.resources.Identifier.parse(id)));
+			if (holder.isPresent()) {
+				int max = holder.get().value().getMaxLevel();
+				int level = Math.min(max, 1 + random.nextInt(Math.max(1, Math.min(max, range[1] - 1))));
+				ItemStack book = new ItemStack(net.minecraft.world.item.Items.ENCHANTED_BOOK);
+				net.minecraft.world.item.enchantment.EnchantmentHelper.updateEnchantments(book, m -> m.set(holder.get(), level));
+				drops.add(book);
+			}
+		}
+		if (random.nextFloat() < 0.08f + 0.04f * range[0]) {
+			drops.add(com.soulbind.SoulBind.createBundle(registries, 1 + random.nextInt(Math.min(3, range[0])), 0));
+		}
+	}
+
 	private static int[] chestRarity(String path) {
 		if (has(path, "end_city", "ancient_city")) return new int[]{4, 5};
 		if (has(path, "boss_lair_5", "boss_lair_6")) return new int[]{4, 5};

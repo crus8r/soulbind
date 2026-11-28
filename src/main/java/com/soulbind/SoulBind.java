@@ -187,7 +187,7 @@ public class SoulBind implements ModInitializer {
 		}
 	}
 
-	private static ItemStack createBundle(RegistryAccess registries, int soulBindLevel, int unbreakingLevel) {
+	public static ItemStack createBundle(RegistryAccess registries, int soulBindLevel, int unbreakingLevel) {
 		ItemStack bundle = new ItemStack(Items.BUNDLE);
 		Holder<Enchantment> soulBind = findEnchantment(registries, ENCHANTMENT_ID);
 		Holder<Enchantment> unbreaking = findEnchantment(registries, UNBREAKING_ID);

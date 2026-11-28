@@ -3965,6 +3965,25 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				boolean egg = end.getBlockState(podium).is(Blocks.DRAGON_EGG) || !end.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(podium).inflate(3), e -> e.getItem().is(Items.DRAGON_EGG)).isEmpty();
 				check(egg, "a dragon slain again leaves another egg (" + podium + ")");
 				end.setBlockAndUpdate(podium, Blocks.AIR.defaultBlockState());
+				// The dungeons Omnispell carries hold a word scroll in every chest, and often a book or a bundle.
+				var dungeonKey = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, net.minecraft.resources.Identifier.parse("roguelike:chests/weapon2"));
+				var dungeonTable = s.reloadableRegistries().getLootTable(dungeonKey);
+				if (dungeonTable != net.minecraft.world.level.storage.loot.LootTable.EMPTY) {
+					int scrolls = 0, books = 0, bundles = 0;
+					for (int roll = 0; roll < 30; roll++) {
+						var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(lv)
+								.withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, p.position())
+								.create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST);
+						for (ItemStack it : dungeonTable.getRandomItems(params)) {
+							if (it.is(OmniItems.WORD_SCROLL)) scrolls++;
+							if (it.is(Items.ENCHANTED_BOOK)) books++;
+							if (it.is(Items.BUNDLE)) bundles++;
+						}
+					}
+					check(scrolls >= 30 && books > 0 && bundles > 0, "Roguelike Dungeons chests hold scrolls every time, and books and bundles often (" + scrolls + " scrolls, " + books + " books, " + bundles + " bundles in 30 chests)");
+				} else {
+					check(true, "Roguelike Dungeons is not loaded in this run");
+				}
 				p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
 				p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, ItemStack.EMPTY);
 				for (int i = 0; i < p.getInventory().getContainerSize(); i++) { // only the cores this handed out; the starter bundle stays
