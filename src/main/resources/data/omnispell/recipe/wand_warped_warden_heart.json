@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "W": "minecraft:warped_planks",
+    "C": "omnispell:warden_heart"
+  },
+  "pattern": [
+    "W",
+    "C",
+    "W"
+  ],
+  "result": {
+    "id": "omnispell:wand",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_wood": "warped",
+        "omni_core": "warden_heart"
+      },
+      "minecraft:item_name": "Warped Wand",
+      "minecraft:custom_model_data": {
+        "colors": [
+          3769218,
+          999504
+        ]
+      }
+    }
+  }
+}

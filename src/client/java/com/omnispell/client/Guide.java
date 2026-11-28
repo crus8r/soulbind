@@ -107,12 +107,16 @@ public final class Guide {
 		}
 		wands.add("CORES");
 		for (WandParts.Core core : WandParts.CORES.values()) {
-			if (core.id.equals("nether_star")) continue; // boss cores are for you to discover
+			if (core.id.equals("nether_star") || core.id.equals("warden_heart")) continue; // boss cores are for you to discover
 			StringBuilder sb = new StringBuilder(core.label + " (" + core.words + " words): " + core.blurb);
 			for (Map.Entry<ManaPool, Integer> e : core.mana.entrySet()) sb.append(" +").append(e.getValue()).append("% ").append(e.getKey().label).append('.');
 			wands.add(sb.toString());
 		}
 		wands.add("Some cores come only from great foes. Those are not written here.");
+		wands.add("THE WANDWRIGHT'S BENCH");
+		wands.add("Recipe: three amethyst shards along the top; obsidian, a smithing table, obsidian in the middle; three obsidian along the bottom.");
+		wands.add("A beacon wand has two sockets for more cores. Hold the wand, a core in your other hand, and use the bench: the core is set in and the wand gains all it does (its reserves, its strength, its powers). With both sockets full, the core set first comes back to you whole. Use the bench with your other hand empty to take the last core out.");
+		wands.add("Sneak and use the bench twice to take any wand apart. Each of its cores comes back 60% of the time; the wood and the rest are lost.");
 		s.put("Wands", wands);
 		List<String> materials = new ArrayList<>();
 		materials.add("Every number here is exact, and it is what the game does. Four worn pieces of the same material give four times as much.");
@@ -162,7 +166,12 @@ public final class Guide {
 				"Sneak and use a placed waypoint to name the pair or change its colour. Both ends change together.",
 				"Travel costs Phase mana: 1 within 500 blocks, 2 within 2,000, 3 within 8,000, 4 beyond. With no Phase mana left, an ender pearl pays instead.",
 				"Crossing between worlds always takes an ender pearl.",
-				"Breaking a waypoint returns it, still bonded to its partner. A lone waypoint from an odd stack has no partner and cannot be placed."));
+				"Breaking a waypoint returns it, still bonded to its partner. A lone waypoint from an odd stack has no partner and cannot be placed.",
+				"No waypoint can be placed in the End.",
+				"SUMMONED WAYPOINTS",
+				"A wand with a Dragon Egg core (its own, or set into a beacon) can summon a waypoint: sneak and use the wand on a block. It costs 3 Phase mana, and the egg needs twenty seconds before it can do it again. Not in the End. Sneak and use it again on the summoned waypoint to take it back, and the Phase comes back to you. The Egg button in the Spellbook switches this on and off.",
+				"Use the summoned waypoint to choose where it goes. The colours your waypoints wear are boxed, with their names above them; pick one and you are taken to a waypoint of that colour (one of them at random, if there are several) and the summoned one is spent. Landed at the wrong one? Use the waypoint you arrived at.",
+				"Below the colours are the realms: the Overworld, the Nether, the Aerial Hell, the Enchanted Forest and Razza's Prison. Pick one and the summoned waypoint becomes a way there for twenty seconds. Anyone may step onto it or use it before it closes."));
 		s.put("Potions", List.of(
 				"Brewing uses an Alchemy Cauldron, not a brewing stand: a cauldron, a blaze rod and an amethyst shard. Like all brewing, it waits for the Nether.",
 				"1. Charge it with blaze powder. Each powder is good for four brews.",
@@ -218,7 +227,7 @@ public final class Guide {
 				"Now and then a creature is born touched by magic. You can tell by its colour, the motes of it that hang about it, and sometimes its size. A hex stops their spells as it stops any special attack.",
 				"Troll Witch (a witch, shorter and green): cages you in mossy stone, or lays a cursed bog of soul sand under you that poisons.",
 				"Ice Drowned (pale blue): throws frost that chills and slows you; its blows freeze.",
-				"Blood Zombie Villager (deep red, rare): drinks your health to heal itself. It always drops a rare scroll, and sometimes a wizard's robe.",
+				"Blood Zombie Villager (deep red, rare, in the rags of an arcanist's robe): drinks your health to heal itself, and steps through the dark to your side when you keep away, or away from you when struck. An arcanist bitten by a zombie rises as one. It always drops a rare scroll, and sometimes a wizard's robe.",
 				"Magic Bunny (lilac): leaps very high and blinks away when struck.",
 				"Grave Zombie (grey-green, a little bigger): roots you in place when close. Weaver Spider (white): snares you in cobwebs. Sand Husk (sandy): blinds you with a blast of sand.",
 				"Hex Archer (violet): every arrow it looses carries an element of its own. Flash Creeper (pale blue): blinks in behind you. Void Enderman (deep purple): drags you toward it. Storm Pillager: calls lightning down where you stand.",
@@ -230,7 +239,7 @@ public final class Guide {
 				"Inside is a dark seal. Step close and the boss breaks out. It has a boss bar, an element it resists and one it is weak to, and tricks of its own.",
 				"Each boss drops word scrolls, rarer for harder lairs. Your first victory also teaches Conjuration.",
 				"The Bosses tab keeps count.",
-				"Razza is not in this world. When the Ender Dragon is dead, take a wand to its egg. The egg is not used up, so bring your friends."));
+				"Razza is not in this world. When the Ender Dragon is dead, take a wand to its egg. The egg is not used up, so bring your friends. A Dragon Egg wand can also open a way to his prison (see Realms and gates)."));
 		s.put("Dark magic", List.of(
 				"Spells made with forbidden words (Void, Blood, Death, Decay, Marrow, Fear, Pain, Flesh, Hollow) are dark magic, and so is anything the Oracle calls dark. They are very strong. Each cast fills your Corruption bar, which shows beside your mana whenever a forbidden spell is on the wand in hand.",
 				"Corruption drains away by itself, from full to nothing in about ten minutes, and is gone at once after ten minutes without a forbidden cast.",
@@ -353,7 +362,12 @@ public final class Guide {
 				"A realm of floating islands, dungeons and bosses of its own. Scrolls are two steps rarer.",
 				"THE END",
 				"Gate: find a stronghold with eyes of ender (blaze powder and an ender pearl) and fill the portal's frame with them.",
-				"The Ender Dragon guards a word, and its egg is how Razza is called. End cities hold the rarest scrolls, and dragon's breath is the strongest liquid to brew with."));
+				"The Ender Dragon guards a word, and its egg is how Razza is called. End cities hold the rarest scrolls, and dragon's breath is the strongest liquid to brew with.",
+				"The first dragon leaves the only egg the game gives. Call a dragon back with four end crystals on the exit portal and slay it again, and it leaves another egg: the only way to have more than one.",
+				"RAZZA'S PRISON",
+				"Opened by a Dragon Egg wand's summoned waypoint, once you have slain the Ender Dragon. A floor of black stone hangs in the dark there, and Razza waits at its centre whenever he is not already loose. The crying obsidian block past where you arrive leads back out to where you came in.",
+				"Mythwood grows there, and only there: the strongest wood for a wand (every reserve +20%, every spell +10% damage). The trees grow back whenever someone arrives.",
+				"Razza leaves a scroll of his own word, Mythicus, for each of you who does not know it. Mythicus is not dark magic, and a spell made with it costs what a middling spell costs, however strong it is."));
 		s.put("The world", List.of(
 				"Razza did not kill the wizards who came before. He unmade them, word by word, and scattered the words so no one could speak against him again.",
 				"That is why words lie in chests and in the pockets of monsters, why the old shrines still hold wells of essence, and why the worst of his servants sit sealed in domes of ice with a door that tells you how afraid to be.",

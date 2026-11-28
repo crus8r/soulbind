@@ -70,6 +70,8 @@ public class Omnispell implements ModInitializer {
 		com.omnispell.world.PortalRuins.register();
 		PlayerStore.register();
 		com.omnispell.waypoint.Waypoints.register();
+		com.omnispell.block.WandBenchBlock.register();
+		com.omnispell.waypoint.Summoning.register();
 		OmniNet.register();
 		OmniLoot.register();
 		OmniCommands.register();
@@ -133,6 +135,13 @@ public class Omnispell implements ModInitializer {
 					PlayerStore.save(player);
 					PlayerStore.syncState(player);
 				}
+				case "waypoint_summon" -> {
+					com.omnispell.player.PlayerData data = PlayerStore.get(player);
+					data.noWaypointSummon = !"on".equals(payload.arg());
+					PlayerStore.save(player);
+					PlayerStore.syncState(player);
+				}
+				case "summoned" -> com.omnispell.waypoint.Summoning.choose(player, payload.arg());
 				case "sync" -> {
 					PlayerStore.syncState(player);
 					PlayerStore.syncVitals(player);
@@ -255,6 +264,7 @@ public class Omnispell implements ModInitializer {
 			com.omnispell.world.MagicMobs.onEntityLoad(entity, level);
 			com.omnispell.world.MagicMobs.onArrow(entity);
 		});
+		net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.MOB_CONVERSION.register((previous, converted, params) -> com.omnispell.world.MagicMobs.onConversion(previous, converted));
 		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
 			com.omnispell.spell.Trails.clear();
 			com.omnispell.spell.Auras.clear();

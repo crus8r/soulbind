@@ -129,7 +129,34 @@ public final class MagicMobs {
 			var scale = mob.getAttribute(Attributes.SCALE);
 			if (scale != null) scale.setBaseValue(kind.scale);
 		}
+		// The blood zombie villager was an arcanist once: it wears what is left of the robes.
+		if (kind == Kind.BLOOD_VILLAGER && mob instanceof net.minecraft.world.entity.monster.zombie.ZombieVillager zv) {
+			zv.setVillagerData(zv.getVillagerData().withProfession(mob.level().registryAccess(), com.omnispell.world.Arcanist.PROFESSION));
+		}
 		if (mob.level() instanceof ServerLevel level) for (ServerPlayer viewer : level.players()) if (viewer.distanceToSqr(mob) < 96 * 96) mark(viewer, mob, kind);
+	}
+
+	/** An arcanist bitten by a zombie rises as a blood zombie villager. */
+	public static void onConversion(Mob previous, Mob converted) {
+		if (previous instanceof net.minecraft.world.entity.npc.villager.Villager villager && villager.getVillagerData().profession().is(com.omnispell.world.Arcanist.PROFESSION)
+				&& converted instanceof net.minecraft.world.entity.monster.zombie.ZombieVillager) {
+			become(converted, Kind.BLOOD_VILLAGER);
+		}
+	}
+
+	/** A blood zombie villager steps through the dark to somewhere near a spot. True if it went. */
+	private static boolean bloodStep(ServerLevel level, Mob mob, Vec3 near, double spread) {
+		for (int i = 0; i < 8; i++) {
+			double x = near.x + (mob.getRandom().nextDouble() - 0.5) * spread, z = near.z + (mob.getRandom().nextDouble() - 0.5) * spread;
+			double fx = mob.getX(), fy = mob.getY(), fz = mob.getZ();
+			if (mob.randomTeleport(x, near.y + 1, z, true, net.minecraft.tags.BlockTags.ENDERMAN_DOES_NOT_TELEPORT_TO)) {
+				level.sendParticles(new net.minecraft.core.particles.DustParticleOptions(Kind.BLOOD_VILLAGER.color, 1.4f), fx, fy + 1, fz, 20, 0.3, 0.6, 0.3, 0);
+				level.sendParticles(ParticleTypes.PORTAL, mob.getX(), mob.getY() + 1, mob.getZ(), 20, 0.3, 0.6, 0.3, 0.3);
+				level.playSound(null, mob.blockPosition(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.HOSTILE, 0.8f, 0.7f);
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private static void mark(ServerPlayer viewer, Mob mob, Kind kind) {
@@ -187,7 +214,8 @@ public final class MagicMobs {
 				level.playSound(null, p.blockPosition(), SoundEvents.GLASS_BREAK, SoundSource.HOSTILE, 0.8f, 1.4f);
 			}
 			case BLOOD_VILLAGER -> {
-				if (d > 12) return false;
+				// Too far to drink from: it steps through the dark to your side instead.
+				if (d > 12) return d <= 28 && bloodStep(level, mob, p.position(), 5);
 				Fx.line(level, to, from, kind.color, null, 3);
 				float before = p.getHealth();
 				p.hurtServer(level, magic(level, mob), 3f);
@@ -281,6 +309,11 @@ public final class MagicMobs {
 	public static void afterDamage(LivingEntity entity, DamageSource source, float dealt) {
 		if (dealt <= 0) return;
 		if (kindOf(source.getEntity()) == Kind.ICE_DROWNED) entity.setTicksFrozen(Math.max(entity.getTicksFrozen(), 160));
+		// A blood zombie villager that is hurt sometimes slips away and comes at you from another side.
+		if (entity instanceof Mob mob && kindOf(mob) == Kind.BLOOD_VILLAGER && mob.isAlive() && mob.level() instanceof ServerLevel level && mob.getRandom().nextFloat() < 0.35f) {
+			Entity attacker = source.getEntity();
+			bloodStep(level, mob, attacker != null ? attacker.position() : mob.position(), 10);
+		}
 		if (entity instanceof Mob mob && kindOf(mob) == Kind.MAGIC_BUNNY && mob.isAlive() && mob.level() instanceof ServerLevel level) {
 			for (int i = 0; i < 8; i++) {
 				double x = mob.getX() + (mob.getRandom().nextDouble() - 0.5) * 12, z = mob.getZ() + (mob.getRandom().nextDouble() - 0.5) * 12;

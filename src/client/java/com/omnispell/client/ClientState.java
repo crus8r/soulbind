@@ -42,6 +42,7 @@ public final class ClientState {
 	}
 	/** Whether sprinting with a wand in hand gives the Phase-powered speed boost. Kept on the server. */
 	public static boolean wandSprint = true;
+	public static boolean waypointSummon = true;
 
 	public static int essence;
 	public static int essenceCap = 100;
@@ -108,6 +109,7 @@ public final class ClientState {
 		if (folders == null) folders = new ArrayList<>();
 		maxWords = json.get("maxWords").getAsInt();
 		wandSprint = !json.has("wandSprint") || json.get("wandSprint").getAsBoolean();
+		waypointSummon = !json.has("waypointSummon") || json.get("waypointSummon").getAsBoolean();
 		if (words == null) words = new LinkedHashSet<>();
 		if (spellTypes == null) spellTypes = new LinkedHashSet<>();
 		if (spells == null) spells = new ArrayList<>();

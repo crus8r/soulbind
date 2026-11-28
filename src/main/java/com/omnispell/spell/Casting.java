@@ -70,18 +70,24 @@ public final class Casting {
 		if (!player.getAbilities().instabuild) com.omnispell.player.Mana.spend(player, com.omnispell.player.ManaPool.FORCE, BOLT_COST);
 		BOLT_READY.put(player.getUUID(), now + 12);
 		ServerLevel level = player.level();
-		com.omnispell.item.WandParts.Core core = com.omnispell.item.WandParts.core(WandItem.core(wand));
+		com.omnispell.item.WandParts.Core core = WandItem.effectiveCore(wand);
 		float damage = 2.5f + Math.max(0, core.words - 3) * 0.25f;
+		boolean sonic = core.has("warden"); // the Warden's heart: the bolt is a small sonic blast, twice as strong
+		if (sonic) damage *= 2;
 		net.minecraft.world.phys.Vec3 from = Targeting.hand(player);
 		net.minecraft.world.entity.LivingEntity target = Targeting.entity(player, 20);
 		net.minecraft.world.phys.Vec3 to = target != null ? target.position().add(0, target.getBbHeight() * 0.6, 0) : Targeting.point(player, 20);
 		net.minecraft.world.phys.Vec3 step = to.subtract(from);
-		int points = Math.max(2, (int) (step.length() * 2));
-		for (int i = 1; i <= points; i++) {
-			net.minecraft.world.phys.Vec3 at = from.add(step.scale(i / (double) points));
-			level.sendParticles(net.minecraft.core.particles.ParticleTypes.WITCH, at.x, at.y, at.z, 1, 0, 0, 0, 0);
+		if (sonic) {
+			com.omnispell.spell.Sonic.rings(level, from, to, 0x2FA8B8);
+		} else {
+			int points = Math.max(2, (int) (step.length() * 2));
+			for (int i = 1; i <= points; i++) {
+				net.minecraft.world.phys.Vec3 at = from.add(step.scale(i / (double) points));
+				level.sendParticles(net.minecraft.core.particles.ParticleTypes.WITCH, at.x, at.y, at.z, 1, 0, 0, 0, 0);
+			}
+			level.playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_HIT, SoundSource.PLAYERS, 0.7f, 1.6f);
 		}
-		level.playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_HIT, SoundSource.PLAYERS, 0.7f, 1.6f);
 		if (target != null) target.hurtServer(level, level.damageSources().indirectMagic(player, player), damage);
 	}
 
@@ -92,6 +98,10 @@ public final class Casting {
 			return;
 		}
 		long now = Tasks.now();
+		if (WandItem.warding(player) && com.omnispell.item.CoreAbilities.holding(player, "warden")) {
+			player.sendOverlayMessage(Component.literal("Lower the ward to cast.").withStyle(ChatFormatting.GRAY));
+			return;
+		}
 		Map<String, Cooldown> cooldowns = COOLDOWNS.computeIfAbsent(player.getUUID(), k -> new HashMap<>());
 		Cooldown cd = cooldowns.get(spell.id);
 		if (cd != null && cd.ready > now) {
@@ -117,7 +127,7 @@ public final class Casting {
 		Modifiers.noteCast(player);
 		if ("fire".equals(spell.code.element) || "fire".equals(spell.element)) FIRE_UNTIL.put(player.getUUID(), now + (spell.isExploration() ? 500 : 100));
 		boolean done;
-		if (infinity(spell)) com.omnispell.player.Mana.DISCOUNT.set(com.omnispell.player.Mana.INFINITY_DISCOUNT);
+		if (discount(spell) < 1) com.omnispell.player.Mana.DISCOUNT.set(discount(spell));
 		try {
 			done = spell.isExploration() ? ExploreEffects.cast(cast) : Weapons.cast(cast) || CombatEffects.cast(cast);
 			if (done && spell.isExploration()) Wonders.afterCast(cast); // a spell may carry a second working
@@ -249,7 +259,7 @@ public final class Casting {
 			if (cost > 0 && cost < 10) cost *= 0.8 + 0.1 * Math.max(1, Math.min(5, spell.tier));
 			if (spell.hasCharge("Maxima")) cost *= 1.3;
 			if (spell.hasCharge("Minima")) cost *= 0.7;
-			if (infinity(spell)) cost *= com.omnispell.player.Mana.INFINITY_DISCOUNT;
+			cost *= discount(spell);
 			return cost;
 		}
 		if (spell != null && "conjuration".equals(spell.type)) {
@@ -261,14 +271,26 @@ public final class Casting {
 			else if (big) cost *= 1.5;
 			if (spell.hasCharge("Minima")) cost *= 0.6;
 			if (Conjuring.mountFor(spell) != null) cost *= 1.5; // a rider and its mount
-			if (infinity(spell)) cost *= com.omnispell.player.Mana.INFINITY_DISCOUNT;
+			cost *= discount(spell);
 			return cost;
 		}
 		if (spell == null || !"attack".equals(spell.type)) return 0;
 		double cost = 4 + 3 * Math.max(1, Math.min(5, spell.tier));
 		if (spell.hasCharge("Minima")) cost *= 0.6;
-		if (infinity(spell)) cost *= com.omnispell.player.Mana.INFINITY_DISCOUNT;
+		cost *= discount(spell);
 		return cost;
+	}
+
+	/** Mythicus is Razza's word, and not a dark one: its spells cost what a middling spell costs, whatever their tier. */
+	public static final double MYTHIC_DISCOUNT = 0.65;
+
+	public static boolean mythic(Spell spell) {
+		return spell != null && spell.words != null && spell.words.contains("base:Mythic");
+	}
+
+	/** What a spell pays of its full price: a tenth for Infinity, about two thirds for Mythicus, else all of it. */
+	public static double discount(Spell spell) {
+		return infinity(spell) ? com.omnispell.player.Mana.INFINITY_DISCOUNT : mythic(spell) ? MYTHIC_DISCOUNT : 1.0;
 	}
 
 	/** Infinity is the moderators' word: its spells cost almost nothing and come back almost at once. */
@@ -373,6 +395,6 @@ public final class Casting {
 
 	/** Core of a wand, for things outside a cast that want its bonuses. */
 	public static WandParts.Core coreOf(ItemStack wand) {
-		return WandParts.core(WandItem.core(wand));
+		return WandItem.effectiveCore(wand);
 	}
 }

@@ -3836,6 +3836,136 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				}
 			});
 			context.waitTicks(3);
+			// The late game: the Wandwright's Bench, beacon sockets, the Dragon Egg's waypoints, Razza's prison, the Warden's heart.
+			server.runOnServer(s -> {
+				ServerPlayer p = player(s);
+				ServerLevel lv = p.level();
+				p.teleportTo(lv, cHome[0].x + 40, cHome[0].y, cHome[0].z + 40, java.util.Set.of(), 0f, 0f, true);
+				BlockPos bench = p.blockPosition().offset(2, 0, 0);
+				lv.setBlockAndUpdate(bench, OmniItems.WAND_BENCH.defaultBlockState());
+				ItemStack beacon = WandItem.create("oak", "beacon");
+				p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, beacon);
+				p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, new ItemStack(OmniItems.WARDEN_HEART));
+				com.omnispell.block.WandBenchBlock.use(p, bench);
+				ItemStack held = p.getMainHandItem();
+				check(WandItem.sockets(held).equals(java.util.List.of("warden_heart")) && p.getOffhandItem().isEmpty(), "the bench sets a Warden's Heart into a beacon wand (" + WandItem.sockets(held) + ")");
+				check(WandItem.effectiveCore(held).has("warden") && WandItem.effectiveCore(held).has("beacon") && WandItem.effectiveCore(held).crit >= 20, "and the beacon wand carries the heart's powers and its crit");
+				p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, new ItemStack(Items.DRAGON_EGG));
+				com.omnispell.block.WandBenchBlock.use(p, bench);
+				p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, new ItemStack(Items.TOTEM_OF_UNDYING));
+				com.omnispell.block.WandBenchBlock.use(p, bench);
+				boolean heartBack = false;
+				for (int i = 0; i < p.getInventory().getContainerSize(); i++) if (p.getInventory().getItem(i).is(OmniItems.WARDEN_HEART)) heartBack = true;
+				check(WandItem.sockets(held).equals(java.util.List.of("dragon_egg", "totem_of_undying")) && heartBack, "with both sockets full, the core set first comes back whole (" + WandItem.sockets(held) + ")");
+				check(WandItem.keptOnDeath(held), "a beacon holding a Dragon Egg is kept on death");
+				com.omnispell.player.PlayerData data = PlayerStore.get(p);
+				check(WandItem.effectiveCore(held).mana.getOrDefault(com.omnispell.player.ManaPool.PHASE, 0) == 25, "beacon + egg: every reserve 15% + 10% deeper (" + WandItem.effectiveCore(held).mana + ")");
+				com.omnispell.block.WandBenchBlock.use(p, bench); // the off hand is empty again: the last core comes out
+				check(WandItem.sockets(held).equals(java.util.List.of("dragon_egg")), "an empty other hand takes the last core out");
+				check(WandItem.keptOnDeath(WandItem.create("oak", "dragon_egg")) && !WandItem.keptOnDeath(WandItem.create("oak", "flint")), "a Dragon Egg wand is kept on death, a flint one is not");
+				// Taking a wand apart: sneak and use twice.
+				p.setShiftKeyDown(true);
+				com.omnispell.block.WandBenchBlock.use(p, bench);
+				check(WandItem.isWand(p.getMainHandItem()), "the first sneak-use only warns");
+				com.omnispell.block.WandBenchBlock.use(p, bench);
+				p.setShiftKeyDown(false);
+				check(p.getMainHandItem().isEmpty(), "the second takes the wand apart");
+				lv.setBlockAndUpdate(bench, Blocks.AIR.defaultBlockState());
+				// Summoning a waypoint with the egg: 3 Phase; taking it back returns it; the egg then waits.
+				p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, WandItem.create("oak", "dragon_egg"));
+				var mode = p.gameMode.getGameModeForPlayer();
+				p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+				data.summonReady = 0;
+				data.mana[com.omnispell.player.ManaPool.PHASE.ordinal()] = com.omnispell.player.Mana.max(p, com.omnispell.player.ManaPool.PHASE);
+				double full = data.mana[com.omnispell.player.ManaPool.PHASE.ordinal()];
+				BlockPos sw = p.blockPosition().offset(0, 0, 3);
+				lv.setBlockAndUpdate(sw, Blocks.AIR.defaultBlockState());
+				com.omnispell.waypoint.Summoning.summon(p, lv, sw);
+				check(lv.getBlockState(sw).is(OmniItems.SUMMONED_WAYPOINT) && Math.abs(data.mana[com.omnispell.player.ManaPool.PHASE.ordinal()] - (full - 3)) < 0.01, "sneak-use with an egg wand summons a waypoint for 3 Phase");
+				com.omnispell.waypoint.Summoning.dismiss(p, lv, sw);
+				check(lv.getBlockState(sw).isAir() && Math.abs(data.mana[com.omnispell.player.ManaPool.PHASE.ordinal()] - full) < 0.01, "taking it back returns the Phase");
+				com.omnispell.waypoint.Summoning.summon(p, lv, sw);
+				check(lv.getBlockState(sw).isAir(), "and the egg waits twenty seconds before it summons again");
+				data.summonReady = 0;
+				com.omnispell.waypoint.Summoning.summon(p, lv.getServer().getLevel(net.minecraft.world.level.Level.END), new BlockPos(100, 70, 100));
+				check(data.summoned == null, "no waypoint can be summoned in the End");
+				// A colour: it takes you to a waypoint of that colour, and is spent.
+				data.summonReady = 0;
+				com.omnispell.waypoint.Summoning.summon(p, lv, sw);
+				BlockPos endA = p.blockPosition().offset(30, 0, 0);
+				lv.setBlockAndUpdate(endA, OmniItems.WAYPOINT.defaultBlockState().setValue(com.omnispell.waypoint.WaypointBlock.COLOR, 5));
+				com.omnispell.waypoint.Waypoints.place(lv, endA, "test-egg-pair", 5, "Far Field");
+				com.omnispell.waypoint.Summoning.choose(p, sw.getX() + " " + sw.getY() + " " + sw.getZ() + "|c|5");
+				boolean atFive = false;
+				for (var pr : com.omnispell.waypoint.Waypoints.pairs(s).values()) {
+					if (pr.color != 5) continue;
+					for (var en : pr.ends) if (en.dimension.equals(p.level().dimension().identifier().toString()) && p.blockPosition().closerThan(en.pos().above(), 2)) atFive = true;
+				}
+				check(atFive && lv.getBlockState(sw).isAir(), "a colour takes you to a waypoint of that colour, and the summoned one is spent (" + p.blockPosition() + ")");
+				p.teleportTo(lv, endA.getX() + 0.5, endA.getY() + 1, endA.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
+				// A realm: the Nether, open twenty seconds.
+				p.teleportTo(lv, sw.getX() + 0.5, sw.getY(), sw.getZ() - 2.5, java.util.Set.of(), 0f, 0f, true);
+				data.summonReady = 0;
+				com.omnispell.waypoint.Summoning.summon(p, lv, sw);
+				com.omnispell.waypoint.Summoning.choose(p, sw.getX() + " " + sw.getY() + " " + sw.getZ() + "|r|2");
+				check(p.level().dimension() == net.minecraft.world.level.Level.NETHER, "the Nether is a choice: you go through (" + p.level().dimension().identifier() + ")");
+				check(lv.getBlockState(sw).is(OmniItems.SUMMONED_WAYPOINT) && lv.getBlockState(sw).getValue(com.omnispell.waypoint.SummonedWaypointBlock.REALM) == 2, "and it stands open for the others");
+				BlockPos landed = p.blockPosition();
+				check(p.level().getBlockState(landed).getCollisionShape(p.level(), landed).isEmpty() && !p.level().getBlockState(landed.below()).isAir(), "you land somewhere you can stand (" + landed + ")");
+				// Razza's prison: raised on arrival, with mythwood and a way out.
+				data.bosses.add("ender_dragon");
+				com.omnispell.realm.RazzaRealm.enter(p, p.level(), landed);
+				ServerLevel prison = p.level();
+				check(com.omnispell.realm.RazzaRealm.is(prison), "a way to Razza's prison takes you there");
+				check(prison.getBlockState(com.omnispell.realm.RazzaRealm.EXIT).is(OmniItems.RAZZA_EXIT) && prison.getBlockState(new BlockPos(9, com.omnispell.realm.RazzaRealm.FLOOR_Y + 1, 9)).is(OmniItems.MYTHWOOD_LOG), "the chamber is raised, with mythwood trees and the way out");
+				com.omnispell.boss.BossDef razzaDef = null;
+				for (var e : prison.getAllEntities()) {
+					com.omnispell.boss.BossDef def = com.omnispell.boss.Bosses.defOf(e);
+					if (def != null && def.id.equals("razza")) {
+						razzaDef = def;
+						e.discard();
+					}
+				}
+				check(razzaDef != null, "and Razza waits at its centre");
+				prison.setBlockAndUpdate(new BlockPos(9, com.omnispell.realm.RazzaRealm.FLOOR_Y + 2, 9), Blocks.AIR.defaultBlockState());
+				com.omnispell.realm.RazzaRealm.build(prison);
+				check(prison.getBlockState(new BlockPos(9, com.omnispell.realm.RazzaRealm.FLOOR_Y + 2, 9)).is(OmniItems.MYTHWOOD_LOG), "the mythwood grows back");
+				com.omnispell.realm.RazzaRealm.leave(p);
+				check(p.level().dimension() == net.minecraft.world.level.Level.NETHER && p.blockPosition().closerThan(landed, 3), "the way out takes you back where you came in");
+				p.teleportTo(lv, cHome[0].x + 40, cHome[0].y, cHome[0].z + 40, java.util.Set.of(), 0f, 0f, true);
+				p.setGameMode(mode);
+				// Mythicus spells cost what a middling spell costs.
+				com.omnispell.spell.Spell plainBolt = new com.omnispell.spell.Spell();
+				plainBolt.type = "attack";
+				plainBolt.tier = 5;
+				plainBolt.words.addAll(java.util.List.of("base:Light", "command:Release", "intention:Malice"));
+				com.omnispell.spell.Spell mythBolt = new com.omnispell.spell.Spell();
+				mythBolt.type = "attack";
+				mythBolt.tier = 5;
+				mythBolt.words.addAll(java.util.List.of("base:Mythic", "command:Release", "intention:Malice"));
+				check(com.omnispell.spell.Casting.manaCost(mythBolt) < com.omnispell.spell.Casting.manaCost(plainBolt) * 0.7 && !mythBolt.forbidden(), "a Mythicus spell costs about two thirds, and is not dark magic");
+				// The blood zombie villager wears an arcanist's rags; a bitten arcanist becomes one.
+				var arcanist = EntityTypes.VILLAGER.create(lv, EntitySpawnReason.COMMAND);
+				arcanist.setVillagerData(arcanist.getVillagerData().withProfession(lv.registryAccess(), com.omnispell.world.Arcanist.PROFESSION));
+				var bitten = EntityTypes.ZOMBIE_VILLAGER.create(lv, EntitySpawnReason.COMMAND);
+				bitten.snapTo(p.getX() + 4, p.getY(), p.getZ(), 0f, 0f);
+				bitten.setNoAi(true);
+				lv.addFreshEntity(bitten);
+				com.omnispell.world.MagicMobs.onConversion(arcanist, bitten);
+				check(com.omnispell.world.MagicMobs.kindOf(bitten) == com.omnispell.world.MagicMobs.Kind.BLOOD_VILLAGER && bitten.getVillagerData().profession().is(com.omnispell.world.Arcanist.PROFESSION), "a bitten arcanist rises as a blood zombie villager, in its robes");
+				bitten.discard();
+				// A dragon called back and slain again leaves another egg.
+				ServerLevel end = lv.getServer().getLevel(net.minecraft.world.level.Level.END);
+				var dragon = EntityTypes.ENDER_DRAGON.create(end, EntitySpawnReason.COMMAND);
+				BlockPos podium = end.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, net.minecraft.world.level.dimension.end.EnderDragonFight.getPodiumLocation(BlockPos.ZERO));
+				com.omnispell.OmniLoot.dragonSlain(dragon, true);
+				boolean egg = end.getBlockState(podium).is(Blocks.DRAGON_EGG) || !end.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(podium).inflate(3), e -> e.getItem().is(Items.DRAGON_EGG)).isEmpty();
+				check(egg, "a dragon slain again leaves another egg (" + podium + ")");
+				end.setBlockAndUpdate(podium, Blocks.AIR.defaultBlockState());
+				p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+				p.getInventory().clearContent();
+			});
+			context.waitTicks(3);
 			// Thunder as sound: a thunderclap rolls out in front of you; Gravity drawing foes in slams them together.
 			net.minecraft.world.entity.Mob[] clapFoes = new net.minecraft.world.entity.Mob[2];
 			server.runOnServer(s -> {

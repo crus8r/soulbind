@@ -305,7 +305,17 @@ public final class Modifiers {
 			boolean boots = com.omnispell.item.Attire.wearingBoots(player);
 			boolean underfoot = boots && (source.is(DamageTypeTags.IS_FALL) || source.is(net.minecraft.world.damagesource.DamageTypes.LAVA) || source.is(DamageTypeTags.IS_FIRE));
 			double share = robe || underfoot ? 1.0 : 0.5; // the robe makes the ward stop a blow outright; the boots hold off fall and lava
-			double paid = Mana.spend(player, ManaPool.BARRIER, amount * share * 1.5) / 1.5;
+			double price = 1.5;
+			if (com.omnispell.item.CoreAbilities.holding(player, "warden")) {
+				// The Warden's heart: the ward does not break. Every blow and arrow stops outright for almost nothing;
+				// a boss's power, a blast, a sonic boom or plain magic still gets a quarter through. It heals nothing.
+				boolean fierce = com.omnispell.boss.Bosses.defOf(source.getEntity()) != null || source.is(DamageTypeTags.IS_EXPLOSION)
+						|| source.is(net.minecraft.world.damagesource.DamageTypes.SONIC_BOOM) || source.is(net.minecraft.world.damagesource.DamageTypes.MAGIC) || source.is(net.minecraft.world.damagesource.DamageTypes.INDIRECT_MAGIC);
+				boolean burning = source.is(DamageTypeTags.IS_FIRE) || source.is(DamageTypeTags.IS_FALL) || source.is(DamageTypes.DROWN) || source.is(DamageTypes.STARVE) || source.is(DamageTypes.WITHER);
+				share = burning && !underfoot ? 0 : fierce ? 0.75 : 1.0; // fire, falls and the like are not blows: the ward does not touch them
+				price = 0.1;
+			}
+			double paid = share <= 0 ? 0 : Mana.spend(player, ManaPool.BARRIER, amount * share * price) / price;
 			if (paid > 0) {
 				amount -= (float) paid;
 				// Unlike a shield it does not stop the whole blow, but it throws the attacker back hard.
@@ -378,7 +388,7 @@ public final class Modifiers {
 
 	/** Last Stand: once, survive a killing blow with a sliver of health. Returns false to cancel the death. */
 	private static boolean isTotemWand(net.minecraft.world.item.ItemStack stack) {
-		return com.omnispell.item.WandItem.isWand(stack) && "totem_of_undying".equals(com.omnispell.item.WandItem.core(stack));
+		return com.omnispell.item.WandItem.isWand(stack) && com.omnispell.item.WandItem.effectiveCore(stack).has("totem");
 	}
 
 	/** Once a second: say when a used totem wand is ready again. */

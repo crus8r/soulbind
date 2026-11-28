@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "W": "omnispell:mythwood_planks",
+    "C": "minecraft:turtle_scute"
+  },
+  "pattern": [
+    "W",
+    "C",
+    "W"
+  ],
+  "result": {
+    "id": "omnispell:wand",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_wood": "mythwood",
+        "omni_core": "turtle_scute"
+      },
+      "minecraft:item_name": "Mythwood Wand",
+      "minecraft:custom_model_data": {
+        "colors": [
+          6963120,
+          4702026
+        ]
+      }
+    }
+  }
+}

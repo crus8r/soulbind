@@ -27,7 +27,7 @@ public final class Cast {
 		this.level = player.level();
 		this.spell = spell;
 		this.wood = WandParts.wood(WandItem.wood(wand));
-		this.core = WandParts.core(WandItem.core(wand));
+		this.core = WandItem.effectiveCore(wand);
 		this.scale = Omnispell.CONFIG.valueScale;
 		this.range = Omnispell.CONFIG.spellRange * (spell.hasCharge("Focalis") ? 1.4 : 1.0);
 	}

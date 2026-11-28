@@ -94,6 +94,7 @@ public class OmnispellClient implements ClientModInitializer {
 		ClientPlayNetworking.registerGlobalReceiver(OmniNet.OpenBook.TYPE, (payload, context) -> context.client().gui.setScreen(new BookScreen()));
 		ClientPlayNetworking.registerGlobalReceiver(OmniNet.OpenWaypoint.TYPE, (payload, context) ->
 				context.client().gui.setScreen(new WaypointScreen(payload.pairId(), payload.name(), payload.color())));
+		ClientPlayNetworking.registerGlobalReceiver(OmniNet.OpenSummoned.TYPE, (payload, context) -> context.client().gui.setScreen(new SummonedScreen(payload.json())));
 		ClientPlayNetworking.registerGlobalReceiver(OmniNet.Shroud.TYPE, (payload, context) -> {
 			if (payload.ticks() <= 0) ClientState.shrouded.remove(payload.entityId());
 			else ClientState.shrouded.put(payload.entityId(), ClientState.clientTick + payload.ticks());

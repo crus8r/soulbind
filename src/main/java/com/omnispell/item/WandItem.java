@@ -32,6 +32,7 @@ public class WandItem extends Item {
 	private static final String WOOD = "omni_wood";
 	private static final String CORE = "omni_core";
 	private static final String SELECTED = "omni_selected";
+	private static final String SOCKETS = "omni_sockets";
 	private static final String SPELL = "omni_spell_";
 
 	public WandItem(Properties properties) {
@@ -59,6 +60,14 @@ public class WandItem extends Item {
 		lines.add(Component.literal(core.label + " core").withStyle(s -> s.withColor(core.color).withItalic(false)));
 		lines.add(Component.literal(wood.blurb + " " + core.blurb).withStyle(s -> s.withColor(ChatFormatting.GRAY).withItalic(true)));
 		lines.add(Component.literal("Spells of up to " + core.words + " words").withStyle(s -> s.withColor(ChatFormatting.DARK_GRAY).withItalic(false)));
+		if ("beacon".equals(core.id)) {
+			List<String> set = sockets(stack);
+			for (int i = 0; i < 2; i++) {
+				String text = i < set.size() ? "Socket: " + WandParts.core(set.get(i)).label + " core" : "Socket: empty";
+				int colour = i < set.size() ? WandParts.core(set.get(i)).color : 0x707070;
+				lines.add(Component.literal(text).withStyle(s -> s.withColor(colour).withItalic(false)));
+			}
+		}
 		int selected = selected(stack);
 		for (int i = 0; i < SLOTS; i++) {
 			Spell spell = spell(stack, i);
@@ -84,6 +93,35 @@ public class WandItem extends Item {
 
 	public static String core(ItemStack stack) {
 		return tag(stack).getStringOr(CORE, "flint");
+	}
+
+	/** The cores set into a beacon wand's two sockets (none for any other wand). */
+	public static List<String> sockets(ItemStack stack) {
+		String raw = tag(stack).getStringOr(SOCKETS, "");
+		List<String> out = new ArrayList<>();
+		if (!raw.isEmpty()) for (String id : raw.split(",")) if (!id.isBlank()) out.add(id);
+		return out;
+	}
+
+	public static void setSockets(ItemStack stack, List<String> cores) {
+		CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> {
+			if (cores.isEmpty()) tag.remove(SOCKETS);
+			else tag.putString(SOCKETS, String.join(",", cores));
+		});
+		refreshLook(stack);
+	}
+
+	/** The wand's core as it works: its own, plus whatever is set into its sockets. */
+	public static WandParts.Core effectiveCore(ItemStack stack) {
+		WandParts.Core core = WandParts.core(core(stack));
+		return "beacon".equals(core.id) ? WandParts.combine(core, sockets(stack)) : core;
+	}
+
+	/** A wand that is never lost when you die: a Totem or Dragon Egg core (set into a beacon or its own). */
+	public static boolean keptOnDeath(ItemStack stack) {
+		if (!isWand(stack)) return false;
+		WandParts.Core core = effectiveCore(stack);
+		return core.has("totem") || core.has("egg");
 	}
 
 	public static int selected(ItemStack stack) {

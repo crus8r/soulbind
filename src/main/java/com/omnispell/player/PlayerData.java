@@ -65,6 +65,15 @@ public final class PlayerData {
 	public boolean initialized;
 	/** True if this player switched off the wand's sprint boost in the Spellbook. */
 	public boolean noWandSprint;
+	/** True if this player switched off the Dragon Egg wand's waypoint summoning in the Spellbook. */
+	public boolean noWaypointSummon;
+	/** Where this player's summoned waypoint stands ("dimension x y z"), or null, and the Phase it cost. */
+	public String summoned;
+	public double summonedPhase;
+	/** Game time when the egg can summon again. */
+	public long summonReady;
+	/** Where to send this player back to from Razza's prison ("dimension x y z"). */
+	public String razzaReturn;
 	/** World time of the last forbidden spell: ten quiet minutes and corruption is gone. */
 	public long lastForbiddenAt;
 

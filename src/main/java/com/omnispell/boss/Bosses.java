@@ -629,6 +629,14 @@ public final class Bosses {
 			drop(entity, new ItemStack(Items.NETHER_STAR));
 			for (int i = 0; i < 3; i++) drop(entity, WordScrollItem.ofRarity(5));
 		}
+		if (def.id.equals("razza")) {
+			// Razza's own word, Mythicus: a scroll for each of those who bound him and do not know it yet, and one at least.
+			int scrolls = 0;
+			for (ServerPlayer player : level.players()) {
+				if (player.distanceToSqr(entity) <= 64 * 64 && !PlayerStore.get(player).words.contains("base:Mythic")) scrolls++;
+			}
+			for (int i = 0; i < Math.max(1, scrolls); i++) drop(entity, WordScrollItem.ofWord("base:Mythic"));
+		}
 		net.minecraft.world.entity.ExperienceOrb.award(level, entity.position(), 30 + tier * 40);
 		Fx.impact(level, entity.position(), def.element, 5);
 		for (ServerPlayer player : level.players()) {

@@ -86,7 +86,7 @@ public final class Mana {
 		if (!wand.isEmpty()) {
 			Integer bonus = WandParts.wood(WandItem.wood(wand)).mana.get(pool);
 			if (bonus != null) percent += bonus;
-			Integer coreBonus = WandParts.core(WandItem.core(wand)).mana.get(pool);
+			Integer coreBonus = WandItem.effectiveCore(wand).mana.get(pool);
 			if (coreBonus != null) percent += coreBonus;
 		}
 		for (EquipmentSlot slot : ARMOR) {
@@ -103,7 +103,7 @@ public final class Mana {
 	public static double regenMultiplier(ServerPlayer player) {
 		double percent = 0;
 		ItemStack wand = WandItem.heldWand(player);
-		if (!wand.isEmpty()) percent += WandParts.core(WandItem.core(wand)).regen;
+		if (!wand.isEmpty()) percent += WandItem.effectiveCore(wand).regen;
 		for (EquipmentSlot slot : ARMOR) {
 			percent += 15 * SoulBind.enchantmentLevel(player.getItemBySlot(slot), WELLSPRING);
 		}
@@ -132,7 +132,8 @@ public final class Mana {
 	 */
 	public static void wandUpkeep(ServerPlayer player) {
 		if (WandItem.warding(player)) {
-			if (spend(player, ManaPool.BARRIER, 2.0) < 2.0) player.stopUsingItem();
+			double upkeep = com.omnispell.item.CoreAbilities.holding(player, "warden") ? 0.2 : 2.0; // the Warden's heart costs next to nothing to hold up
+			if (spend(player, ManaPool.BARRIER, upkeep) < upkeep) player.stopUsingItem();
 			else if (player.tickCount % 40 < 10) player.level().sendParticles(net.minecraft.core.particles.ParticleTypes.ENCHANT, player.getX(), player.getY() + 1, player.getZ(), 3, 0.4, 0.5, 0.4, 0.0);
 		}
 		var speed = player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);

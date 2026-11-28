@@ -103,6 +103,10 @@ public class WaypointItem extends BlockItem {
 	public InteractionResult place(BlockPlaceContext context) {
 		ItemStack stack = context.getItemInHand();
 		String pairId = pairId(stack);
+		if (context.getLevel().dimension() == net.minecraft.world.level.Level.END) {
+			if (context.getPlayer() instanceof ServerPlayer player) player.sendOverlayMessage(Component.literal("The End will not hold a waypoint."));
+			return InteractionResult.FAIL;
+		}
 		if (pairId.isEmpty()) {
 			if (context.getPlayer() instanceof ServerPlayer player) {
 				player.sendOverlayMessage(Component.literal("A lone waypoint has no partner. Waypoints bond in twos."));

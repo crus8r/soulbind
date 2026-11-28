@@ -63,6 +63,7 @@ public final class WandParts {
 		public String element;
 		public final Map<com.omnispell.player.ManaPool, Integer> mana = new java.util.EnumMap<>(com.omnispell.player.ManaPool.class);
 		public String ability;        // a power of its own, worked in CoreAbilities
+		public final java.util.Set<String> abilities = new java.util.LinkedHashSet<>(); // every power it carries (a beacon's socketed cores add theirs)
 
 		Core mana(com.omnispell.player.ManaPool pool, int percent) {
 			mana.put(pool, percent);
@@ -71,7 +72,12 @@ public final class WandParts {
 
 		Core ability(String id) {
 			ability = id;
+			abilities.add(id);
 			return this;
+		}
+
+		public boolean has(String power) {
+			return abilities.contains(power);
 		}
 
 		Core element(String id) {
@@ -124,6 +130,7 @@ public final class WandParts {
 		wood(new Wood("pale_oak", "Pale Oak", 0xE5DBD9, "Ancient power over life and death.").mana(ManaPool.SPIRIT, 30).mana(ManaPool.PHASE, 15));
 		wood(new Wood("crimson", "Crimson", 0x7E3A56, "Grown in fire. Fire spells burn hotter.").element("fire").damage(5));
 		wood(new Wood("warped", "Warped", 0x398382, "Grown in shadow. Shadow spells strike deeper.").element("shadow").mana(ManaPool.PHASE, 15));
+		wood(new Wood("mythwood", "Mythwood", 0x6A3FB0, "Grown where Razza was bound. Every reserve runs a fifth deeper, and every spell strikes harder.").all(20).damage(10));
 
 		core("flint", "Flint", 0x565656, 3, "A beginner's core. It works.");
 		core("amethyst_shard", "Amethyst", 0xB38EF3, 3, "Arcane spells gain power.").element = "arcane";
@@ -139,7 +146,7 @@ public final class WandParts {
 		core("echo_shard", "Echo Shard", 0x0A5060, 6, "Spirit. Shadow spells gain power and return sooner.").element = "shadow";
 		CORES.get("echo_shard").haste = 10;
 		core("enchanting_table", "Obsidian", 0x24163A, 4, "A plain obsidian core. The table it came from leaves enchantments on the wand, by chance: Unbreaking, Soul Bind, or both.");
-		core("totem_of_undying", "Totem", 0xF2D35B, 6, "Life clings to it. Never lost when you die. Once every ten minutes, a blow that would kill you leaves you standing, while it is in hand or on your hotbar.").mending = 15;
+		core("totem_of_undying", "Totem", 0xF2D35B, 6, "Life clings to it. Never lost when you die. Once every ten minutes, a blow that would kill you leaves you standing, while it is in hand or on your hotbar.").ability("totem").mending = 15;
 		core("netherite_ingot", "Netherite", 0x5A575A, 6, "Overwhelming force.").damage = 25;
 		core("nether_star", "Nether Star", 0xF6F8C8, 7, "The Wither's heart. Power, speed and mana together.").damage = 20;
 		CORES.get("nether_star").haste = 15;
@@ -168,7 +175,9 @@ public final class WandParts {
 		core("dragon_breath", "Dragon's Breath", 0xC86AC8, 6, "Void spells gain power, and Spirit and Force run deeper.").element("void").mana(S, 20).mana(F, 20);
 		core("enchanted_golden_apple", "Enchanted Apple", 0xF7E25B, 6, "A charmed life. In hand or on your hotbar: fire, lava and projectiles do half their harm, paid for in Barrier mana, and while Barrier lasts they cannot kill you.").mending(15).mana(B, 20).ability("apple");
 		core("dragon_head", "Dragon Head", 0x2B1F33, 7, "The dragon's strength. All spells hit much harder, and Force runs deep.").damage(22).mana(F, 30);
-		core("beacon", "Beacon", 0x8FF5EA, 7, "A beacon's light in your hand: Haste and Speed while you hold it, every reserve runs deeper, and light spells gain power.").element("light").mana(B, 15).mana(R, 15).mana(S, 15).mana(P, 15).mana(F, 15).ability("beacon");
+		core("beacon", "Beacon", 0x8FF5EA, 7, "A beacon's light in your hand: Haste and Speed while you hold it, every reserve runs deeper, and light spells gain power. It holds two more cores, set at a Wandwright's Bench, and carries all their powers.").element("light").mana(B, 15).mana(R, 15).mana(S, 15).mana(P, 15).mana(F, 15).ability("beacon");
+		core("dragon_egg", "Dragon Egg", 0x2A1238, 7, "The dragon's egg. Never lost when you die. Every reserve runs a tenth deeper, and sneak + right-click a block summons a waypoint: tie it to a colour, or open a portal to another realm.").mana(B, 10).mana(R, 10).mana(S, 10).mana(P, 10).mana(F, 10).ability("egg");
+		core("warden_heart", "Warden's Heart", 0x0F4050, 7, "The Warden's heart. Its ward does not break: held up, it stops every blow outright for almost nothing (a boss's power, a blast or a sonic boom still gets a quarter through), and you drift down while you hold it in the air. Its bolt is a sonic blast twice as strong. A high chance to strike twice as hard.").crit(20).ability("warden");
 	}
 
 	private WandParts() {
@@ -190,6 +199,49 @@ public final class WandParts {
 
 	public static Core core(String id) {
 		return CORES.getOrDefault(id, CORES.get("flint"));
+	}
+
+	/** The core an item makes, or null: its own path for the game's items, and Omnispell's own cores by name. */
+	public static String coreIdOf(net.minecraft.world.item.ItemStack stack) {
+		if (stack == null || stack.isEmpty()) return null;
+		var key = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem());
+		if (!CORES.containsKey(key.getPath())) return null;
+		boolean omni = key.getPath().equals("warden_heart");
+		return key.getNamespace().equals(omni ? com.omnispell.Omnispell.MOD_ID : "minecraft") ? key.getPath() : null;
+	}
+
+	/** The item a core is made from. */
+	public static net.minecraft.world.item.ItemStack coreItem(String coreId) {
+		String ns = coreId.equals("warden_heart") ? com.omnispell.Omnispell.MOD_ID : "minecraft";
+		return new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.fromNamespaceAndPath(ns, coreId)));
+	}
+
+	/** A core with others set into it (a beacon's sockets): its own, plus every number and power of theirs. */
+	public static Core combine(Core base, java.util.List<String> extra) {
+		if (extra == null || extra.isEmpty()) return base;
+		Core c = new Core(base.id, base.label, base.color, base.words, base.blurb);
+		c.damage = base.damage;
+		c.mending = base.mending;
+		c.crit = base.crit;
+		c.haste = base.haste;
+		c.regen = base.regen;
+		c.element = base.element;
+		c.ability = base.ability;
+		c.mana.putAll(base.mana);
+		c.abilities.addAll(base.abilities);
+		for (String id : extra) {
+			Core o = CORES.get(id);
+			if (o == null || o.id.equals("beacon")) continue;
+			c.damage += o.damage;
+			c.mending += o.mending;
+			c.crit += o.crit;
+			c.haste += o.haste;
+			c.regen += o.regen;
+			if (c.element == null) c.element = o.element;
+			for (var e : o.mana.entrySet()) c.mana.merge(e.getKey(), e.getValue(), Integer::sum);
+			c.abilities.addAll(o.abilities);
+		}
+		return c;
 	}
 
 	/** The plank item for a wood: nether woods and bamboo follow the same naming. */

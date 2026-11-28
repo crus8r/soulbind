@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "W": "omnispell:mythwood_planks",
+    "C": "omnispell:warden_heart"
+  },
+  "pattern": [
+    "W",
+    "C",
+    "W"
+  ],
+  "result": {
+    "id": "omnispell:wand",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_wood": "mythwood",
+        "omni_core": "warden_heart"
+      },
+      "minecraft:item_name": "Mythwood Wand",
+      "minecraft:custom_model_data": {
+        "colors": [
+          6963120,
+          999504
+        ]
+      }
+    }
+  }
+}

@@ -1100,6 +1100,56 @@ CHARMS = re.findall(r'charm\("(\w+)", "([^"]+)", "([^"]+)"\)', charm_java)
 assert len(CHARMS) >= 10, CHARMS
 for cid, cname, _ in CHARMS:
     lang[f'enchantment.omnispell.{cid}'] = cname
+
+# ---------------------------------------------------------------- late game: Mythwood, the Warden's Heart, the bench, summoned waypoints, Razza's exit
+def late_tex(name, fn, folder='block'):
+    img = Image.new('RGBA', (16, 16))
+    for y in range(16):
+        for x in range(16):
+            img.putpixel((x, y), fn(x, y))
+    path = os.path.join(ASSETS, 'textures', folder, name + '.png')
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    img.save(path)
+late_tex('mythwood_log', lambda x, y: mix((52, 26, 84), (96, 52, 150), noise(x // 2, y, 21)) if (x + noise(0, y, 23) * 2) % 5 > 1 else ((240, 200, 90, 255) if noise(x, y, 29) > 0.9 else (34, 16, 58, 255)))
+late_tex('mythwood_log_top', lambda x, y: (34, 16, 58, 255) if x in (0, 15) or y in (0, 15) else mix((150, 100, 220), (250, 214, 120), ((max(abs(x - 7.5), abs(y - 7.5)) * 1.3) % 3) / 3))
+late_tex('mythwood_leaves', lambda x, y: mix((120, 80, 220), (255, 220, 140), noise(x, y, 31)) if noise(x, y, 37) > 0.2 else (70, 40, 140, 255))
+late_tex('mythwood_planks', lambda x, y: (44, 22, 74, 255) if y % 4 == 3 or (x == (5 if (y // 4) % 2 else 11)) else mix((96, 58, 160), (128, 88, 196), noise(x, y // 4, 41)))
+def warden_heart(x, y):
+    d = ((x - 7.5) ** 2 / 1.1 + (y - 8) ** 2) ** 0.5
+    if d > 6.4: return (0, 0, 0, 0)
+    if d > 5.4: return (8, 30, 40, 255)
+    if abs(x - 7.5) < 1.2 and 4 < y < 12: return (120, 250, 240, 255)
+    return mix((14, 60, 72), (40, 150, 160), noise(x, y, 43))
+late_tex('warden_heart', warden_heart, 'item')
+flat_item('warden_heart', ['warden_heart'])
+write(os.path.join(ASSETS, 'items', 'warden_heart.json'), {'model': {'type': 'minecraft:model', 'model': 'omnispell:item/warden_heart'}})
+for name in ('mythwood_leaves', 'mythwood_planks'):
+    write(os.path.join(ASSETS, 'models', 'block', name + '.json'), {'parent': 'minecraft:block/cube_all', 'textures': {'all': f'omnispell:block/{name}'}})
+    write(os.path.join(ASSETS, 'blockstates', name + '.json'), {'variants': {'': {'model': f'omnispell:block/{name}'}}})
+    write(os.path.join(ASSETS, 'items', name + '.json'), {'model': {'type': 'minecraft:model', 'model': f'omnispell:block/{name}'}})
+write(os.path.join(ASSETS, 'models', 'block', 'mythwood_log.json'), {'parent': 'minecraft:block/cube_column', 'textures': {'end': 'omnispell:block/mythwood_log_top', 'side': 'omnispell:block/mythwood_log'}})
+write(os.path.join(ASSETS, 'models', 'block', 'mythwood_log_horizontal.json'), {'parent': 'minecraft:block/cube_column_horizontal', 'textures': {'end': 'omnispell:block/mythwood_log_top', 'side': 'omnispell:block/mythwood_log'}})
+write(os.path.join(ASSETS, 'blockstates', 'mythwood_log.json'), {'variants': {
+    'axis=y': {'model': 'omnispell:block/mythwood_log'},
+    'axis=z': {'model': 'omnispell:block/mythwood_log_horizontal', 'x': 90},
+    'axis=x': {'model': 'omnispell:block/mythwood_log_horizontal', 'x': 90, 'y': 90}}})
+write(os.path.join(ASSETS, 'items', 'mythwood_log.json'), {'model': {'type': 'minecraft:model', 'model': 'omnispell:block/mythwood_log'}})
+# The Wandwright's Bench: a smithing table set on obsidian, with an amethyst top.
+write(os.path.join(ASSETS, 'models', 'block', 'wand_bench.json'), {'parent': 'minecraft:block/cube', 'textures': {
+    'particle': 'minecraft:block/smithing_table_front', 'up': 'minecraft:block/amethyst_block', 'down': 'minecraft:block/obsidian',
+    'north': 'minecraft:block/smithing_table_front', 'south': 'minecraft:block/smithing_table_front', 'east': 'minecraft:block/smithing_table_side', 'west': 'minecraft:block/smithing_table_side'}})
+write(os.path.join(ASSETS, 'blockstates', 'wand_bench.json'), {'variants': {'': {'model': 'omnispell:block/wand_bench'}}})
+write(os.path.join(ASSETS, 'items', 'wand_bench.json'), {'model': {'type': 'minecraft:model', 'model': 'omnispell:block/wand_bench'}})
+# A summoned waypoint looks like a waypoint of its colour; one not yet tied to anything is silver-grey.
+write(os.path.join(ASSETS, 'blockstates', 'summoned_waypoint.json'), {'variants': {f'color={i}': {'model': f'omnispell:block/waypoint_{18 if i == 20 else i}'} for i in range(21)}})
+# Razza's exit: crying obsidian, always awake.
+write(os.path.join(ASSETS, 'models', 'block', 'razza_exit.json'), {'parent': 'minecraft:block/cube_all', 'textures': {'all': 'minecraft:block/crying_obsidian'}})
+write(os.path.join(ASSETS, 'blockstates', 'razza_exit.json'), {'variants': {'': {'model': 'omnispell:block/razza_exit'}}})
+lang.update({
+    'item.omnispell.warden_heart': "Warden's Heart",
+    'block.omnispell.mythwood_log': 'Mythwood Log', 'block.omnispell.mythwood_planks': 'Mythwood Planks', 'block.omnispell.mythwood_leaves': 'Mythwood Leaves',
+    'block.omnispell.wand_bench': "Wandwright's Bench", 'block.omnispell.summoned_waypoint': 'Summoned Waypoint', 'block.omnispell.razza_exit': "Razza's Exit",
+})
 write(os.path.join(ASSETS, 'lang', 'en_us.json'), lang)
 
 # ---------------------------------------------------------------- recipes
@@ -1108,11 +1158,13 @@ woods = re.findall(r'new Wood\("(\w+)", "([^"]+)", 0x([0-9A-Fa-f]+)', java)
 cores = re.findall(r'core\("(\w+)", "([^"]+)", 0x([0-9A-Fa-f]+), (\d)', java)
 assert len(woods) >= 10 and len(cores) >= 10, (len(woods), len(cores))
 recipe_dir = os.path.join(DATA, 'recipe')
+OMNI_WOODS = {'mythwood'}       # woods whose planks are Omnispell's own
+OMNI_CORES = {'warden_heart'}   # cores that are Omnispell's own items
 for wood, wood_label, wood_color in woods:
     for core, core_label, core_color, _ in cores:
         write(os.path.join(recipe_dir, f'wand_{wood}_{core}.json'), {
             'type': 'minecraft:crafting_shaped', 'category': 'equipment',
-            'key': {'W': f'minecraft:{wood}_planks', 'C': f'minecraft:{core}'},
+            'key': {'W': (f'omnispell:{wood}_planks' if wood in OMNI_WOODS else f'minecraft:{wood}_planks'), 'C': (f'omnispell:{core}' if core in OMNI_CORES else f'minecraft:{core}')},
             'pattern': ['W', 'C', 'W'],
             'result': {'id': 'omnispell:wand', 'components': {
                 'minecraft:custom_data': {'omni_wood': wood, 'omni_core': core},
@@ -1176,7 +1228,7 @@ write(os.path.join(DATA, 'loot_table', 'chests', 'ruined_forest_gate.json'), {
                'entries': [{'type': 'minecraft:item', 'name': i, 'weight': w, 'functions': [{'function': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 1, 'max': c}}]}
                            for i, w, c in (('minecraft:moss_block', 10, 4), ('minecraft:glow_berries', 8, 4), ('minecraft:honey_bottle', 7, 2), ('minecraft:amethyst_shard', 6, 3),
                                            ('minecraft:emerald', 4, 2), ('minecraft:ender_pearl', 2, 1), ('minecraft:golden_apple', 2, 1), ('omnispell:arcane_potion', 3, 1))]}]})
-for wood_block in ('faewood_log', 'faewood_planks', 'runic_bookshelf', 'forest_gate'):
+for wood_block in ('faewood_log', 'faewood_planks', 'runic_bookshelf', 'forest_gate', 'mythwood_log', 'mythwood_planks', 'wand_bench'):
     write(os.path.join(DATA, 'loot_table', 'blocks', wood_block + '.json'), {
         'type': 'minecraft:block',
         'pools': [{'rolls': 1, 'conditions': [{'condition': 'minecraft:survives_explosion'}],
@@ -1186,10 +1238,18 @@ write(os.path.join(DATA, 'loot_table', 'blocks', 'faewood_leaves.json'), {
     'type': 'minecraft:block',
     'pools': [{'rolls': 1, 'conditions': [{'condition': 'minecraft:random_chance', 'chance': 0.25}],
                'entries': [{'type': 'minecraft:item', 'name': 'omnispell:faewood_leaves'}]}]})
-for tag, values in {'block/mineable/axe': ['omnispell:faewood_log', 'omnispell:faewood_planks', 'omnispell:runic_bookshelf'],
-                    'block/mineable/hoe': ['omnispell:faewood_leaves'],
-                    'block/logs': ['omnispell:faewood_log'], 'item/logs': ['omnispell:faewood_log'],
-                    'block/planks': ['omnispell:faewood_planks'], 'item/planks': ['omnispell:faewood_planks'],
+write(os.path.join(recipe_dir, 'mythwood_planks.json'), {
+    'type': 'minecraft:crafting_shapeless', 'category': 'building',
+    'ingredients': ['omnispell:mythwood_log'], 'result': {'id': 'omnispell:mythwood_planks', 'count': 4}})
+write(os.path.join(recipe_dir, 'wand_bench.json'), {
+    'type': 'minecraft:crafting_shaped', 'category': 'misc',
+    'key': {'A': 'minecraft:amethyst_shard', 'S': 'minecraft:smithing_table', 'O': 'minecraft:obsidian'},
+    'pattern': ['AAA', 'OSO', 'OOO'], 'result': {'id': 'omnispell:wand_bench'}})
+for tag, values in {'block/mineable/axe': ['omnispell:faewood_log', 'omnispell:faewood_planks', 'omnispell:runic_bookshelf', 'omnispell:mythwood_log', 'omnispell:mythwood_planks'],
+                    'block/mineable/hoe': ['omnispell:faewood_leaves', 'omnispell:mythwood_leaves'],
+                    'block/mineable/pickaxe': ['omnispell:wand_bench'],
+                    'block/logs': ['omnispell:faewood_log', 'omnispell:mythwood_log'], 'item/logs': ['omnispell:faewood_log', 'omnispell:mythwood_log'],
+                    'block/planks': ['omnispell:faewood_planks', 'omnispell:mythwood_planks'], 'item/planks': ['omnispell:faewood_planks', 'omnispell:mythwood_planks'],
                     'block/enchantment_power_provider': ['omnispell:runic_bookshelf']}.items():
     write(os.path.join(ROOT, 'data', 'minecraft', 'tags', tag + '.json'), {'replace': False, 'values': values})
 write(os.path.join(recipe_dir, 'wizard_hat_dyed.json'), {'type': 'minecraft:crafting_dye', 'dye': '#minecraft:dyes', 'group': 'dyed_armor',
@@ -1346,11 +1406,24 @@ def robe(x, y):
     if y < 8 and 8 <= x < 24: return gold if star else mix((28, 30, 84), (52, 50, 128), noise(x, y, 61))   # the hood's crown
     if 8 <= y < 12 and x < 32: return gold if y == 11 else mix((28, 30, 84), (52, 50, 128), noise(x, y, 61))  # and its brim, all the way round
     return (0, 0, 0, 0)
+# Bitten, the arcanist rises in what is left of the robe: faded, blood-stained, the gold gone dull, torn at
+# the hem and the cuffs and holed through, so the grey flesh shows.
+def tattered(x, y, c):
+    if c[3] == 0: return c
+    hem = 64 - int(2 + 7 * noise(x, 0, 83))           # a ragged hem, longer and shorter by turns
+    if 38 <= y < 64 and x < 28 and y >= hem: return (0, 0, 0, 0)
+    if 22 <= y < 38 and 44 <= x < 60 and y >= 38 - int(1 + 4 * noise(x, 1, 89)): return (0, 0, 0, 0)  # torn cuffs
+    if noise(x, y, 97) > 0.965 and y >= 20: return (0, 0, 0, 0)  # holes
+    gold = c[0] > 200
+    base = (120, 104, 60) if gold else mix((40, 36, 62), (70, 62, 80), noise(x, y, 101))[:3]
+    if noise(x // 3, y // 3, 103) > 0.86: base = mix((96, 12, 18), (130, 20, 26), noise(x, y, 107))[:3]  # old blood
+    return (base[0], base[1], base[2], 255)
 for folder in ('villager', 'zombie_villager'):
     img = Image.new('RGBA', (64, 64))
     for y in range(64):
         for x in range(64):
-            img.putpixel((x, y), robe(x, y))
+            c = robe(x, y)
+            img.putpixel((x, y), tattered(x, y, c) if folder == 'zombie_villager' else c)
     path = os.path.join(ASSETS, 'textures', 'entity', folder, 'profession', 'arcanist.png')
     os.makedirs(os.path.dirname(path), exist_ok=True)
     img.save(path)

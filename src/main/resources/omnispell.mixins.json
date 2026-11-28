@@ -17,7 +17,8 @@
 		"HexEndermanMixin",
 		"HexShulkerMixin",
 		"SoulboundTableMixin",
-		"SoulboundLootMixin"
+		"SoulboundLootMixin",
+		"DragonEggMixin"
 	],
 	"client": [
 		"DarkSightMixin",

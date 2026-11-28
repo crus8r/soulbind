@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    "omnispell:mythwood_log"
+  ],
+  "result": {
+    "id": "omnispell:mythwood_planks",
+    "count": 4
+  }
+}

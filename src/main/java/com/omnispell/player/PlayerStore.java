@@ -152,6 +152,7 @@ public final class PlayerStore {
 		json.add("folders", WordBank.GSON.toJsonTree(data.folders));
 		json.addProperty("maxWords", creative ? 7 : WandItem.bestWordBudget(player));
 		json.addProperty("wandSprint", !data.noWandSprint);
+		json.addProperty("waypointSummon", !data.noWaypointSummon);
 		ServerPlayNetworking.send(player, new OmniNet.SyncState(json.toString()));
 	}
 

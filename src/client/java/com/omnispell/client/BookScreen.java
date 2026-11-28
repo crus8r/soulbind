@@ -802,6 +802,18 @@ public class BookScreen extends Screen {
 			ClientState.wandSprint = !ClientState.wandSprint;
 			send("wand_sprint", ClientState.wandSprint ? "on" : "off");
 		});
+		String eggLabel = "Egg: " + (ClientState.waypointSummon ? "on" : "off");
+		int eggW = font().width(eggLabel) + 10;
+		int eggX = px + pw - 8 - tapW - coordW - sightW - sprintW - eggW - 12;
+		button(g, eggX, wy - 2, eggW, 12, eggLabel, true, ClientState.waypointSummon, () -> {
+			ClientState.waypointSummon = !ClientState.waypointSummon;
+			send("waypoint_summon", ClientState.waypointSummon ? "on" : "off");
+		});
+		if (over(eggX, wy - 2, eggW, 12)) {
+			tooltip = new ArrayList<>();
+			tooltip.add(Component.literal("On: sneak and use a Dragon Egg wand on a block to summon a waypoint (" + (int) com.omnispell.waypoint.Summoning.COST + " Phase)."));
+			tooltip.add(Component.literal("Off: the egg wand sneak-uses like any other wand.").withStyle(net.minecraft.ChatFormatting.GRAY));
+		}
 		if (over(px + pw - 8 - tapW - coordW - sightW - sprintW - 9, wy - 2, sprintW, 12)) {
 			tooltip = new ArrayList<>();
 			tooltip.add(Component.literal("On: sprinting with a wand in hand runs a third faster, spending Phase mana."));

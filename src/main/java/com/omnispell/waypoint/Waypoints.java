@@ -89,6 +89,11 @@ public final class Waypoints {
 		loadedFor = null;
 	}
 
+	/** Every pair, by id. */
+	public static Map<String, Pair> pairs(MinecraftServer server) {
+		return all(server);
+	}
+
 	public static Pair pair(MinecraftServer server, String pairId) {
 		return all(server).get(pairId);
 	}

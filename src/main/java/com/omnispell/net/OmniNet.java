@@ -131,6 +131,17 @@ public final class OmniNet {
 		}
 	}
 
+	/** Open the screen of a summoned waypoint: its place, the colours in use and their names, the realms it can open. */
+	public record OpenSummoned(String json) implements CustomPacketPayload {
+		public static final Type<OpenSummoned> TYPE = OmniNet.makeType("open_summoned");
+		public static final StreamCodec<ByteBuf, OpenSummoned> CODEC = StreamCodec.composite(ByteBufCodecs.STRING_UTF8, OpenSummoned::json, OpenSummoned::new);
+
+		@Override
+		public Type<OpenSummoned> type() {
+			return TYPE;
+		}
+	}
+
 	// ----- client -> server -----
 
 	/** Rename and recolour a waypoint pair. */
@@ -201,6 +212,7 @@ public final class OmniNet {
 		PayloadTypeRegistry.clientboundPlay().register(CorruptionLevel.TYPE, CorruptionLevel.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(CacheTarget.TYPE, CacheTarget.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(OpenWaypoint.TYPE, OpenWaypoint.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(OpenSummoned.TYPE, OpenSummoned.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(EditWaypoint.TYPE, EditWaypoint.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(CastSpell.TYPE, CastSpell.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(CraftSpell.TYPE, CraftSpell.CODEC);

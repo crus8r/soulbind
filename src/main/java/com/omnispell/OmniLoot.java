@@ -74,8 +74,12 @@ public final class OmniLoot {
 					if (entity.getRandom().nextFloat() < 0.04f) drop(entity, new net.minecraft.world.item.ItemStack(com.omnispell.item.OmniItems.WIZARD_HAT)); // a witch's hat, now and then
 				}
 				case "minecraft:wither" -> bossDrop(killer, entity, "wither", "The Wither", WordScrollItem.ofWord("command:Wither"));
-				case "minecraft:warden" -> bossDrop(killer, entity, "warden", "The Warden", WordScrollItem.ofWord("base:Spirit"));
-				case "minecraft:ender_dragon" -> bossDrop(killer, entity, "ender_dragon", "The Ender Dragon", WordScrollItem.ofRarity(5));
+				case "minecraft:warden" -> {
+					bossDrop(killer, entity, "warden", "The Warden", WordScrollItem.ofWord("base:Spirit"));
+					drop(entity, new ItemStack(com.omnispell.item.OmniItems.WARDEN_HEART)); // its heart: a wand core
+				}
+				case "minecraft:ender_dragon" -> {
+				} // its reward comes when its death is over (see dragonSlain), however it was slain
 				default -> {
 					if (!(entity instanceof Monster)) return;
 					if (entity.getRandom().nextDouble() >= Omnispell.CONFIG.scrollMobChance * bias(killer)) return;
@@ -132,6 +136,37 @@ public final class OmniLoot {
 			if (!data.spellTypes.contains(type)) return type; // unlocked in the website's order
 		}
 		return null;
+	}
+
+	/**
+	 * A dragon's death is over. Everyone in the End near it has slain it (and is given its scroll and the record
+	 * in their book). The game gives a dragon egg for the first dragon only; every dragon called back with end
+	 * crystals and slain again leaves another, on top of the exit portal (or just above it, if that is taken).
+	 */
+	public static void dragonSlain(net.minecraft.world.entity.boss.enderdragon.EnderDragon dragon, boolean previouslyKilled) {
+		if (!(dragon.level() instanceof net.minecraft.server.level.ServerLevel level)) return;
+		boolean any = false;
+		for (ServerPlayer player : level.players()) {
+			if (player.distanceToSqr(dragon) > 200 * 200) continue;
+			any = true;
+			PlayerData data = PlayerStore.get(player);
+			if (data.bosses.add("ender_dragon")) {
+				player.sendSystemMessage(Component.literal("The Ender Dragon is recorded in your book.").withStyle(ChatFormatting.GOLD));
+				PlayerStore.save(player);
+				PlayerStore.syncState(player);
+			}
+		}
+		if (any) drop(dragon, WordScrollItem.ofRarity(5));
+		if (!previouslyKilled) return; // the first egg is the game's own
+		net.minecraft.core.BlockPos top = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING,
+				net.minecraft.world.level.dimension.end.EnderDragonFight.getPodiumLocation(net.minecraft.core.BlockPos.ZERO));
+		if (level.getBlockState(top).isAir()) {
+			level.setBlockAndUpdate(top, net.minecraft.world.level.block.Blocks.DRAGON_EGG.defaultBlockState());
+		} else {
+			ItemEntity egg = new ItemEntity(level, top.getX() + 0.5, top.getY() + 1.5, top.getZ() + 0.5, new ItemStack(net.minecraft.world.item.Items.DRAGON_EGG));
+			egg.setUnlimitedLifetime();
+			level.addFreshEntity(egg);
+		}
 	}
 
 	private static void bossDrop(ServerPlayer killer, LivingEntity boss, String id, String name, ItemStack scroll) {

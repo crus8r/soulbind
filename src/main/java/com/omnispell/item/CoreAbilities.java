@@ -29,14 +29,20 @@ public final class CoreAbilities {
 	private CoreAbilities() {
 	}
 
-	/** The ability of the wand in hand, or null. */
-	public static String held(Player player) {
+	/** The core of the wand in hand as it works (with a beacon's sockets), or null. */
+	public static WandParts.Core heldCore(Player player) {
 		ItemStack wand = WandItem.heldWand(player);
-		return wand.isEmpty() ? null : WandParts.core(WandItem.core(wand)).ability;
+		return wand.isEmpty() ? null : WandItem.effectiveCore(wand);
+	}
+
+	/** Every power of the wand in hand (none with no wand). */
+	public static java.util.Set<String> held(Player player) {
+		WandParts.Core core = heldCore(player);
+		return core == null ? java.util.Set.of() : core.abilities;
 	}
 
 	public static boolean holding(Player player, String ability) {
-		return ability.equals(held(player));
+		return held(player).contains(ability);
 	}
 
 	/** True if a wand with this ability is in either hand or on the hotbar. */
@@ -47,7 +53,7 @@ public final class CoreAbilities {
 	}
 
 	private static boolean has(ItemStack stack, String ability) {
-		return WandItem.isWand(stack) && ability.equals(WandParts.core(WandItem.core(stack)).ability);
+		return WandItem.isWand(stack) && WandItem.effectiveCore(stack).has(ability);
 	}
 
 	private static void keep(ServerPlayer player, Holder<MobEffect> effect, int amplifier) {
@@ -59,18 +65,19 @@ public final class CoreAbilities {
 	/** Every tick: the falling check has to be quick. */
 	public static void tick(ServerPlayer player) {
 		if (player.fallDistance > 2.5 && !player.onGround() && holding(player, "phantom")) keep(player, MobEffects.SLOW_FALLING, 0);
+		// The Warden's heart: held up in the air, its ward lets you drift down (only while you hold it up).
+		if (!player.onGround() && player.getDeltaMovement().y < -0.1 && WandItem.warding(player) && holding(player, "warden")) keep(player, MobEffects.SLOW_FALLING, 0);
 	}
 
 	/** Once a second: the steady powers of a held core. */
 	public static void everySecond(ServerPlayer player) {
-		String ability = held(player);
+		java.util.Set<String> powers = held(player);
 		AttributeInstance kb = player.getAttribute(Attributes.KNOCKBACK_RESISTANCE);
 		if (kb != null) {
-			if ("heavy".equals(ability)) kb.addOrUpdateTransientModifier(new AttributeModifier(HEAVY_ID, 0.8, AttributeModifier.Operation.ADD_VALUE));
+			if (powers.contains("heavy")) kb.addOrUpdateTransientModifier(new AttributeModifier(HEAVY_ID, 0.8, AttributeModifier.Operation.ADD_VALUE));
 			else kb.removeModifier(HEAVY_ID);
 		}
-		if (ability == null) return;
-		switch (ability) {
+		for (String ability : powers) switch (ability) {
 			case "beacon" -> {
 				keep(player, MobEffects.HASTE, 0);
 				keep(player, MobEffects.SPEED, 0);
@@ -87,17 +94,16 @@ public final class CoreAbilities {
 
 	/** A spell hit a creature: the core leaves its mark. */
 	public static void onStrike(ServerPlayer player, LivingEntity target, float dealt, boolean crit, boolean first) {
-		String ability = held(player);
-		if (ability == null || !target.isAlive()) return;
+		if (!target.isAlive()) return;
 		ServerLevel level = player.level();
-		switch (ability) {
+		for (String ability : held(player)) switch (ability) {
 			case "wither" -> target.addEffect(new MobEffectInstance(MobEffects.WITHER, 80, 1), player);
 			case "wither_rose" -> target.addEffect(new MobEffectInstance(MobEffects.WITHER, 100, 0), player);
 			case "shulker" -> {
 				if (first) target.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 25, 0), player);
 			}
 			case "heavy" -> {
-				if (!first) return;
+				if (!first) continue;
 				Vec3 away = target.position().subtract(player.position()).multiply(1, 0, 1);
 				if (away.lengthSqr() < 0.0001) away = player.getLookAngle().multiply(1, 0, 1);
 				away = away.normalize().scale(1.6);
@@ -105,7 +111,7 @@ public final class CoreAbilities {
 				target.syncVelocity = true;
 			}
 			case "creeper" -> {
-				if (!crit || !first) return;
+				if (!crit || !first) continue;
 				Vec3 at = target.position();
 				level.sendParticles(ParticleTypes.EXPLOSION, at.x, at.y + 1, at.z, 1, 0, 0, 0, 0);
 				level.playSound(null, target.blockPosition(), net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE.value(), net.minecraft.sounds.SoundSource.PLAYERS, 0.8f, 1.2f);
@@ -121,11 +127,12 @@ public final class CoreAbilities {
 
 	/** Something the player held a wand against died. */
 	public static void onKill(ServerPlayer player) {
-		String ability = held(player);
-		if ("zombie".equals(ability)) {
+		java.util.Set<String> powers = held(player);
+		if (powers.contains("zombie")) {
 			player.getFoodData().eat(3, 0.4f);
 			player.heal(2f);
-		} else if ("sculk".equals(ability)) {
+		}
+		if (powers.contains("sculk")) {
 			refill(player, ManaPool.SPIRIT, 5);
 			refill(player, ManaPool.FORCE, 5);
 			player.level().sendParticles(ParticleTypes.SCULK_SOUL, player.getX(), player.getY() + 1, player.getZ(), 4, 0.3, 0.4, 0.3, 0.02);
@@ -144,14 +151,14 @@ public final class CoreAbilities {
 	/** Incoming harm to a player, before the ward and charms see it. */
 	public static float incoming(ServerPlayer player, DamageSource source, float amount) {
 		if (amount <= 0 || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return amount;
-		String ability = held(player);
+		java.util.Set<String> powers = held(player);
 		if (projectile(source)) {
-			if ("ender".equals(ability) && player.getRandom().nextFloat() < 0.35f) {
+			if (powers.contains("ender") && player.getRandom().nextFloat() < 0.35f) {
 				player.level().sendParticles(ParticleTypes.PORTAL, player.getX(), player.getY() + 1, player.getZ(), 20, 0.3, 0.6, 0.3, 0.3);
 				player.level().playSound(null, player.blockPosition(), net.minecraft.sounds.SoundEvents.ENDERMAN_TELEPORT, net.minecraft.sounds.SoundSource.PLAYERS, 0.5f, 1.4f);
 				return 0;
 			}
-			if ("skeleton".equals(ability)) amount *= 0.75f;
+			if (powers.contains("skeleton")) amount *= 0.75f;
 		}
 		// The enchanted apple: fire, lava and arrows only wear you down, like poison, while Barrier lasts.
 		boolean burning = source.is(DamageTypeTags.IS_FIRE) || source.is(DamageTypes.LAVA) || source.is(DamageTypes.HOT_FLOOR);
