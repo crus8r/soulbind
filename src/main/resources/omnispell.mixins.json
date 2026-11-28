@@ -15,7 +15,9 @@
 		"MobGoalsAccessor",
 		"HexSpawnMixin",
 		"HexEndermanMixin",
-		"HexShulkerMixin"
+		"HexShulkerMixin",
+		"SoulboundTableMixin",
+		"SoulboundLootMixin"
 	],
 	"client": [
 		"DarkSightMixin",

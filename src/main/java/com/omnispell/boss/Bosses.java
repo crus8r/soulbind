@@ -517,6 +517,56 @@ public final class Bosses {
 					for (ServerPlayer p : near) p.sendOverlayMessage(Component.literal("Time runs backward. " + boss.def.name + " mends.").withStyle(ChatFormatting.LIGHT_PURPLE));
 				}
 			}
+			case "mythic_starfall" -> {
+				// Mythicus Libero, with Malice: stars fall in a ring around each of them, one after another.
+				speak(near, boss, "Mythicus Libero -strix", java.util.List.of("base:Mythic", "command:Release", "intention:Malice"), "Starfall");
+				for (ServerPlayer p : near) {
+					if (p.distanceToSqr(mob) > 30 * 30) continue;
+					Vec3 heart = p.position();
+					for (int i = 0; i < 5; i++) {
+						double angle = i * Math.PI * 2 / 5 + mob.getRandom().nextDouble() * 0.6;
+						Vec3 mark = i == 4 ? heart : heart.add(Math.cos(angle) * 3, 0, Math.sin(angle) * 3);
+						int delay = 20 + i * 8;
+						Tasks.repeat(4, 5, () -> Fx.ring(level, mark, 1.8, Fx.color("arcane"), ParticleTypes.END_ROD));
+						Tasks.later(delay, () -> {
+							Fx.line(level, mark.add(2, 20, 0), mark, Fx.color("arcane"), ParticleTypes.END_ROD, 5);
+							Fx.impact(level, mark, "arcane", 4);
+							level.playSound(null, BlockPos.containing(mark), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 0.7f, 1.4f);
+							for (ServerPlayer q : level.players()) {
+								if (q.position().distanceToSqr(mark) > 6.25) continue;
+								q.hurtServer(level, level.damageSources().magic(), (float) (boss.def.damage() * 0.7));
+							}
+						});
+					}
+				}
+			}
+			case "mythic_chains" -> {
+				// Mythicus Vinculo, with Binding: chains of light hold each of them, then haul them in.
+				speak(near, boss, "Mythicus Vinculo -ligo", java.util.List.of("base:Mythic", "command:Bind", "intention:Binding"), "Chains");
+				for (ServerPlayer p : near) {
+					if (p.distanceToSqr(mob) > 24 * 24) continue;
+					Fx.line(level, mob.getBoundingBox().getCenter(), p.getBoundingBox().getCenter(), Fx.color("light"), ParticleTypes.END_ROD, 4);
+					p.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 40, 9), mob);
+					Tasks.later(30, () -> {
+						if (!p.isAlive() || !mob.isAlive()) return;
+						Vec3 in = mob.position().subtract(p.position());
+						Vec3 pull = in.normalize().scale(Math.min(2.4, 0.5 + in.length() * 0.12));
+						p.setDeltaMovement(pull.x, 0.4, pull.z);
+						p.syncVelocity = true;
+						p.hurtServer(level, level.damageSources().magic(), (float) (boss.def.damage() * 0.5));
+						Fx.line(level, mob.getBoundingBox().getCenter(), p.getBoundingBox().getCenter(), Fx.color("light"), ParticleTypes.ENCHANTED_HIT, 4);
+					});
+				}
+			}
+			case "mythic_mirror" -> {
+				// Mythicus Reflecto, with Warding: a mirror longer and brighter than the arbiter's.
+				speak(near, boss, "Mythicus Reflecto -wardia", java.util.List.of("base:Mythic", "command:Reflect", "intention:Warding"), "Mirror");
+				boss.reflectUntil = Tasks.now() + 120;
+				mob.addEffect(new MobEffectInstance(MobEffects.GLOWING, 120, 0, false, false));
+				Fx.helix(level, at, 3.5, 1.6, Fx.color("arcane"), ParticleTypes.END_ROD);
+				Fx.ring(level, at.add(0, 1, 0), 3, Fx.color("light"), ParticleTypes.ENCHANT);
+				for (ServerPlayer p : near) p.sendOverlayMessage(Component.literal(boss.def.name + " becomes a mirror for six seconds: what you strike it with comes back to you.").withStyle(ChatFormatting.LIGHT_PURPLE));
+			}
 			case "cage" -> {
 				for (ServerPlayer p : near) {
 					if (p.distanceToSqr(mob) > 30 * 30) continue;
@@ -533,6 +583,19 @@ public final class Bosses {
 			}
 			default -> {
 			}
+		}
+	}
+
+	/** A spell spoken aloud by a boss: its incantation, built from its words like any spell's, and what it is. */
+	private static void speak(List<ServerPlayer> near, Active boss, String fallback, List<String> words, String what) {
+		String incantation;
+		try {
+			incantation = com.omnispell.spell.Spell.incantation(words);
+		} catch (Exception e) {
+			incantation = fallback;
+		}
+		for (ServerPlayer p : near) {
+			p.sendSystemMessage(Component.literal(boss.def.name + " speaks: \"" + incantation + "!\" (" + what + ")").withStyle(ChatFormatting.LIGHT_PURPLE));
 		}
 	}
 

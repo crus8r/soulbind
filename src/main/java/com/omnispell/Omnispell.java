@@ -52,6 +52,7 @@ public class Omnispell implements ModInitializer {
 	public void onInitialize() {
 		CONFIG = OmniConfig.load();
 		com.omnispell.spell.SpellGenerator.purgeLegacyCache();
+		com.omnispell.world.MagicMobs.register();
 		WordBank.load();
 		com.omnispell.alchemy.Alchemy.load();
 		com.omnispell.alchemy.Vats.register();
@@ -234,10 +235,12 @@ public class Omnispell implements ModInitializer {
 			Modifiers.afterDamage(entity, source, damageTaken);
 			com.omnispell.spell.Shroud.struck(entity, source);
 			com.omnispell.boss.Bosses.afterDamage(entity, source, damageTaken);
+			com.omnispell.world.MagicMobs.afterDamage(entity, source, damageTaken);
 		});
 		ServerLivingEntityEvents.AFTER_DEATH.register(com.omnispell.boss.Bosses::onDeath);
 		ServerLivingEntityEvents.AFTER_DEATH.register(com.omnispell.realm.Realms::onDeath);
 		ServerLivingEntityEvents.AFTER_DEATH.register(com.omnispell.familiar.Familiars::onDeath);
+		ServerLivingEntityEvents.AFTER_DEATH.register(com.omnispell.world.MagicMobs::onDeath);
 		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
 			if (source.getEntity() instanceof ServerPlayer killer && killer != entity) com.omnispell.item.CoreAbilities.onKill(killer);
 		});
@@ -249,12 +252,15 @@ public class Omnispell implements ModInitializer {
 			com.omnispell.realm.Realms.onEntityLoad(entity, level);
 			com.omnispell.familiar.Familiars.onEntityLoad(entity);
 			com.omnispell.world.Arcanist.onEntityLoad(entity, level);
+			com.omnispell.world.MagicMobs.onEntityLoad(entity, level);
+			com.omnispell.world.MagicMobs.onArrow(entity);
 		});
 		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
 			com.omnispell.spell.Trails.clear();
 			com.omnispell.spell.Auras.clear();
 			com.omnispell.spell.Hex.clear();
 			com.omnispell.spell.Rewind.clear();
+			com.omnispell.world.MagicMobs.clear();
 			Tasks.flush(); // conjured blocks and creatures vanish before the world is saved
 			com.omnispell.waypoint.Waypoints.unload();
 			com.omnispell.boss.Bosses.clear();
@@ -273,6 +279,7 @@ public class Omnispell implements ModInitializer {
 			com.omnispell.spell.Auras.tick(server);
 			com.omnispell.spell.Hex.tick(server);
 			com.omnispell.spell.Rewind.tick(server);
+			com.omnispell.world.MagicMobs.tick(server);
 			com.omnispell.spell.Wards.tick(server);
 			com.omnispell.player.Reliquary.tick(server);
 			if (server.getTickCount() % 2 == 0) com.omnispell.spell.Mines.tick(server);

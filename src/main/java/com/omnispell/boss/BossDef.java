@@ -108,7 +108,7 @@ public final class BossDef {
 				.attacks("time", "silence", "lightning", "rewind"));
 		add(new BossDef("razza", "Razza, the Unbound", 7, "arcane", "light", "Everything.")
 				.body("aerialhell:chained_god", 1.1).body("friendsandfoes:illusioner", 1.9).body("minecraft:illusioner", 2.2)
-				.attacks("lightning", "meteor", "cage", "silence", "judgement", "void_grasp", "time", "tidal_slam", "split"));
+				.attacks("lightning", "meteor", "cage", "silence", "judgement", "void_grasp", "time", "tidal_slam", "split", "mythic_starfall", "mythic_chains", "mythic_mirror"));
 	}
 
 	public static List<BossDef> ofTier(int tier) {

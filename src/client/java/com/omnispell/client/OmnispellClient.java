@@ -112,7 +112,7 @@ public class OmnispellClient implements ClientModInitializer {
 			int c = payload.color();
 			int r = (c >> 16 & 255), g = (c >> 8 & 255), b = (c & 255);
 			r = (r * 3 + 255) / 4; g = (g * 3 + 255) / 4; b = (b * 3 + 255) / 4; // keep the creature's own markings readable
-			if (ClientState.conjureTints.size() > 256) {
+			if (ClientState.conjureTints.size() > 4096) {
 				ClientState.conjureTints.clear();
 				ClientState.conjureElements.clear();
 			}

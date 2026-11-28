@@ -3774,6 +3774,68 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				p.setHealth(p.getMaxHealth());
 			});
 			context.waitTicks(3);
+			// ---- magic creatures, and the retired Soulbound
+			net.minecraft.world.entity.Mob[] mmWitch = new net.minecraft.world.entity.Mob[1];
+			net.minecraft.world.level.GameType[] mmMode = new net.minecraft.world.level.GameType[1];
+			server.runOnServer(s -> {
+				ServerPlayer p = player(s);
+				ServerLevel lv = p.level();
+				mmMode[0] = p.gameMode.getGameModeForPlayer();
+				p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+				p.setHealth(p.getMaxHealth());
+				var w = EntityTypes.WITCH.create(lv, EntitySpawnReason.COMMAND);
+				w.snapTo(p.getX() + 5, p.getY(), p.getZ(), 90f, 0f);
+				w.setNoAi(true);
+				lv.addFreshEntity(w);
+				com.omnispell.world.MagicMobs.become(w, com.omnispell.world.MagicMobs.Kind.TROLL_WITCH);
+				w.setTarget(p);
+				mmWitch[0] = w;
+				check(com.omnispell.world.MagicMobs.kindOf(w) == com.omnispell.world.MagicMobs.Kind.TROLL_WITCH && Math.abs(w.getScale() - 0.8f) < 0.01f, "a troll witch is a witch, shorter (" + w.getScale() + ")");
+			});
+			context.waitTicks(12);
+			server.runOnServer(s -> {
+				ServerPlayer p = player(s);
+				ServerLevel lv = p.level();
+				int stone = 0, bog = 0;
+				for (BlockPos pos : BlockPos.betweenClosed(p.blockPosition().offset(-1, -1, -1), p.blockPosition().offset(1, 2, 1))) {
+					if (lv.getBlockState(pos).is(Blocks.MOSSY_COBBLESTONE)) stone++;
+					if (lv.getBlockState(pos).is(Blocks.SOUL_SAND)) bog++;
+				}
+				check(stone >= 4 || bog >= 1, "the troll witch casts on you: a cage of mossy stone or a cursed bog (" + stone + " stone, " + bog + " soul sand)");
+				for (BlockPos pos : BlockPos.betweenClosed(p.blockPosition().offset(-1, 0, -1), p.blockPosition().offset(1, 2, 1))) if (lv.getBlockState(pos).is(Blocks.MOSSY_COBBLESTONE)) lv.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+				mmWitch[0].discard();
+				p.removeAllEffects();
+				// A blood zombie villager always drops a rare scroll.
+				var bv = EntityTypes.ZOMBIE_VILLAGER.create(lv, EntitySpawnReason.COMMAND);
+				bv.snapTo(p.getX() + 3, p.getY(), p.getZ() + 3, 0f, 0f);
+				bv.setNoAi(true);
+				lv.addFreshEntity(bv);
+				com.omnispell.world.MagicMobs.become(bv, com.omnispell.world.MagicMobs.Kind.BLOOD_VILLAGER);
+				bv.hurtServer(lv, lv.damageSources().playerAttack(p), 1000f);
+				boolean rare = false;
+				for (var item : lv.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, bv.getBoundingBox().inflate(3))) {
+					if (item.getItem().is(com.omnispell.item.OmniItems.WORD_SCROLL)) rare = true;
+				}
+				check(!bv.isAlive() && rare, "a blood zombie villager drops a rare scroll");
+				for (var item : lv.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, bv.getBoundingBox().inflate(3))) item.discard();
+				p.setGameMode(mmMode[0]);
+				// Soulbound (Ender Zoology's) no longer comes into the world; existing items keep it.
+				var enchants = lv.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
+				var soulbound = enchants.get(com.omnispell.item.SoulboundRetired.SOULBOUND);
+				if (soulbound.isPresent()) {
+					var offers = net.minecraft.world.item.enchantment.EnchantmentHelper.getAvailableEnchantmentResults(30, new ItemStack(Items.BOOK), enchants.listElements().map(h -> (net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment>) h));
+					check(offers.stream().noneMatch(e -> e.enchantment().is(com.omnispell.item.SoulboundRetired.SOULBOUND)), "the enchanting table never offers Soulbound (" + offers.size() + " offers)");
+					ItemStack book = new ItemStack(Items.ENCHANTED_BOOK);
+					net.minecraft.world.item.enchantment.EnchantmentHelper.updateEnchantments(book, m -> m.set(soulbound.get(), 1));
+					check(com.omnispell.item.SoulboundRetired.strip(book).is(Items.BOOK), "a freshly rolled Soulbound book comes out a plain book");
+					ItemStack kept = new ItemStack(Items.DIAMOND_SWORD);
+					kept.enchant(soulbound.get(), 1);
+					check(net.minecraft.world.item.enchantment.EnchantmentHelper.getItemEnchantmentLevel(soulbound.get(), kept) == 1, "an item that already has Soulbound keeps it");
+				} else {
+					check(true, "Soulbound is not in this pack");
+				}
+			});
+			context.waitTicks(3);
 			// Thunder as sound: a thunderclap rolls out in front of you; Gravity drawing foes in slams them together.
 			net.minecraft.world.entity.Mob[] clapFoes = new net.minecraft.world.entity.Mob[2];
 			server.runOnServer(s -> {
