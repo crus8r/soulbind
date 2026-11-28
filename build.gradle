@@ -55,9 +55,9 @@ repositories {
 
 dependencies {
 	// Dungeons carried inside the Omnispell jar (open-licensed only), so updating Omnispell alone brings them.
+	// (Moog's Soaring Structures 2.2.0 was tried and left out: on 26.3 it needs a processor Moog's Structure Lib 3.4.2 no longer has, and worlds fail to load.)
 	include "maven.modrinth:roguelikedungeons:fabric-2.1.2+mc26.3"
 	include "maven.modrinth:dungeonz:1.4.0+26.3-fabric"
-	include "maven.modrinth:mss-moogs-soaring-structures:2.2.0"
 	// To change the versions see the gradle.properties file
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	implementation "net.fabricmc:fabric-loader:${project.loader_version}"

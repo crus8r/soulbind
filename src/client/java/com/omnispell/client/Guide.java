@@ -374,7 +374,7 @@ public final class Guide {
 				"The Enchanted Forest is where the unmade went. The familiars there were theirs. The faewood remembers them, which is why only its shelves can teach a gem to hold a charm.",
 				"You are what they left. Gather the words. Say his name back to him.",
 				"DUNGEONS",
-				"Deep under the world lie roguelike dungeons, many floors down and never twice the same, with chests worth the climb back up. Some old structures on the surface open into dungeons of their own that you can enter with friends; they hold good loot and open again after a while. Islands and ruins float in the sky above. These only appear in land no one has explored yet."));
+				"Deep under the world lie roguelike dungeons, many floors down and never twice the same, with chests worth the climb back up. Some old structures on the surface open into dungeons of their own that you can enter with friends; they hold good loot and open again after a while. These only appear in land no one has explored yet."));
 		return s;
 	}
 }
