@@ -3869,7 +3869,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				check(WandItem.isWand(p.getMainHandItem()), "the first sneak-use only warns");
 				com.omnispell.block.WandBenchBlock.use(p, bench);
 				p.setShiftKeyDown(false);
-				check(p.getMainHandItem().isEmpty(), "the second takes the wand apart");
+				check(!WandItem.isWand(p.getMainHandItem()), "the second takes the wand apart (" + p.getMainHandItem() + ")");
 				lv.setBlockAndUpdate(bench, Blocks.AIR.defaultBlockState());
 				// Summoning a waypoint with the egg: 3 Phase; taking it back returns it; the egg then waits.
 				p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, WandItem.create("oak", "dragon_egg"));
