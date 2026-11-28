@@ -3966,7 +3966,11 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				check(egg, "a dragon slain again leaves another egg (" + podium + ")");
 				end.setBlockAndUpdate(podium, Blocks.AIR.defaultBlockState());
 				p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-				p.getInventory().clearContent();
+				p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, ItemStack.EMPTY);
+				for (int i = 0; i < p.getInventory().getContainerSize(); i++) { // only the cores this handed out; the starter bundle stays
+					ItemStack it = p.getInventory().getItem(i);
+					if (it.is(OmniItems.WARDEN_HEART) || it.is(Items.DRAGON_EGG) || it.is(Items.TOTEM_OF_UNDYING) || it.is(Items.BEACON)) p.getInventory().setItem(i, ItemStack.EMPTY);
+				}
 			});
 			context.waitTicks(3);
 			// Thunder as sound: a thunderclap rolls out in front of you; Gravity drawing foes in slams them together.
