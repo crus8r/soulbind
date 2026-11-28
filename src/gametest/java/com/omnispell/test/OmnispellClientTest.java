@@ -2130,8 +2130,8 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				var bedWord = com.omnispell.data.WordBank.word("attribute:Bed");
 				var bowWord = com.omnispell.data.WordBank.word("attribute:Bow");
 				var swordWord = com.omnispell.data.WordBank.word("attribute:Sword");
-				check(!com.omnispell.data.WordBank.attributeFits("conjuration", bedWord) && com.omnispell.data.WordBank.attributeFits("conjuration", bowWord)
-						&& com.omnispell.data.WordBank.attributeFits("conjuration", swordWord), "conjurations take creatures, weapons and masonry, not beds");
+				check(com.omnispell.data.WordBank.attributeFits("conjuration", bedWord) && !com.omnispell.data.WordBank.attributeFits("conjuration", com.omnispell.data.WordBank.word("attribute:Currency")) && com.omnispell.data.WordBank.attributeFits("conjuration", bowWord)
+						&& com.omnispell.data.WordBank.attributeFits("conjuration", swordWord), "conjurations take creatures, weapons, masonry and things (a bed), not currency");
 
 				// Conjuration: how many, how big, which warrior, what it costs.
 				com.omnispell.spell.Spell pack = new com.omnispell.spell.Spell();
@@ -3990,6 +3990,83 @@ public class OmnispellClientTest implements FabricClientGameTest {
 					ItemStack it = p.getInventory().getItem(i);
 					if (it.is(OmniItems.WARDEN_HEART) || it.is(Items.DRAGON_EGG) || it.is(Items.TOTEM_OF_UNDYING) || it.is(Items.BEACON)) p.getInventory().setItem(i, ItemStack.EMPTY);
 				}
+			});
+			context.waitTicks(3);
+			// Things named by attribute words can be conjured: a hearth that draws foes in, and the rest.
+			net.minecraft.world.entity.Mob[] lured = new net.minecraft.world.entity.Mob[1];
+			double[] luredFrom = new double[1];
+			BlockPos[] hearthSpot = new BlockPos[1];
+			server.runOnServer(s -> {
+				ServerPlayer p = player(s);
+				ServerLevel lv = p.level();
+				p.teleportTo(lv, cHome[0].x + 80, cHome[0].y, cHome[0].z + 80, java.util.Set.of(), 0f, 0f, true);
+				BlockPos hAt = p.blockPosition();
+				for (BlockPos pos : BlockPos.betweenClosed(hAt.offset(-20, -1, -20), hAt.offset(20, -1, 20))) lv.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+				for (BlockPos pos : BlockPos.betweenClosed(hAt.offset(-20, 0, -20), hAt.offset(20, 8, 20))) lv.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+				for (String w : new String[]{"Fireplace", "Door", "Bed", "Cloud", "Chest/Box", "Shield", "Cloak"}) {
+					check(com.omnispell.data.WordBank.attributeFits("conjuration", com.omnispell.data.WordBank.word("attribute:" + w)), w + " fits a conjuration");
+				}
+				check(!com.omnispell.data.WordBank.attributeFits("conjuration", com.omnispell.data.WordBank.word("attribute:Currency")), "Currency does not");
+				String[][] places = {{"Door", "gate"}, {"Bed", "alcove"}, {"Cloud", "cloud"}, {"Chest/Box", "box"}, {"Shield", "shieldwall"}, {"Cloak", "canopy"}};
+				for (String[] pl : places) {
+					com.omnispell.spell.Spell sp = new com.omnispell.spell.Spell();
+					sp.type = "conjuration";
+					sp.tier = 2;
+					sp.words.addAll(java.util.List.of("base:Earth", "command:Summon", "intention:Warding", "attribute:" + pl[0]));
+					check(pl[1].equals(com.omnispell.spell.Masonry.structure(sp)), pl[0] + " conjures a " + pl[1] + " (" + com.omnispell.spell.Masonry.structure(sp) + ")");
+				}
+				// The Oracle may read it as a creature instead.
+				com.omnispell.spell.Spell beast = new com.omnispell.spell.Spell();
+				beast.type = "conjuration";
+				beast.words.addAll(java.util.List.of("base:Fire", "command:Summon", "intention:Malice", "attribute:Fireplace"));
+				beast.readGenerated(WordBank.GSON.fromJson("{\"tier\":3,\"description\":\"x\",\"effect_code\":{\"type\":\"summon\",\"primary_value\":20,\"duration\":4},\"minecraft\":{\"form\":\"creature\",\"body\":\"spirit\"}}", com.google.gson.JsonObject.class));
+				check(com.omnispell.spell.Masonry.structure(beast) == null, "but the Oracle may make Fireplace a creature instead");
+				// Fire + Attract + Malice + Fireplace: a fireplace that draws foes to its fire.
+				com.omnispell.spell.Spell hearth = new com.omnispell.spell.Spell();
+				hearth.type = "conjuration";
+				hearth.tier = 3;
+				hearth.code.element = "fire";
+				hearth.words.addAll(java.util.List.of("base:Fire", "command:Attract", "intention:Malice", "attribute:Fireplace"));
+				check("hearth".equals(com.omnispell.spell.Masonry.structure(hearth)) && com.omnispell.spell.Masonry.describe(hearth).contains("draws hostile creatures"), "Fire + Attract + Malice + Fireplace conjures a hearth that draws foes in");
+				p.setYRot(0f);
+				p.setXRot(0f);
+				check(com.omnispell.spell.Conjuring.spawn(new com.omnispell.spell.Cast(p, WandItem.create("oak", "flint"), hearth), "Hearth", 10, 20), "the hearth is raised");
+				BlockPos fire = null;
+				for (BlockPos pos : BlockPos.betweenClosed(hAt.offset(-5, -2, -5), hAt.offset(5, 2, 5))) if (lv.getBlockState(pos).is(Blocks.CAMPFIRE)) fire = pos.immutable();
+				check(fire != null, "with a fire in it (" + fire + ")");
+				hearthSpot[0] = fire;
+				var z = EntityTypes.ZOMBIE.create(lv, EntitySpawnReason.COMMAND);
+				z.snapTo(hAt.getX() + 0.5, hAt.getY(), hAt.getZ() - 12.5, 0f, 0f);
+				z.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.FIRE_RESISTANCE, 2000, 0));
+				lv.addFreshEntity(z);
+				lured[0] = z;
+				luredFrom[0] = fire == null ? 0 : z.position().distanceTo(Vec3.atCenterOf(fire));
+				// The explore spell of the same words: a campfire that calls foes to it.
+				com.omnispell.spell.SpellCrafting.craft(p, "exploration", java.util.List.of("base:Fire", "command:Attract", "intention:Malice", "attribute:Fireplace"));
+				com.omnispell.spell.Spell ex = PlayerStore.get(p).pending;
+				check(ex != null && "hearth".equals(ex.toggle) && ex.description.contains("draws hostile creatures"), "as an exploration spell it kindles a fire that draws foes in (" + (ex == null ? "nothing" : ex.description) + ")");
+				PlayerStore.get(p).pending = null;
+			});
+			context.waitTicks(60);
+			server.runOnServer(s -> {
+				double now = hearthSpot[0] == null ? 99 : lured[0].position().distanceTo(Vec3.atCenterOf(hearthSpot[0]));
+				check(now < luredFrom[0] - 3, "a zombie twelve blocks off walks to the fire (" + String.format("%.1f", luredFrom[0]) + " -> " + String.format("%.1f", now) + " blocks)");
+				lured[0].discard();
+				ServerPlayer p = player(s);
+				// A canopy hides you beneath it.
+				com.omnispell.spell.Spell canopy = new com.omnispell.spell.Spell();
+				canopy.type = "conjuration";
+				canopy.tier = 2;
+				canopy.words.addAll(java.util.List.of("base:Shadow", "command:Summon", "intention:Concealment", "attribute:Cloak"));
+				p.teleportTo(p.level(), p.getX() - 10, p.getY(), p.getZ(), java.util.Set.of(), 0f, 0f, true);
+				check(com.omnispell.spell.Conjuring.spawn(new com.omnispell.spell.Cast(p, WandItem.create("oak", "flint"), canopy), "Canopy", 10, 20), "a canopy is raised");
+			});
+			context.waitTicks(12);
+			server.runOnServer(s -> {
+				ServerPlayer p = player(s);
+				check(p.hasEffect(MobEffects.INVISIBILITY), "and you cannot be seen beneath it");
+				com.omnispell.spell.Zones.clear();
+				p.removeAllEffects();
 			});
 			context.waitTicks(3);
 			// Thunder as sound: a thunderclap rolls out in front of you; Gravity drawing foes in slams them together.

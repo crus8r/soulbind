@@ -37,6 +37,27 @@ public final class Masonry {
 		if ("conjuration".equals(spell.type) && livingWord(spell)) return null;
 		// Something no one can stand on (lightning, light, wind...) the Oracle may read as a trail instead of a bridge.
 		if ("conjuration".equals(spell.type) && "trail".equals(spell.planned("form"))) return "trail";
+		// Every attribute that names a thing can be conjured as that thing; the Oracle may plan another of these
+		// places, or a creature instead.
+		if ("conjuration".equals(spell.type)) {
+			String planned = spell.planned("form");
+			if (planned != null && PLACES.contains(planned)) return planned;
+			if (!"creature".equals(planned)) {
+				for (String id : spell.words) {
+					String place = switch (id) {
+						case "attribute:Fireplace" -> "hearth";
+						case "attribute:Door" -> "gate";
+						case "attribute:Bed" -> "alcove";
+						case "attribute:Cloud" -> "cloud";
+						case "attribute:Chest/Box" -> "box";
+						case "attribute:Shield" -> "shieldwall";
+						case "attribute:Cloak" -> "canopy";
+						default -> null;
+					};
+					if (place != null) return place;
+				}
+			}
+		}
 		for (String id : spell.words) {
 			switch (id) {
 				case "attribute:Bridge" -> {
@@ -60,6 +81,9 @@ public final class Masonry {
 	 * whose command closes around things builds instead: a cage on what you look at if it is meant
 	 * in malice, a shelter over yourself otherwise.
 	 */
+	/** The places a conjuration can raise from a thing named by an attribute word. */
+	public static final Set<String> PLACES = Set.of("hearth", "gate", "alcove", "cloud", "box", "shieldwall", "canopy");
+
 	private static String construct(Spell spell) {
 		if (!"conjuration".equals(spell.type)) return null;
 		// The Oracle's plan, unless a creature or weapon word asks for something living.
@@ -533,7 +557,12 @@ public final class Masonry {
 	public static int seconds(Spell spell) {
 		int tier = Math.max(1, Math.min(5, spell.tier));
 		if (alsoShelter(spell)) return 20 + 4 * tier; // the bulwark stands as long as its warden, more or less
-		return "cage".equals(structure(spell)) ? 8 + 2 * tier : 40 + 8 * tier;
+		String what = structure(spell);
+		if ("cage".equals(what) || ("box".equals(what) && Zones.malicious(spell))) return 8 + 2 * tier;
+		if ("box".equals(what)) return 12 + 3 * tier;
+		if ("cloud".equals(what)) return 20 + 5 * tier;
+		if ("canopy".equals(what) || "alcove".equals(what)) return 30 + 6 * tier;
+		return 40 + 8 * tier;
 	}
 
 	public static String describe(Spell spell) {
@@ -546,9 +575,16 @@ public final class Masonry {
 			case "wall" -> "a battlemented wall in front of you";
 			case "cage" -> "a barred cage around the creature you look at, which is crushed and smothered inside it for as long as it holds";
 			case "shelter" -> "a domed shelter over you, with a doorway of hardened air the way you face: crouch to pass through it; hostile creatures can only wade through slowly";
+			case "hearth" -> "a fireplace a few steps ahead, its chimney smoking, that draws hostile creatures within " + lureRadius(spell) + " blocks to its fire" + (Zones.malicious(spell) ? " and burns those that reach it" : "");
+			case "gate" -> "a gatehouse wall in front of you, its gateway of hardened air: crouch to pass through it; hostile creatures can only wade through slowly";
+			case "alcove" -> "a roofed alcove around you, where you and your friends mend " + (1 + spell.tier / 2) + " health a second";
+			case "cloud" -> "a cloud high above you, and carries you and your friends up onto it; hostile creatures cannot follow, and you drift down gently when it goes";
+			case "box" -> Zones.malicious(spell) ? "a sealed box of stone around the creature you look at, shutting it in for as long as it holds" : "a sealed box of stone around you, shutting everything out";
+			case "shieldwall" -> "a curved shield-wall in front of you that stops blows and arrows from that side";
+			case "canopy" -> "a canopy over you; you and your friends beneath it cannot be seen";
 			default -> "a tower under your feet that lifts you to its battlements";
 		};
-		String text = ("cage".equals(what) ? "It closes " : "It raises ") + kind + ", built in its element's own stone. It stands about " + secs + " seconds: near the end it turns to glass, so you can see it going, and then it is gone.";
+		String text = ("cage".equals(what) || "box".equals(what) ? "It closes " : "cloud".equals(what) ? "It gathers " : "It raises ") + kind + ", built in its element's own stone. It stands about " + secs + " seconds: near the end it turns to glass, so you can see it going, and then it is gone.";
 		if ("bridge".equals(what)) text += BridgeWork.describe(spell, bridgeToggles(spell));
 		return text;
 	}
@@ -590,6 +626,8 @@ public final class Masonry {
 		Direction side = facing.getClockWise();
 		BlockPos feet = p.blockPosition();
 		BridgeWork work = null;
+		Runnable zone = null; // what a conjured place does while it stands
+		BlockPos hearthAt = null;
 		switch (what) {
 			case "bridge" -> {
 				int length = (int) ((12 + 4 * tier) * (big ? 1.5 : 1.0));
@@ -714,6 +752,121 @@ public final class Masonry {
 					b.set(pos, dy == r ? pal.light : window ? pal.glass.defaultBlockState() : pal.deck);
 				}
 			}
+			case "hearth" -> {
+				BlockPos fire = feet.relative(facing, 3);
+				for (int d = 0; d < 4 && level.getBlockState(fire.below()).canBeReplaced(); d++) fire = fire.below();
+				BlockPos back = fire.relative(facing);
+				for (int s2 = -1; s2 <= 1; s2++) {
+					b.set(fire.relative(side, s2).below(), pal.deck); // hearthstone
+					for (int h = 0; h < 3; h++) b.set(back.relative(side, s2).above(h), pal.deck); // back wall
+				}
+				for (int h = 0; h < 2; h++) {
+					b.set(fire.relative(side, -1).above(h), pal.deck); // cheeks
+					b.set(fire.relative(side, 1).above(h), pal.deck);
+				}
+				b.set(fire.above(2), pal.deck); // mantel
+				b.set(fire.relative(side, -1).above(2), pal.rail);
+				b.set(fire.relative(side, 1).above(2), pal.rail);
+				for (int h = 3; h < 5 + (big ? 2 : 0); h++) b.set(back.above(h), pal.deck); // chimney
+				b.set(fire, ("ice".equals(AttackForms.element(spell)) || "shadow".equals(AttackForms.element(spell)) || "void".equals(AttackForms.element(spell)) ? Blocks.SOUL_CAMPFIRE : Blocks.CAMPFIRE).defaultBlockState());
+				if (!level.getBlockState(fire).is(Blocks.CAMPFIRE) && !level.getBlockState(fire).is(Blocks.SOUL_CAMPFIRE)) return cast.fail("There is no room for a fireplace there.");
+				hearthAt = fire;
+			}
+			case "gate" -> {
+				int half = big ? 5 : 3;
+				int height = 4 + tier / 2 + (big ? 1 : 0);
+				BlockPos center = feet.relative(facing, 3);
+				for (int s2 = -half; s2 <= half; s2++) {
+					BlockPos column = center.relative(side, s2);
+					BlockPos ground = column;
+					for (int d = 0; d < 4 && level.getBlockState(ground.below()).canBeReplaced(); d++) ground = ground.below();
+					boolean way = Math.abs(s2) <= (big ? 1 : 0);
+					for (int h = 0; h < height; h++) {
+						if (way && h <= 2) b.set(ground.above(h), com.omnispell.item.OmniItems.HARDENED_AIR.defaultBlockState());
+						else b.set(ground.above(h), pal.deck);
+					}
+					if (Math.floorMod(s2, 2) == 0) b.set(ground.above(height), pal.rail);
+					if (Math.abs(s2) == (big ? 2 : 1)) b.set(ground.above(height + 1), pal.light); // towers either side of the way
+				}
+			}
+			case "alcove" -> {
+				int r = big ? 3 : 2;
+				for (int dx = -r; dx <= r; dx++) for (int dz = -r; dz <= r; dz++) {
+					boolean edge = Math.abs(dx) == r || Math.abs(dz) == r;
+					boolean front = facing.getAxis() == Direction.Axis.X ? Integer.signum(dx) == facing.getStepX() && Math.abs(dx) == r : Integer.signum(dz) == facing.getStepZ() && Math.abs(dz) == r;
+					if (Math.abs(dx) == r && Math.abs(dz) == r) for (int h = 0; h < 3; h++) b.set(feet.offset(dx, h, dz), pal.deck); // posts
+					else if (edge && !front) b.set(feet.offset(dx, 0, dz), pal.rail);
+					b.set(feet.offset(dx, 3, dz), dx == 0 && dz == 0 ? pal.light : pal.deck); // roof
+				}
+				zone = () -> Zones.mend(level, Vec3.atBottomCenterOf(feet), (big ? 3 : 2) + 0.5, lifeOf(spell, lifeOverride), p, 1 + tier / 2);
+			}
+			case "cloud" -> {
+				int up = 4 + tier;
+				int r = 2 + tier / 2 + (big ? 2 : 0);
+				BlockPos deck = feet.above(up);
+				BlockState puff = Blocks.WOOL.pick(DyeColor.WHITE).defaultBlockState();
+				for (int dx = -r; dx <= r; dx++) for (int dz = -r; dz <= r; dz++) {
+					if (dx * dx + dz * dz > r * r + 1) continue;
+					b.set(deck.offset(dx, 0, dz), puff);
+					if (dx * dx + dz * dz > (r - 1) * (r - 1) + 1 && level.getRandom().nextInt(3) == 0) b.set(deck.offset(dx, 1, dz), puff);
+				}
+				b.set(deck.offset(r, 1, 0), pal.light);
+				b.set(deck.offset(-r, 1, 0), pal.light);
+				if (b.stones.isEmpty()) return cast.fail("There is no room above you for a cloud.");
+				int life = lifeOf(spell, lifeOverride);
+				for (ServerPlayer friend : level.getEntitiesOfClass(ServerPlayer.class, p.getBoundingBox().inflate(4), e -> e == p || Defenses.ally(p, e))) {
+					friend.teleportTo(level, friend.getX(), deck.getY() + 1.05, friend.getZ(), java.util.Set.of(), friend.getYRot(), friend.getXRot(), true);
+					friend.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOW_FALLING, life + 200, 0, false, false));
+				}
+			}
+			case "box" -> {
+				if (Zones.malicious(spell)) {
+					LivingEntity target = Targeting.entity(p, cast.range);
+					if (target == null || Defenses.ally(p, target)) return cast.fail("The box needs something to close around: look at a creature.");
+					if (target.getBbWidth() > 2.6 || target.getBbHeight() > 4.2 || com.omnispell.boss.Bosses.defOf(target) != null) return cast.fail("It is too great to be boxed in.");
+					AABB box = target.getBoundingBox();
+					BlockPos min = BlockPos.containing(box.minX, box.minY, box.minZ).offset(-1, -1, -1);
+					BlockPos max = BlockPos.containing(box.maxX - 1e-4, box.maxY - 1e-4, box.maxZ - 1e-4).offset(1, 1, 1);
+					for (BlockPos pos : BlockPos.betweenClosed(min, max)) {
+						boolean shell = pos.getX() == min.getX() || pos.getX() == max.getX() || pos.getY() == min.getY() || pos.getY() == max.getY() || pos.getZ() == min.getZ() || pos.getZ() == max.getZ();
+						if (shell) b.set(pos, pal.deck);
+					}
+				} else {
+					int r = big ? 3 : 2;
+					for (int dx = -r; dx <= r; dx++) for (int dy = -1; dy <= r + 1; dy++) for (int dz = -r; dz <= r; dz++) {
+						boolean shell = Math.abs(dx) == r || Math.abs(dz) == r || dy == -1 || dy == r + 1;
+						if (!shell) continue;
+						b.set(feet.offset(dx, dy, dz), dy == r + 1 && dx == 0 && dz == 0 ? pal.light : pal.deck);
+					}
+				}
+			}
+			case "shieldwall" -> {
+				Vec3 look = p.getLookAngle().multiply(1, 0, 1);
+				if (look.lengthSqr() < 1e-4) look = new Vec3(facing.getStepX(), 0, facing.getStepZ());
+				look = look.normalize();
+				double radius = big ? 4.5 : 3.5;
+				int height = 3 + tier / 2 + (big ? 1 : 0);
+				java.util.Set<BlockPos> columns = new java.util.LinkedHashSet<>();
+				for (int a = -70; a <= 70; a += 7) {
+					double rad = Math.toRadians(a);
+					double x = look.x * Math.cos(rad) - look.z * Math.sin(rad), z = look.x * Math.sin(rad) + look.z * Math.cos(rad);
+					columns.add(BlockPos.containing(p.getX() + x * radius, p.getY(), p.getZ() + z * radius));
+				}
+				for (BlockPos column : columns) {
+					BlockPos ground = column;
+					for (int d = 0; d < 4 && level.getBlockState(ground.below()).canBeReplaced(); d++) ground = ground.below();
+					for (int h = 0; h < height; h++) b.set(ground.above(h), pal.deck);
+					b.set(ground.above(height), pal.rail);
+				}
+			}
+			case "canopy" -> {
+				int r = big ? 3 : 2;
+				for (int dx = -r; dx <= r; dx++) for (int dz = -r; dz <= r; dz++) {
+					if (Math.abs(dx) == r && Math.abs(dz) == r) for (int h = 0; h < 3; h++) b.set(feet.offset(dx, h, dz), pal.rail);
+					b.set(feet.offset(dx, 3, dz), dx == 0 && dz == 0 ? pal.light : pal.deck);
+				}
+				zone = () -> Zones.hide(level, Vec3.atBottomCenterOf(feet), (big ? 3 : 2) + 0.5, lifeOf(spell, lifeOverride), p);
+			}
 			default -> { // tower
 				int height = 4 + tier + (big ? 4 : 0);
 				BlockPos base = feet;
@@ -738,13 +891,24 @@ public final class Masonry {
 		for (Stone s : b.stones) {
 			if (level.getRandom().nextInt(4) == 0) level.sendParticles(ParticleTypes.ENCHANT, s.pos.getX() + 0.5, s.pos.getY() + 1, s.pos.getZ() + 0.5, 2, 0.3, 0.3, 0.3, 0.3);
 		}
-		int life = lifeOverride > 0 ? lifeOverride : (int) (seconds(spell) * 20 * (spell.hasCharge("Duratus") ? 1.6 : 1.0));
+		int life = lifeOf(spell, lifeOverride);
 		schedule(level, b.stones, pal.glass, life);
+		if (zone != null) zone.run();
+		if (hearthAt != null) Zones.lure(level, hearthAt, lureRadius(spell), life, p, Zones.malicious(spell), Zones.pulls(spell) ? 1.0 : 0.5);
 		if (work != null && !work.toggles.isEmpty()) {
 			for (Stone s : b.stones) work.all.add(s.pos);
 			work.start(life, pal.deck);
 		}
 		return true;
+	}
+
+	private static int lifeOf(Spell spell, int lifeOverride) {
+		return lifeOverride > 0 ? lifeOverride : (int) (seconds(spell) * 20 * (spell.hasCharge("Duratus") ? 1.6 : 1.0));
+	}
+
+	/** How far a conjured hearth draws creatures from: farther with a command that pulls. */
+	public static int lureRadius(Spell spell) {
+		return 8 + 2 * Math.max(1, Math.min(5, spell.tier)) + (Zones.pulls(spell) ? 6 : 0) + (spell.hasCharge("Maxima") ? 4 : 0);
 	}
 
 	/** Solid for most of its life; glass for the last third; then it comes apart, a few blocks at a time. */

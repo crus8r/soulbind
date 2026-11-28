@@ -312,7 +312,8 @@ public final class Terraform {
 			case "lull" -> "Every creature within " + (8 + 3 * t) + " blocks forgets it was hunting you, for a while.";
 			case "pillar" -> "Lifts you on a pillar of " + stuff + ", " + (2 + t * 3) + " blocks high.";
 			case "bridge" -> "Lays a bridge of " + stuff + " across the gap ahead of you, two blocks wide and " + (spell.hasCharge("Maxima") ? 21 : spell.hasCharge("Minima") ? 10 : 14) + " long.";
-			case "hearth" -> "Kindles a campfire where you look. It lights the dark and cooks what you lay on it, and burns out after " + (60 + 20 * t) + " seconds.";
+			case "hearth" -> "Kindles a campfire where you look. It lights the dark and cooks what you lay on it, and burns out after " + (60 + 20 * t) + " seconds."
+					+ (Zones.pulls(spell) ? " While it burns it draws hostile creatures within " + (10 + 3 * t) + " blocks to it" + (Zones.malicious(spell) ? ", and burns those that reach it." : ".") : "");
 			case "stash" -> "Opens your ender chest wherever you are.";
 			case "rest" -> "Makes this spot your home: you will wake here when you die. Also mends " + (2 + t) + " hearts.";
 			case "cloud" -> "Gathers a cloud of hardened air under your feet, " + (1 + t / 2) * 2 + 1 + " blocks across, and lets you drift down gently. Hostile creatures fall straight through it.";
@@ -1075,6 +1076,8 @@ public final class Terraform {
 				BlockPos at = hit.getBlockPos().relative(hit.getDirection());
 				if (!level.getBlockState(at).canBeReplaced() || !level.getFluidState(at).isEmpty()) return c.fail("There is no room for a fire there.");
 				if (!TempBlocks.place(level, at, Blocks.CAMPFIRE, (60 + 20 * tier) * 20)) return c.fail("There is no room for a fire there.");
+				// With a command that draws things in, the fire calls hostile creatures to it (and, in malice, burns them).
+				if (Zones.pulls(c.spell)) Zones.lure(level, at, 10 + 3 * tier, (60 + 20 * tier) * 20, p, Zones.malicious(c.spell), 1.0);
 				level.sendParticles(net.minecraft.core.particles.ParticleTypes.FLAME, at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5, 12, 0.3, 0.2, 0.3, 0.02);
 				level.playSound(null, at, SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 0.8f, 1.2f);
 				job.changed++;

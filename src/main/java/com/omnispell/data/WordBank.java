@@ -155,11 +155,12 @@ public final class WordBank {
 			// Conjurations call creatures, armed warriors (the weapon words) or masonry (Bridge, Wall, Tower).
 			case "Sword", "Blade/Knife", "Club", "Spear" -> List.of("attack", "conjuration");
 			case "Arrow", "Bow" -> List.of("attack", "conjuration");
-			case "Shield", "Cloak", "Door" -> List.of("defense");
+			case "Shield", "Cloak", "Door" -> List.of("defense", "conjuration"); // conjured: a shield-wall, a hiding canopy, a gatehouse
 			case "Statue" -> List.of("defense", "conjuration");
 			case "Wall" -> List.of("defense", "conjuration", "exploration", "attack");
 			case "Tower", "Bridge" -> List.of("defense", "conjuration", "exploration");
-			case "Bed", "Fireplace", "Chest/Box", "Currency", "Cloud" -> List.of("exploration", "defense");
+			case "Bed", "Fireplace", "Chest/Box", "Cloud" -> List.of("exploration", "defense", "conjuration"); // conjured: an alcove, a hearth, a box, a cloud
+			case "Currency" -> List.of("exploration", "defense");
 			case "Bird", "Wolf", "Bear", "Fox", "Eagle", "Snake", "Horse", "Cat", "Insect", "Frog" -> List.of("conjuration", "defense");
 			default -> null;
 		};
