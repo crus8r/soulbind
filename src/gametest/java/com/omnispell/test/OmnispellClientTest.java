@@ -3891,6 +3891,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				check(data.summoned == null, "no waypoint can be summoned in the End");
 				// A colour: it takes you to a waypoint of that colour, and is spent.
 				data.summonReady = 0;
+				data.mana[com.omnispell.player.ManaPool.PHASE.ordinal()] = full;
 				com.omnispell.waypoint.Summoning.summon(p, lv, sw);
 				BlockPos endA = p.blockPosition().offset(30, 0, 0);
 				lv.setBlockAndUpdate(endA, OmniItems.WAYPOINT.defaultBlockState().setValue(com.omnispell.waypoint.WaypointBlock.COLOR, 5));
@@ -3906,7 +3907,9 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				// A realm: the Nether, open twenty seconds.
 				p.teleportTo(lv, sw.getX() + 0.5, sw.getY(), sw.getZ() - 2.5, java.util.Set.of(), 0f, 0f, true);
 				data.summonReady = 0;
+				data.mana[com.omnispell.player.ManaPool.PHASE.ordinal()] = full;
 				com.omnispell.waypoint.Summoning.summon(p, lv, sw);
+				check(lv.getBlockState(sw).is(OmniItems.SUMMONED_WAYPOINT), "summoned again once the egg is ready");
 				com.omnispell.waypoint.Summoning.choose(p, sw.getX() + " " + sw.getY() + " " + sw.getZ() + "|r|2");
 				check(p.level().dimension() == net.minecraft.world.level.Level.NETHER, "the Nether is a choice: you go through (" + p.level().dimension().identifier() + ")");
 				check(lv.getBlockState(sw).is(OmniItems.SUMMONED_WAYPOINT) && lv.getBlockState(sw).getValue(com.omnispell.waypoint.SummonedWaypointBlock.REALM) == 2, "and it stands open for the others");
