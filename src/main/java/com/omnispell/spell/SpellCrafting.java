@@ -146,6 +146,35 @@ public final class SpellCrafting {
 		}));
 	}
 
+	/**
+	 * An environment spell with a command and no intention takes the command's own way. Many commands once fell
+	 * back on their kind's (Disintegrate, Crush, Pierce and the like on a grapple; Conceal on a wild bound), so a
+	 * spell made then is worked out again by today's laws. Everything else about it stays.
+	 */
+	static void rederiveLoose(Spell spell) {
+		if (spell == null || !spell.isExploration() || spell.words == null) return;
+		boolean command = false;
+		for (String id : spell.words) {
+			if (id.startsWith("intention:")) return;
+			if (id.startsWith("command:")) command = true;
+		}
+		if (!command) return;
+		Spell fresh = new Spell();
+		fresh.type = "exploration";
+		fresh.words = new ArrayList<>(spell.words);
+		fresh.id = spell.id;
+		fresh.name = spell.name;
+		fillExploration(fresh);
+		shapeByBase(fresh);
+		shapeByAttribute(fresh);
+		if (fresh.toggle == null || fresh.toggle.equals(spell.toggle)) return;
+		spell.toggle = fresh.toggle;
+		spell.effect = fresh.effect;
+		spell.description = fresh.description;
+		spell.fizzle = fresh.fizzle;
+		spell.siphon = fresh.siphon;
+	}
+
 	/** Base words that are a line: a thread of silk, a vine, a thorned vine, the pull of a magnet. */
 	private static final java.util.Map<String, String> LINES = java.util.Map.of(
 			"base:Silk", "a thread of silk", "base:Vine", "a vine", "base:Thorn", "a thorned vine", "base:Magnetism", "a magnetic pull");
@@ -340,6 +369,7 @@ public final class SpellCrafting {
 	/** Rewrites the part of a combat spell's description that says what it really does here, so older spells keep up with the game. */
 	public static void refresh(Spell spell) {
 		if (spell != null && spell.isExploration()) {
+			rederiveLoose(spell); // an older Terra Disintegro becomes the boring-through it should have been
 			shapeByBase(spell); // an older Silk + Attract (and the like) becomes the grapple it should have been
 			return;
 		}

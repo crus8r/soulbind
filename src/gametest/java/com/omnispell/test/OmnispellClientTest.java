@@ -4061,6 +4061,21 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				oldSilk.toggle = "gather";
 				com.omnispell.spell.SpellCrafting.refresh(oldSilk);
 				check("grapple".equals(oldSilk.toggle), "an older Silk + Attract spell in the book becomes a grapple too");
+				// A command with no intention takes its own way: Disintegrate bores through, it does not grapple.
+				com.omnispell.spell.SpellCrafting.craft(p, "exploration", java.util.List.of("base:Earth", "command:Disintegrate", "charge:Maxima (Amplify power)"));
+				com.omnispell.spell.Spell terra = PlayerStore.get(p).pending;
+				check(terra != null && "disintegrate".equals(terra.toggle), "Earth + Disintegrate + Maxima bores through what you look at (" + (terra == null ? "nothing" : terra.toggle) + ")");
+				PlayerStore.get(p).pending = null;
+				com.omnispell.spell.SpellCrafting.craft(p, "exploration", java.util.List.of("base:Shadow", "command:Conceal"));
+				com.omnispell.spell.Spell hush = PlayerStore.get(p).pending;
+				check(hush != null && "invisibility".equals(hush.toggle), "Shadow + Conceal hides you rather than flinging you (" + (hush == null ? "nothing" : hush.toggle) + ")");
+				PlayerStore.get(p).pending = null;
+				com.omnispell.spell.Spell oldTerra = new com.omnispell.spell.Spell();
+				oldTerra.type = "exploration";
+				oldTerra.words.addAll(java.util.List.of("base:Earth", "command:Disintegrate", "charge:Maxima (Amplify power)"));
+				oldTerra.toggle = "grapple";
+				com.omnispell.spell.SpellCrafting.refresh(oldTerra);
+				check("disintegrate".equals(oldTerra.toggle), "an older Terra Disintegro in the book is made right too (" + oldTerra.toggle + ")");
 			});
 			context.waitTicks(60);
 			server.runOnServer(s -> {
