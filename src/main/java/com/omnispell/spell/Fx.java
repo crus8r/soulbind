@@ -17,8 +17,29 @@ public final class Fx {
 	private Fx() {
 	}
 
+	/** Colour names the Oracle sometimes invents (deep_purple, obsidian, gold...), read as the colour they name. */
+	private static final java.util.Map<String, Integer> NAMED = java.util.Map.ofEntries(
+			java.util.Map.entry("purple", 0x8E44D8), java.util.Map.entry("violet", 0x9B59E8), java.util.Map.entry("indigo", 0x4B3BB0), java.util.Map.entry("amethyst", 0x9966CC),
+			java.util.Map.entry("obsidian", 0x2A1E3A), java.util.Map.entry("black", 0x1E1E24), java.util.Map.entry("onyx", 0x2A2A30),
+			java.util.Map.entry("white", 0xF0F0F5), java.util.Map.entry("silver", 0xC8CCD6), java.util.Map.entry("pearl", 0xEDE6DA),
+			java.util.Map.entry("gold", 0xF2C94C), java.util.Map.entry("golden", 0xF2C94C), java.util.Map.entry("amber", 0xF0A830), java.util.Map.entry("yellow", 0xF2E14C),
+			java.util.Map.entry("orange", 0xF28C28), java.util.Map.entry("ember", 0xE8641E), java.util.Map.entry("red", 0xD62828), java.util.Map.entry("crimson", 0xB0122C), java.util.Map.entry("scarlet", 0xE0202A),
+			java.util.Map.entry("pink", 0xF26DB0), java.util.Map.entry("rose", 0xF06090), java.util.Map.entry("magenta", 0xD838C8),
+			java.util.Map.entry("green", 0x3CBF5A), java.util.Map.entry("emerald", 0x2EB872), java.util.Map.entry("jade", 0x40A878),
+			java.util.Map.entry("blue", 0x3A6FE0), java.util.Map.entry("azure", 0x4A9AF0), java.util.Map.entry("sapphire", 0x2A50C8), java.util.Map.entry("navy", 0x22306A),
+			java.util.Map.entry("cyan", 0x3CC8D8), java.util.Map.entry("teal", 0x30A8A0), java.util.Map.entry("aqua", 0x48D8E0), java.util.Map.entry("turquoise", 0x40D0C0),
+			java.util.Map.entry("brown", 0x8B6A45), java.util.Map.entry("earth", 0x8B6A45), java.util.Map.entry("stone", 0x8A8A8A), java.util.Map.entry("gray", 0x8A8F99), java.util.Map.entry("grey", 0x8A8F99), java.util.Map.entry("ash", 0x9A9590),
+			java.util.Map.entry("water", 0x3A8FE0), java.util.Map.entry("wind", 0xD8E8F0), java.util.Map.entry("air", 0xD8E8F0), java.util.Map.entry("void", 0x3B1E5C));
+
 	public static int color(String key) {
 		if (key == null) return 0x7052EB;
+		String k = key.toLowerCase(java.util.Locale.ROOT).trim().replace(' ', '_').replace('-', '_');
+		if (!k.startsWith("#")) {
+			Integer named = NAMED.get(k);
+			if (named == null && k.contains("_")) named = NAMED.get(k.substring(k.lastIndexOf('_') + 1)); // deep_purple: purple
+			if (named != null && !java.util.Set.of("fire", "ice", "shadow", "light", "nature", "holy", "dark", "blood", "spirit", "poison", "neutral", "storm", "lightning", "thunder", "electric", "arcane").contains(k)) return named;
+			key = k;
+		}
 		if (key.startsWith("#") && key.length() == 7) {
 			try {
 				return Integer.parseInt(key.substring(1), 16);

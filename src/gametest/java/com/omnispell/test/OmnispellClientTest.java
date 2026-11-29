@@ -4236,6 +4236,8 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				com.omnispell.spell.Spell boltOfLightning = planned.apply("attack", new String[]{"base:Lightning,command:Release,intention:Weakening", "{\"tier\":2,\"description\":\"x\",\"effect_code\":{\"type\":\"damage\",\"primary_value\":20,\"duration\":2,\"status\":\"none\"},\"minecraft\":{\"form\":\"none\",\"delivery\":\"bolt\",\"version\":8}}"});
 				check(!com.omnispell.spell.Beams.storm(boltOfLightning) && !com.omnispell.spell.CombatEffects.weakens(boltOfLightning), "a Lightning attack planned as a bolt is a bolt, and Weakening weakens only if planned");
 				check(com.omnispell.spell.Mechanics.explain(boltOfLightning) != null, "and the explainer still reads it");
+				check(com.omnispell.spell.Fx.color("deep_purple") == 0x8E44D8 && com.omnispell.spell.Fx.color("obsidian") == 0x2A1E3A && com.omnispell.spell.Fx.color("fire") == 0xF25A26 && com.omnispell.spell.Fx.color("Gold") == 0xF2C94C,
+						"colours the Oracle invents (deep_purple, obsidian, Gold) are read as what they name; the element keys stay as they were");
 				p.removeAllEffects();
 				p.setAbsorptionAmount(0);
 			});
