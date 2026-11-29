@@ -4242,6 +4242,38 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				p.setAbsorptionAmount(0);
 			});
 			context.waitTicks(3);
+			// Growth quickens what grows: saplings really shoot up into trees (it no longer stops at bone meal's failed rolls).
+			server.runOnServer(s -> {
+				ServerPlayer p = player(s);
+				ServerLevel lv = p.level();
+				BlockPos g = BlockPos.containing(cHome[0]).offset(60, 0, -150);
+				for (BlockPos pos : BlockPos.betweenClosed(g.offset(-8, -1, -8), g.offset(8, -1, 8))) lv.setBlockAndUpdate(pos, Blocks.GRASS_BLOCK.defaultBlockState());
+				for (BlockPos pos : BlockPos.betweenClosed(g.offset(-8, 0, -8), g.offset(8, 14, 8))) lv.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+				p.teleportTo(lv, g.getX() + 0.5, g.getY(), g.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
+			});
+			context.waitTicks(20);
+			server.runOnServer(s -> {
+				ServerPlayer p = player(s);
+				ServerLevel lv = p.level();
+				BlockPos g = BlockPos.containing(cHome[0]).offset(60, 0, -150);
+				for (int[] at : new int[][]{{-3, -3}, {3, -3}, {-3, 3}, {3, 3}}) lv.setBlockAndUpdate(g.offset(at[0], 0, at[1]), Blocks.OAK_SAPLING.defaultBlockState());
+				for (com.omnispell.player.ManaPool pool : com.omnispell.player.ManaPool.values()) PlayerStore.get(p).mana[pool.ordinal()] = com.omnispell.player.Mana.max(p, pool);
+				com.omnispell.spell.Spell grow = new com.omnispell.spell.Spell();
+				grow.type = "exploration";
+				grow.toggle = "growth";
+				grow.tier = 2;
+				grow.words.addAll(java.util.List.of("base:Nature", "command:Grow", "intention:Warding"));
+				check(com.omnispell.spell.ExploreEffects.cast(new com.omnispell.spell.Cast(p, WandItem.create("oak", "flint"), grow)), "a growth spell is cast among four saplings");
+			});
+			context.waitTicks(40);
+			server.runOnServer(s -> {
+				ServerLevel lv = player(s).level();
+				BlockPos g = BlockPos.containing(cHome[0]).offset(60, 0, -150);
+				int trees = 0;
+				for (int[] at : new int[][]{{-3, -3}, {3, -3}, {-3, 3}, {3, 3}}) if (lv.getBlockState(g.offset(at[0], 0, at[1])).is(Blocks.OAK_LOG)) trees++;
+				check(trees == 4, "all four saplings shot up into trees (" + trees + " of 4)");
+			});
+			context.waitTicks(3);
 			// Thunder as sound: a thunderclap rolls out in front of you; Gravity drawing foes in slams them together.
 			net.minecraft.world.entity.Mob[] clapFoes = new net.minecraft.world.entity.Mob[2];
 			server.runOnServer(s -> {

@@ -1215,9 +1215,11 @@ public final class Terraform {
 					if (pos.distSqr(center) > r * r + 1) continue;
 					BlockState state = level.getBlockState(pos);
 					if (state.getBlock() instanceof net.minecraft.world.level.block.BonemealableBlock plant && !(state.getBlock() instanceof net.minecraft.world.level.block.GrassBlock)) {
-						for (int n = 0; n < 1 + tier && level.getBlockState(pos).getBlock() == state.getBlock(); n++) {
+						// Magic is surer than bone meal: no chance roll, so a sapling really shoots up into a tree (it needs two
+						// pushes) and a crop ripens a stage or more each time, rather than one try in two failing.
+						for (int n = 0; n < 2 + tier && level.getBlockState(pos).getBlock() == state.getBlock(); n++) {
 							BlockState now = level.getBlockState(pos);
-							if (!plant.isValidBonemealTarget(level, pos, now, net.minecraft.world.level.block.BonemealSource.INTERACTION) || !plant.isBonemealSuccess(level, level.getRandom(), pos, now, net.minecraft.world.level.block.BonemealSource.INTERACTION)) break;
+							if (!plant.isValidBonemealTarget(level, pos, now, net.minecraft.world.level.block.BonemealSource.INTERACTION)) break;
 							plant.performBonemeal(level, level.getRandom(), pos.immutable(), now, net.minecraft.world.level.block.BonemealSource.INTERACTION);
 							job.changed++;
 						}
