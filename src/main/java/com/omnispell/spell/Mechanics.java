@@ -34,7 +34,7 @@ public final class Mechanics {
 		String planned = spell.planned("delivery");
 		String form = AttackForms.commandForm(spell);
 		if ("shockwave".equals(planned) || (planned == null && Conjuring.sonic(spell) && (spell.hasCharge("Sparsus") || "area".equals(planned) || "burst".equals(form) || "blast".equals(form))))
-			return "a shockwave of sound in front of you";
+			return Conjuring.sonic(spell) ? "a shockwave of sound in front of you" : "a wave rolling out in front of you that throws back everything it reaches";
 		String kind = Beams.storm(spell) ? "a lightning bolt" : Conjuring.sonic(spell) ? "rings of sound" : "a bolt";
 		if (spell.hasCharge("Sparsus") || "area".equals(planned)) kind += " that bursts over everything near where it lands";
 		return kind;
@@ -60,6 +60,148 @@ public final class Mechanics {
 		} catch (NumberFormatException e) {
 			return 0;
 		}
+	}
+
+	// ----- the book's account, for spells the game describes itself -----
+
+	/**
+	 * What a spell does here, in the book's own words: how it travels, how hard it hits or how much it gives and
+	 * for how long, what it leaves behind and what its toggles do. Worked out from the same rules the cast uses, so
+	 * a spell's description never promises more than happens.
+	 */
+	public static String account(Spell spell) {
+		Spell.EffectCode code = spell.code;
+		StringBuilder sb = new StringBuilder();
+		switch (spell.type == null ? "" : spell.type) {
+			case "attack" -> {
+				String how = delivery(spell);
+				String hit = hearts(code.primaryValue > 0 ? code.primaryValue : spell.tier * 10.0);
+				if (how.startsWith("the wand") || how.contains(", then")) sb.append(Character.toUpperCase(how.charAt(0))).append(how.substring(1)).append(". Each hit is about ").append(hit).append('.');
+				else sb.append("It goes out as ").append(how).append(", hitting for about ").append(hit).append('.');
+				String forms = AttackForms.describe(spell);
+				if (!forms.isEmpty()) sb.append(' ').append(forms);
+				String left = left(code.status);
+				if (left != null) sb.append(" What survives ").append(left).append(" for ").append(secondsWord(Math.max(1, code.duration)))
+						.append(" (fully the weak, less the strong, never bosses).");
+			}
+			case "defense" -> {
+				sb.append(Defenses.describe(spell));
+				if (Defenses.wards(spell)) sb.append(" About ").append(hearts(code.primaryValue)).append(Defenses.healing(spell) ? " of healing" : " of extra hearts")
+						.append(", lasting about ").append(secondsWord(Math.max(2, code.duration))).append('.');
+				else if (!Defenses.controls(spell)) sb.append(" It lasts about ").append(secondsWord(Math.max(2, code.duration))).append('.');
+			}
+			case "conjuration" -> {
+				String[] summoned = summoned(spell);
+				sb.append(Conjuring.describe(spell, summoned == null || summoned.length < 4 ? null : summoned[3]));
+				if (Masonry.structure(spell) == null) {
+					double damage = number(summoned, 1, code.primaryValue > 0 ? code.primaryValue : spell.tier * 6.0);
+					double turns = number(summoned, 2, Math.max(3, code.duration));
+					if (spell.hasCharge("Maxima") && !spell.hasCharge("Sparsus")) turns *= 0.6;
+					if (spell.hasCharge("Minima")) turns *= 1.3;
+					if (spell.hasCharge("Duratus")) turns *= 1.6;
+					sb.append(" It stays about ").append(secondsWord(Math.round(turns))).append(", striking for about ").append(hearts(damage)).append(" a blow.");
+				}
+			}
+			default -> {
+				return String.join(" ", explain(spell));
+			}
+		}
+		String toggles = togglesText(spell);
+		if (!toggles.isEmpty()) sb.append(' ').append(toggles);
+		return sb.toString().trim();
+	}
+
+	private static String secondsWord(double turns) {
+		long s = Math.round(turns * Omnispell.CONFIG.turnSeconds);
+		return s + " second" + (s == 1 ? "" : "s");
+	}
+
+	/** What a status leaves the survivor, in words; null for none, and for the slowing and weakening the form's own words already say. */
+	private static String left(String status) {
+		if (status == null) return null;
+		return switch (status) {
+			case "fear" -> "runs from you";
+			case "charm" -> "is charmed, turning on the nearest other monster instead of you";
+			case "confusion" -> "is confused, attacking whatever is nearest that is not you";
+			case "stun" -> "is stunned";
+			case "poison" -> "is poisoned";
+			case "distracted" -> "loses interest in you";
+			default -> null;
+		};
+	}
+
+	/** The conjuration's own "summoned_creature:DAMAGE:DURATION:NAME", split, or null. */
+	private static String[] summoned(Spell spell) {
+		for (String m : spell.code.modifiers) if (m.startsWith("summoned_creature")) return m.split(":");
+		return null;
+	}
+
+	private static double number(String[] parts, int at, double fallback) {
+		if (parts == null || parts.length <= at) return fallback;
+		double v = parse(parts[at].trim());
+		return v > 0 ? v : fallback;
+	}
+
+	/** The toggles a cast switches on, plainly: "For 15 seconds after the cast, ...". */
+	static String togglesText(Spell spell) {
+		java.util.Map<Long, List<String>> byTime = new java.util.LinkedHashMap<>();
+		for (String text : spell.code.modifiers) {
+			String[] p = text.split(":");
+			String id = p[0].trim().toLowerCase(Locale.ROOT);
+			if (id.isEmpty() || id.equals("summoned_creature")) continue;
+			double v = p.length > 1 ? parse(p[1].trim()) : 1;
+			long turns = Math.max(1, Math.round(p.length > 2 ? parse(p[2].trim()) : 1));
+			byTime.computeIfAbsent(turns, k -> new ArrayList<>()).add(toggleText(id, v));
+		}
+		StringBuilder sb = new StringBuilder();
+		for (var e : byTime.entrySet()) {
+			if (sb.length() > 0) sb.append(' ');
+			sb.append("For ").append(secondsWord(e.getKey())).append(" after the cast, ").append(String.join(", and ", e.getValue())).append('.');
+		}
+		return sb.toString();
+	}
+
+	private static String toggleText(String id, double value) {
+		String v = String.format(Locale.ROOT, "%.0f", value);
+		if (id.endsWith("_resistance")) return "you take " + v + "% less " + id.substring(0, id.length() - "_resistance".length()) + " damage";
+		return switch (id) {
+			case "damage_amplify", "elemental_surge" -> "your spells deal " + v + "% more damage";
+			case "critical_strike" -> "a " + v + "% chance of a double hit";
+			case "multi_strike" -> "a " + v + "% chance to strike twice";
+			case "spell_echo" -> "a " + v + "% chance your spell's hit lands again, half as hard, a moment later";
+			case "life_siphon" -> v + "% of the damage you deal heals you";
+			case "chain_lightning" -> "your hits leap on to more foes nearby";
+			case "bleed" -> "what you hit bleeds";
+			case "armor_pierce" -> "your hits go through armour";
+			case "execute" -> v + "% more damage to foes below a third of their health";
+			case "berserker" -> v + "% more damage while you are below a third of your health";
+			case "momentum" -> "each spell you cast in a row hits " + v + "% harder";
+			case "overcharge" -> "your next hit is " + v + "% stronger";
+			case "gambit" -> "your spells spend some of your health to hit harder";
+			case "phantom_strike" -> "more damage to foes behind a shield of extra hearts";
+			case "counter_spell" -> "what you hit cannot use its special attacks for a while";
+			case "damage_reflection" -> v + "% of each blow you take is turned back on the attacker";
+			case "thorns" -> "attackers are hurt back";
+			case "evasion" -> "a " + v + "% chance to dodge a blow";
+			case "fortify" -> "each blow you take is smaller";
+			case "regeneration" -> "you regenerate";
+			case "absorb_heal" -> v + "% of each blow you take heals you";
+			case "mana_shield" -> v + "% of each blow is paid from your Barrier instead";
+			case "last_stand" -> "you survive one killing blow";
+			case "shield_overcharge" -> "your shields of extra hearts are " + v + "% stronger";
+			case "poison_immunity" -> "poison cannot touch you";
+			case "stun_immunity" -> "nothing can stun you";
+			case "cleanse" -> "harmful effects on you are cleared";
+			case "true_sight" -> "you see in the dark, and hostile and hidden creatures nearby glow";
+			case "arcane_anchor" -> "effects on you wear off sooner";
+			case "haste" -> "your next spell is ready almost at once";
+			case "fortune" -> "you are luckier";
+			case "soul_link" -> v + "% of what your creatures deal comes back to you as life";
+			case "cooldown_reduction", "mana_efficiency" -> "your spells are ready sooner";
+			case "spell_vampirism" -> "each hit makes your spells ready sooner";
+			case "debuff_extend" -> "what you inflict lasts longer";
+			default -> id.replace('_', ' ');
+		};
 	}
 
 	/** The spell, plainly: one line each for how it is cast and what it does. */

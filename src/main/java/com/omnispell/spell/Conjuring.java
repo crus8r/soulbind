@@ -511,6 +511,12 @@ public final class Conjuring {
 	 */
 	public static java.util.Set<String> traits(Spell spell) {
 		java.util.Set<String> out = new java.util.HashSet<>();
+		// From the Oracle's ninth plan, what the creature does besides fight is planned, not read from the wording.
+		if (spell.gameDescribes()) {
+			for (String t : spell.plan.traits) if (java.util.Set.of("link", "explode", "allies", "mend", "guard", "taunt").contains(t)) out.add(t);
+			if (out.contains("allies")) out.remove("mend"); // mending you and your friends already mends you
+			return out;
+		}
 		String d = ((spell.description == null ? "" : spell.description) + " " + (spell.effect == null ? "" : spell.effect)).toLowerCase(Locale.ROOT);
 		boolean you = d.contains("you") || d.contains("caster") || d.contains("summoner") || d.contains("master");
 		if (d.contains("health") && you && (d.contains("redirect") || d.contains("transfer") || d.contains("return") || d.contains("flow")

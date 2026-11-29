@@ -4076,6 +4076,47 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				oldTerra.toggle = "grapple";
 				com.omnispell.spell.SpellCrafting.refresh(oldTerra);
 				check("disintegrate".equals(oldTerra.toggle), "an older Terra Disintegro in the book is made right too (" + oldTerra.toggle + ")");
+				// From the Oracle's ninth plan, the book says the Oracle's picture of the spell, then the game's own account of it.
+				String ninthNeedlesJson = "{\"tier\":2,\"description\":\"A sweeping wave of razor ice needles. A wave of ice rolls out, hitting for about 9 hearts.\","
+						+ "\"picture\":\"A sweeping wave of razor ice needles slows everything it reaches.\",\"effect\":\"Frost hisses.\","
+						+ "\"effect_code\":{\"type\":\"damage\",\"primary_value\":20,\"duration\":2,\"element\":\"ice\",\"status\":\"slow\",\"secondary\":null,\"modifiers\":[\"multi_strike:25:3\"]},"
+						+ "\"minecraft\":{\"form\":\"none\",\"delivery\":\"shockwave\",\"mana\":\"force\",\"version\":9,\"rev\":\"9.1\"}}";
+				com.omnispell.spell.Spell ninthNeedles = new com.omnispell.spell.Spell();
+				ninthNeedles.type = "attack";
+				ninthNeedles.words.addAll(java.util.List.of("base:Ice", "command:Freeze", "intention:Malice"));
+				ninthNeedles.readGenerated(WordBank.GSON.fromJson(ninthNeedlesJson, JsonObject.class));
+				com.omnispell.spell.SpellCrafting.refresh(ninthNeedles);
+				check(ninthNeedles.description.startsWith("A sweeping wave of razor ice needles slows everything it reaches.") && ninthNeedles.description.contains("throws back everything it reaches")
+						&& ninthNeedles.description.contains("about 4 hearts") && !ninthNeedles.description.contains("9 hearts") && !ninthNeedles.description.contains("of sound")
+						&& ninthNeedles.description.contains("For 15 seconds after the cast, a 25% chance to strike twice"),
+						"a ninth-plan spell is the Oracle's picture and the game's own account: " + ninthNeedles.description);
+				String ninthOnce = ninthNeedles.description;
+				com.omnispell.spell.SpellCrafting.refresh(ninthNeedles);
+				check(ninthOnce.equals(ninthNeedles.description), "and it reads the same each time the book is opened");
+				// A creature does what its plan says, whatever its picture's wording suggests.
+				com.omnispell.spell.Spell ninthWarden = new com.omnispell.spell.Spell();
+				ninthWarden.type = "conjuration";
+				ninthWarden.words.addAll(java.util.List.of("base:Metal", "command:Summon", "intention:Warding", "attribute:Sword"));
+				ninthWarden.readGenerated(WordBank.GSON.fromJson("{\"tier\":2,\"description\":\"x\",\"picture\":\"A knight of iron that mends you and draws the attention of your foes.\","
+						+ "\"effect_code\":{\"type\":\"summon\",\"primary_value\":12,\"duration\":4,\"element\":\"stone\",\"modifiers\":[\"summoned_creature:12:4:Iron_Warden\"]},"
+						+ "\"minecraft\":{\"form\":\"creature\",\"body\":\"swordsman\",\"traits\":[\"guard\"],\"version\":9}}", JsonObject.class));
+				com.omnispell.spell.SpellCrafting.refresh(ninthWarden);
+				check(com.omnispell.spell.Conjuring.traits(ninthWarden).equals(java.util.Set.of("guard")), "a ninth-plan creature guards as planned, and does not mend or taunt for its wording (" + com.omnispell.spell.Conjuring.traits(ninthWarden) + ")");
+				check(ninthWarden.description.contains("takes a share of the blows meant for you") && ninthWarden.description.contains("It stays about 20 seconds")
+						&& !ninthWarden.description.contains("turn on it"), "and its book says what it does: " + ninthWarden.description);
+				// A veil that is only a vanishing gives no hearts, and says how long it lasts.
+				com.omnispell.spell.Spell ninthVeil = new com.omnispell.spell.Spell();
+				ninthVeil.type = "defense";
+				ninthVeil.words.addAll(java.util.List.of("base:Light", "command:Envelop", "intention:Concealment"));
+				ninthVeil.readGenerated(WordBank.GSON.fromJson("{\"tier\":2,\"description\":\"x\",\"picture\":\"Light bends around you and you vanish.\","
+						+ "\"effect_code\":{\"type\":\"buff\",\"primary_value\":20,\"duration\":3,\"element\":\"light\",\"modifiers\":[]},"
+						+ "\"minecraft\":{\"form\":\"veil\",\"mana\":\"spirit\",\"version\":9}}", JsonObject.class));
+				com.omnispell.spell.SpellCrafting.refresh(ninthVeil);
+				check(ninthVeil.description.startsWith("Light bends around you and you vanish. It hides you") && !ninthVeil.description.contains("heart")
+						&& ninthVeil.description.contains("It lasts about 15 seconds"), "a ninth-plan veil gives no hearts and says how long it lasts: " + ninthVeil.description);
+				// Crafted through the Oracle, the same.
+				SpellGenerator.oracle = body -> CompletableFuture.completedFuture(WordBank.GSON.fromJson("{\"spell\":" + ninthNeedlesJson + "}", JsonObject.class));
+				com.omnispell.spell.SpellCrafting.craft(p, "attack", java.util.List.of("base:Ice", "command:Freeze", "intention:Malice"));
 			});
 			context.waitTicks(60);
 			server.runOnServer(s -> {
@@ -4083,6 +4124,12 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				check(now < luredFrom[0] - 3, "a zombie twelve blocks off walks to the fire (" + String.format("%.1f", luredFrom[0]) + " -> " + String.format("%.1f", now) + " blocks)");
 				lured[0].discard();
 				ServerPlayer p = player(s);
+				SpellGenerator.oracle = OmnispellClientTest::fakeGenerator;
+				com.omnispell.spell.Spell ninthCrafted = PlayerStore.get(p).pending;
+				check(ninthCrafted != null && ninthCrafted.gameDescribes() && ninthCrafted.description.startsWith("A sweeping wave of razor ice needles slows everything it reaches.")
+						&& ninthCrafted.description.contains("about 4 hearts") && !ninthCrafted.description.contains("9 hearts"),
+						"a ninth-plan spell crafted through the Oracle reads the same: " + (ninthCrafted == null ? "nothing crafted" : ninthCrafted.description));
+				PlayerStore.get(p).pending = null;
 				// A canopy hides you beneath it.
 				com.omnispell.spell.Spell canopy = new com.omnispell.spell.Spell();
 				canopy.type = "conjuration";

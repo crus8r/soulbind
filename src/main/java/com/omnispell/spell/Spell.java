@@ -53,6 +53,16 @@ public final class Spell {
 		public String body;                            // conjuration: the creature, when no word names one
 		public String concept;                         // the Oracle's one line on how the words combine
 		public int version;                            // which of the Oracle's plans it is (0 for spells kept from before this was recorded)
+		public List<String> traits = new ArrayList<>(); // conjuration, from the ninth plan: what the creature does besides fight (guard, taunt, mend, allies, explode, link)
+		public String rev;                             // which build of the Oracle made it
+	}
+
+	/**
+	 * Does the game write what this spell does? From the Oracle's ninth plan on, the Oracle only pictures the spell
+	 * (no numbers, no promises); the game adds its own account of what happens, so the book never says more.
+	 */
+	public boolean gameDescribes() {
+		return plan != null && plan.version >= 9;
 	}
 
 	/** The plan's form, delivery or mana, or null. */
@@ -244,6 +254,14 @@ public final class Spell {
 					if (e.isJsonPrimitive()) plan.extras.add(e.getAsString().toLowerCase(java.util.Locale.ROOT));
 				}
 			}
+			if (mc.has("traits") && mc.get("traits").isJsonArray()) {
+				for (JsonElement e : mc.getAsJsonArray("traits")) {
+					if (e.isJsonPrimitive()) plan.traits.add(e.getAsString().toLowerCase(java.util.Locale.ROOT));
+				}
+			}
+			plan.rev = stringOf(mc, "rev", stringOf(json, "rev", null));
+			// From the ninth plan the Oracle's own part is only its picture of the spell; the game writes the rest.
+			if (plan.version >= 9) oracle = stringOf(json, "picture", "").trim();
 		}
 		JsonObject vm = objectOf(json, "visual_manifest");
 		if (vm != null) {

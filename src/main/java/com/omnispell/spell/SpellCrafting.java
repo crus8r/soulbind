@@ -393,6 +393,13 @@ public final class SpellCrafting {
 	}
 
 	private static void describeWorking(Spell spell) {
+		// From the Oracle's ninth plan, its words are only a picture of the spell: what it does is the game's own account.
+		if (spell.gameDescribes() && !spell.isExploration()) {
+			String picture = spell.oracle == null ? "" : spell.oracle.trim();
+			String really = Mechanics.account(spell);
+			spell.description = picture.isEmpty() ? really : really.isEmpty() ? picture : picture + " " + really;
+			return;
+		}
 		if ("conjuration".equals(spell.type)) {
 			String really = Conjuring.describe(spell, null);
 			if (spell.description == null || !spell.description.contains(really)) spell.description = (spell.description == null || spell.description.isBlank() ? "" : spell.description.trim() + " ") + really;
