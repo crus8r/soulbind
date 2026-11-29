@@ -4256,7 +4256,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				ServerPlayer p = player(s);
 				ServerLevel lv = p.level();
 				BlockPos g = BlockPos.containing(cHome[0]).offset(60, 0, -150);
-				for (int[] at : new int[][]{{-3, -3}, {3, -3}, {-3, 3}, {3, 3}}) lv.setBlockAndUpdate(g.offset(at[0], 0, at[1]), Blocks.OAK_SAPLING.defaultBlockState());
+				for (int[] spot : new int[][]{{-3, -3}, {3, -3}, {-3, 3}, {3, 3}}) lv.setBlockAndUpdate(g.offset(spot[0], 0, spot[1]), Blocks.OAK_SAPLING.defaultBlockState());
 				for (com.omnispell.player.ManaPool pool : com.omnispell.player.ManaPool.values()) PlayerStore.get(p).mana[pool.ordinal()] = com.omnispell.player.Mana.max(p, pool);
 				com.omnispell.spell.Spell grow = new com.omnispell.spell.Spell();
 				grow.type = "exploration";
@@ -4270,7 +4270,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				ServerLevel lv = player(s).level();
 				BlockPos g = BlockPos.containing(cHome[0]).offset(60, 0, -150);
 				int trees = 0;
-				for (int[] at : new int[][]{{-3, -3}, {3, -3}, {-3, 3}, {3, 3}}) if (lv.getBlockState(g.offset(at[0], 0, at[1])).is(Blocks.OAK_LOG)) trees++;
+				for (int[] spot : new int[][]{{-3, -3}, {3, -3}, {-3, 3}, {3, 3}}) if (lv.getBlockState(g.offset(spot[0], 0, spot[1])).is(Blocks.OAK_LOG)) trees++;
 				check(trees == 4, "all four saplings shot up into trees (" + trees + " of 4)");
 			});
 			context.waitTicks(3);
