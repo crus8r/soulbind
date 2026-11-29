@@ -77,7 +77,7 @@ public final class Mechanics {
 				String forms = AttackForms.describe(spell);
 				if (!forms.isEmpty()) out.add(forms);
 			}
-			case "defense" -> out.add(Defenses.describe(spell) + " Amount about " + hearts(code.primaryValue) + ", lasting about " + seconds(Math.max(2, code.duration)) + ".");
+			case "defense" -> out.add(Defenses.describe(spell) + (Defenses.wards(spell) ? " Amount about " + hearts(code.primaryValue) + ", lasting about " : " Lasting about ") + seconds(Math.max(2, code.duration)) + ".");
 			case "conjuration" -> {
 				String name = null;
 				for (String m : code.modifiers) if (m.startsWith("summoned_creature")) {

@@ -148,6 +148,16 @@ public final class Conjuring {
 
 	/** The creature the spell's own words or the Oracle's naming ask for, or null if nothing names one. */
 	public static Body namedBody(Spell spell, String name) {
+		if (spell.planDecides()) {
+			// The plan decides: the body it chose (a warrior it chose is armed, and mounted, by the words).
+			String chosen = spell.planned("body");
+			if (chosen != null && BODIES.containsKey(chosen)) {
+				Body armed = warriorFor(spell);
+				Body flyer = armed != null ? flyingCreature(spell) : null;
+				if (flyer != null && flyer.id().equals(BODIES.get(chosen).id())) return flyer; // a flying creature carrying the weapon
+				return armed != null && armed.id().equals(BODIES.get(chosen).id()) ? armed : BODIES.get(chosen);
+			}
+		}
 		Body flyer = warriorFor(spell) != null ? flyingCreature(spell) : null;
 		if (flyer != null) return flyer;
 		Body armed = warriorFor(spell);
@@ -198,6 +208,16 @@ public final class Conjuring {
 	}
 
 	public static Body bodyFor(Spell spell, String name) {
+		if (spell.planDecides()) {
+			// The plan decides: the body it chose (a warrior it chose is armed, and mounted, by the words).
+			String chosen = spell.planned("body");
+			if (chosen != null && BODIES.containsKey(chosen)) {
+				Body armed = warriorFor(spell);
+				Body flyer = armed != null ? flyingCreature(spell) : null;
+				if (flyer != null && flyer.id().equals(BODIES.get(chosen).id())) return flyer; // a flying creature carrying the weapon
+				return armed != null && armed.id().equals(BODIES.get(chosen).id()) ? armed : BODIES.get(chosen);
+			}
+		}
 		Body flyer = warriorFor(spell) != null ? flyingCreature(spell) : null;
 		if (flyer != null) return flyer;
 		Body armed = warriorFor(spell);
@@ -526,6 +546,7 @@ public final class Conjuring {
 
 	/** A conjured horse called up for travel (Transportation, or the Oracle planned a steed) can be ridden. */
 	public static boolean steed(Spell spell) {
+		if (spell.planDecides()) return "steed".equals(spell.planned("form")); // the plan decides
 		return "steed".equals(spell.planned("form")) || spell.words.contains("intention:Transportation");
 	}
 

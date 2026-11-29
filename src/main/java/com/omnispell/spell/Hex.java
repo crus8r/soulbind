@@ -26,6 +26,7 @@ public final class Hex {
 	public static boolean hexes(Spell spell) {
 		if (spell == null || !"attack".equals(spell.type)) return false;
 		for (String m : spell.code.modifiers) if (m.toLowerCase(java.util.Locale.ROOT).startsWith("counter_spell")) return true;
+		if (spell.planDecides()) return false; // the plan decides: a hex is planned as counter_spell
 		return spell.words.contains("intention:Nullification") || spell.words.contains("command:Silence") || spell.words.contains("command:Disenchant") || spell.words.contains("command:Nullify");
 	}
 

@@ -29,6 +29,7 @@ public final class Surges {
 	}
 
 	public static boolean wallAttack(Spell spell) {
+		if ("attack".equals(spell.type) && spell.planDecides() && spell.planned("delivery") != null) return "wall".equals(spell.planned("delivery"));
 		return "attack".equals(spell.type) && (spell.words.contains("attribute:Wall") || "wall".equals(spell.planned("delivery")));
 	}
 

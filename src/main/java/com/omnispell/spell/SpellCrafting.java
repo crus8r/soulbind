@@ -42,6 +42,10 @@ public final class SpellCrafting {
 
 	/** Checks a formula. Returns null if it is fine, or the reason it is not. */
 	public static String problem(ServerPlayer player, PlayerData data, String typeId, List<String> wordIds) {
+		return problem(player, data, typeId, wordIds, null);
+	}
+
+	public static String problem(ServerPlayer player, PlayerData data, String typeId, List<String> wordIds, String target) {
 		WordBank.SpellType type = WordBank.spellType(typeId);
 		if (type == null) return "Unknown kind of spell.";
 		boolean creative = player.getAbilities().instabuild;
@@ -71,18 +75,24 @@ public final class SpellCrafting {
 			if (!allowed && typeId.equals("exploration") && (word.type.equals("charge") || word.type.equals("attribute"))) allowed = true;
 			if (!allowed) return capitalize(word.type) + " words cannot go in " + type.name.toLowerCase() + ".";
 			if (word.type.equals("attribute") && !WordBank.attributeFits(typeId, word)) {
-				String hint = typeId.equals("attack") && Conjuring.creatureWord(word.english) ? " A creature has to be called up: try it in a Conjuration instead." : typeId.equals("conjuration") ? " Conjurations call creatures, armed warriors, or masonry (Bridge, Wall, Tower). Try it in an Environment or Defense spell." : "";
+				String hint = typeId.equals("attack") && Conjuring.creatureWord(word.english) ? " A creature has to be called up: try it in a Conjuration instead." : typeId.equals("conjuration") ? " Conjurations call creatures, armed warriors, masonry or things (Bridge, Wall, Tower, Fireplace, Door, Bed, Cloud, Chest/Box, Shield, Cloak). Try it in an Environment or Defense spell." : "";
 				return word.shortName() + " does not belong in " + type.name.toLowerCase() + "." + hint;
 			}
 		}
 		for (WordBank.Slot slot : type.wordSlots) {
 			if (slot.required && !counts.containsKey(slot.type)) return type.name + " need a " + slot.type + " word.";
 		}
-		if (data.spell(Spell.idFor(typeId, wordIds)) != null) return "That spell is already in your spellbook.";
+		if (data.spell(Spell.idFor(typeId, wordIds, target)) != null) return "That spell is already in your spellbook" + ("others".equals(target) ? " (cast on others)." : ".");
 		return null;
 	}
 
 	public static void craft(ServerPlayer player, String typeId, List<String> wordIds) {
+		craft(player, typeId, wordIds, null);
+	}
+
+	/** Crafts a spell. A defense may be cast on others ({@code target} "others"); anything else is cast as usual. */
+	public static void craft(ServerPlayer player, String typeId, List<String> wordIds, String target) {
+		if (!"defense".equals(typeId) || !"others".equals(target)) target = null;
 		PlayerData data = PlayerStore.get(player);
 		if (data.pending != null) {
 			tell(player, false, "Save or discard the spell you just crafted first.");
@@ -92,7 +102,7 @@ public final class SpellCrafting {
 			tell(player, false, "The Oracle is still considering your last formula.");
 			return;
 		}
-		String problem = problem(player, data, typeId, wordIds);
+		String problem = problem(player, data, typeId, wordIds, target);
 		if (problem != null) {
 			tell(player, false, problem);
 			return;
@@ -107,11 +117,13 @@ public final class SpellCrafting {
 		Spell spell = new Spell();
 		spell.type = typeId;
 		spell.words = new ArrayList<>(wordIds);
-		spell.id = Spell.idFor(typeId, wordIds);
+		spell.id = Spell.idFor(typeId, wordIds, target);
+		spell.target = target;
 		spell.name = Spell.incantation(wordIds);
 
 		if (typeId.equals("exploration")) {
 			fillExploration(spell);
+			shapeByBase(spell);
 			shapeByAttribute(spell);
 			finish(player, spell, true);
 			return;
@@ -132,6 +144,34 @@ public final class SpellCrafting {
 			}
 			finish(online, spell, error == null && Boolean.TRUE.equals(fromOracle));
 		}));
+	}
+
+	/** Base words that are a line: a thread of silk, a vine, a thorned vine, the pull of a magnet. */
+	private static final java.util.Map<String, String> LINES = java.util.Map.of(
+			"base:Silk", "a thread of silk", "base:Vine", "a vine", "base:Thorn", "a thorned vine", "base:Magnetism", "a magnetic pull");
+
+	/**
+	 * A base word that is a line, with a command that draws in or travels, is a grapple: Silk + Attract casts a
+	 * thread to the point you look at and hauls you to it. Cast in malice or to bind, it is a tether: a creature
+	 * you look at is dragged to you instead (a block still hauls you). An attribute word still has the last say.
+	 */
+	static void shapeByBase(Spell spell) {
+		String line = null, command = null, intention = null;
+		for (String id : spell.words) {
+			if (LINES.containsKey(id)) line = LINES.get(id);
+			if (id.startsWith("command:")) command = id.substring(8);
+			if (id.startsWith("intention:")) intention = id.substring(10);
+		}
+		if (line == null || command == null) return;
+		if (!java.util.Set.of("Attract", "Gather", "Retract", "Traverse", "Mobilize", "Move", "Ascend", "Guide").contains(command)) return;
+		String toggle = intention != null && java.util.Set.of("Malice", "Binding", "Banishment", "Weakening").contains(intention) ? "tether" : "grapple";
+		spell.toggle = toggle;
+		spell.fizzle = false;
+		spell.siphon = false;
+		spell.effect = toggle.equals("tether") ? "Tether" : "Grapple";
+		spell.description = toggle.equals("tether")
+				? "Casts " + line + " at what you look at: a creature is dragged to you; a block, and you are hauled to it."
+				: "Casts " + line + " to the point you look at, far off, and hauls you to it; you drift down gently after.";
 	}
 
 	/**
@@ -299,7 +339,11 @@ public final class SpellCrafting {
 
 	/** Rewrites the part of a combat spell's description that says what it really does here, so older spells keep up with the game. */
 	public static void refresh(Spell spell) {
-		if (spell == null || spell.isExploration() || spell.type == null) return;
+		if (spell != null && spell.isExploration()) {
+			shapeByBase(spell); // an older Silk + Attract (and the like) becomes the grapple it should have been
+			return;
+		}
+		if (spell == null || spell.type == null) return;
 		if (!spell.type.equals("conjuration") && !spell.type.equals("defense") && !spell.type.equals("attack")) return;
 		if (spell.oracle == null) {
 			String guess = oracleText(spell);

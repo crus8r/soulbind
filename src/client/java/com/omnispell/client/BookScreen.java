@@ -36,6 +36,7 @@ public class BookScreen extends Screen {
 	// Remembered between openings of the book.
 	private static int tab = 1;
 	private static String craftType = "attack";
+	private static boolean craftOthers = false; // a defense cast on others
 	private static List<String> slotTypes = new ArrayList<>();
 	private static List<String> slotWords = new ArrayList<>();
 	private static int activeSlot = 0;
@@ -435,7 +436,23 @@ public class BookScreen extends Screen {
 		int by = py + ph - 62;
 		g.fill(sx, by, sx + sw, by + 30, INSET);
 		g.outline(sx, by, sw, 30, LINE);
-		g.centeredText(font(), "INCANTATION", sx + sw / 2, by + 3, DIM);
+		boolean defense = craftType.equals("defense");
+		if (defense) {
+			// Cast on yourself (most defenses) or on others: a wall that drives foes back, a foe locked away, a charm, a friend healed.
+			g.text(font(), "INCANTATION", sx + 4, by + 3, DIM, false);
+			String on = craftOthers ? "on others" : "on self";
+			int ow = font().width(on) + 8;
+			button(g, sx + sw - ow - 2, by + 2, ow, 11, on, true, craftOthers, () -> craftOthers = !craftOthers);
+			if (over(sx + sw - ow - 2, by + 2, ow, 11)) {
+				tooltip = new ArrayList<>();
+				tooltip.add(Component.literal("Cast on: " + (craftOthers ? "others" : "yourself")));
+				tooltip.add(Component.literal("Most defenses are cast on yourself. Cast on others, the Oracle shapes it for them:").withStyle(net.minecraft.ChatFormatting.GRAY));
+				tooltip.add(Component.literal("a wall that drives foes back, a foe locked in an igloo, a charm, a friend healed.").withStyle(net.minecraft.ChatFormatting.GRAY));
+				tooltip.add(Component.literal("A spell for yourself cast on others goes to the friend you look at.").withStyle(net.minecraft.ChatFormatting.GRAY));
+			}
+		} else {
+			g.centeredText(font(), "INCANTATION", sx + sw / 2, by + 3, DIM);
+		}
 		String name = chosen.isEmpty() ? "…" : Spell.incantation(chosen);
 		g.centeredText(font(), fit(name, sw - 6), sx + sw / 2, by + 16, ACCENT);
 		int cost = SpellCrafting.essenceCost(Math.max(1, chosen.size()));
@@ -446,7 +463,7 @@ public class BookScreen extends Screen {
 		for (String id : chosen) if (!id.startsWith("charge:")) counted++;
 		g.text(font(), counted + " / " + ClientState.maxWords + " words", sx, by + 36, counted > ClientState.maxWords ? BAD : DIM, false);
 		button(g, sx + 62, by + 33, sw - 62, 16, "CRAFT  ✦ " + cost, ready, false, () -> {
-			ClientPlayNetworking.send(new OmniNet.CraftSpell(craftType, String.join(",", chosen)));
+			ClientPlayNetworking.send(new OmniNet.CraftSpell(craftType, String.join(",", chosen), defense && craftOthers ? "others" : ""));
 			ClientState.say(true, "...");
 		});
 

@@ -4046,6 +4046,21 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				com.omnispell.spell.Spell ex = PlayerStore.get(p).pending;
 				check(ex != null && "hearth".equals(ex.toggle) && ex.description.contains("draws hostile creatures"), "as an exploration spell it kindles a fire that draws foes in (" + (ex == null ? "nothing" : ex.description) + ")");
 				PlayerStore.get(p).pending = null;
+				// A line of a base word with a drawing command is a grapple; in malice, a tether.
+				com.omnispell.spell.SpellCrafting.craft(p, "exploration", java.util.List.of("base:Silk", "command:Attract"));
+				com.omnispell.spell.Spell silkLine = PlayerStore.get(p).pending;
+				check(silkLine != null && "grapple".equals(silkLine.toggle) && silkLine.description.contains("thread of silk"), "Silk + Attract casts a thread and hauls you to it (" + (silkLine == null ? "nothing" : silkLine.toggle) + ")");
+				PlayerStore.get(p).pending = null;
+				com.omnispell.spell.SpellCrafting.craft(p, "exploration", java.util.List.of("base:Vine", "command:Retract", "intention:Malice"));
+				com.omnispell.spell.Spell vineLine = PlayerStore.get(p).pending;
+				check(vineLine != null && "tether".equals(vineLine.toggle), "Vine + Retract + Malice drags what you look at to you (" + (vineLine == null ? "nothing" : vineLine.toggle) + ")");
+				PlayerStore.get(p).pending = null;
+				com.omnispell.spell.Spell oldSilk = new com.omnispell.spell.Spell();
+				oldSilk.type = "exploration";
+				oldSilk.words.addAll(java.util.List.of("base:Silk", "command:Attract", "intention:Transportation"));
+				oldSilk.toggle = "gather";
+				com.omnispell.spell.SpellCrafting.refresh(oldSilk);
+				check("grapple".equals(oldSilk.toggle), "an older Silk + Attract spell in the book becomes a grapple too");
 			});
 			context.waitTicks(60);
 			server.runOnServer(s -> {
@@ -4067,6 +4082,162 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				check(p.hasEffect(MobEffects.INVISIBILITY), "and you cannot be seen beneath it");
 				com.omnispell.spell.Zones.clear();
 				p.removeAllEffects();
+			});
+			context.waitTicks(3);
+			// A bridge that cushions: a friend who steps off it drifts down instead of falling hard.
+			float[] fbHealth = new float[1];
+			net.minecraft.world.level.GameType[] fbMode = new net.minecraft.world.level.GameType[1];
+			server.runOnServer(s -> {
+				ServerPlayer p = player(s);
+				ServerLevel lv = p.level();
+				BlockPos base = BlockPos.containing(cHome[0]).offset(140, 0, 140);
+				int top = base.getY() + 12;
+				for (BlockPos pos : BlockPos.betweenClosed(base.offset(-8, -1, -34), base.offset(8, 18, 6))) lv.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+				for (BlockPos pos : BlockPos.betweenClosed(base.offset(-8, -1, -34), base.offset(8, -1, 6))) lv.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+				for (BlockPos pos : BlockPos.betweenClosed(base.offset(-1, 11, -1), base.offset(1, 11, 1))) lv.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+				p.teleportTo(lv, base.getX() + 0.5, top, base.getZ() + 0.5, java.util.Set.of(), 180f, 0f, true);
+				com.omnispell.spell.Spell fb = new com.omnispell.spell.Spell();
+				fb.type = "conjuration";
+				fb.words.addAll(java.util.List.of("base:Earth", "command:Summon", "intention:Creation", "attribute:Bridge"));
+				fb.readGenerated(WordBank.GSON.fromJson("{\"tier\":2,\"description\":\"A stone bridge; anyone friendly who falls from it drifts gently down.\",\"effect_code\":{\"type\":\"summon\",\"primary_value\":12,\"duration\":4},\"minecraft\":{\"extras\":[\"feather\"]}}", com.google.gson.JsonObject.class));
+				check(com.omnispell.spell.Masonry.bridgeToggles(fb).contains("feather"), "the Oracle's feather reaches the bridge");
+				com.omnispell.spell.Masonry.lifeOverride = 400;
+				check(com.omnispell.spell.Conjuring.spawn(new com.omnispell.spell.Cast(p, WandItem.create("oak", "flint"), fb), "Bridge", 12, 4), "a cushioning bridge is conjured");
+				com.omnispell.spell.Masonry.lifeOverride = 0;
+				fbMode[0] = p.gameMode.getGameModeForPlayer();
+				p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+				p.removeAllEffects();
+				p.setHealth(p.getMaxHealth());
+				fbHealth[0] = p.getHealth();
+				// off the side of the deck, twelve blocks up
+				p.teleportTo(lv, base.getX() + 3.5, top + 0.5, base.getZ() - 8.5, java.util.Set.of(), 180f, 0f, true);
+			});
+			context.waitTicks(100);
+			server.runOnServer(s -> {
+				ServerPlayer p = player(s);
+				check(p.onGround() && p.getY() < cHome[0].y + 3, "the friend reached the ground (y " + String.format("%.1f", p.getY()) + ")");
+				check(p.getHealth() >= fbHealth[0] - 0.01f, "and drifted down unhurt from twelve blocks (" + p.getHealth() + " of " + fbHealth[0] + ")");
+				p.setGameMode(fbMode[0]);
+				p.removeAllEffects();
+			});
+			context.waitTicks(3);
+			// Defenses give hearts only when that is their point; mending grows crops only when the words are about growth;
+			// a defense cast on others reaches the friend you look at, or shuts the foe you look at in.
+			server.runOnServer(s -> {
+				ServerPlayer p = player(s);
+				ServerLevel lv = p.level();
+				BlockPos dAt = BlockPos.containing(cHome[0]).offset(-120, 0, 120);
+				for (BlockPos pos : BlockPos.betweenClosed(dAt.offset(-10, -1, -10), dAt.offset(10, -1, 10))) lv.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+				for (BlockPos pos : BlockPos.betweenClosed(dAt.offset(-10, 0, -10), dAt.offset(10, 6, 10))) lv.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+				p.teleportTo(lv, dAt.getX() + 0.5, dAt.getY(), dAt.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
+			});
+			context.waitTicks(20); // let the place load, so what is spawned there can be found
+			server.runOnServer(s -> {
+				ServerPlayer p = player(s);
+				ServerLevel lv = p.level();
+				BlockPos dAt = BlockPos.containing(cHome[0]).offset(-120, 0, 120);
+				p.teleportTo(lv, dAt.getX() + 0.5, dAt.getY(), dAt.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
+				com.omnispell.player.PlayerData dd = PlayerStore.get(p);
+				java.util.function.Supplier<Void> fill = () -> {
+					for (com.omnispell.player.ManaPool pool : com.omnispell.player.ManaPool.values()) dd.mana[pool.ordinal()] = com.omnispell.player.Mana.max(p, pool);
+					return null;
+				};
+				java.util.function.BiFunction<String, String, com.omnispell.spell.Spell> def = (words, json) -> {
+					com.omnispell.spell.Spell d = new com.omnispell.spell.Spell();
+					d.type = "defense";
+					d.words.addAll(java.util.List.of(words.split(",")));
+					d.readGenerated(WordBank.GSON.fromJson(json, com.google.gson.JsonObject.class));
+					return d;
+				};
+				ItemStack dWand = WandItem.create("oak", "flint");
+				// A dash is a dash: from the eighth plan, no hearts with it.
+				fill.get();
+				p.setAbsorptionAmount(0);
+				p.removeAllEffects();
+				com.omnispell.spell.Spell dash8 = def.apply("base:Lightning,command:Mobilize,intention:Fortitude", "{\"tier\":2,\"description\":\"An energised dash.\",\"effect_code\":{\"type\":\"buff\",\"primary_value\":20,\"duration\":3},\"minecraft\":{\"form\":\"stride\",\"version\":8}}");
+				com.omnispell.spell.CombatEffects.cast(new com.omnispell.spell.Cast(p, dWand, dash8));
+				check(p.hasEffect(MobEffects.SPEED) && p.getAbsorptionAmount() < 0.01f && !com.omnispell.spell.Defenses.describe(dash8).contains("hearts"), "a dash from the new Oracle gives speed and no hearts (" + p.getAbsorptionAmount() + ")");
+				p.teleportTo(lv, dAt.getX() + 0.5, dAt.getY(), dAt.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
+				fill.get();
+				p.setAbsorptionAmount(0);
+				p.removeAllEffects();
+				com.omnispell.spell.Spell dash7 = def.apply("base:Lightning,command:Mobilize,intention:Fortitude", "{\"tier\":2,\"description\":\"An energised dash.\",\"effect_code\":{\"type\":\"shield\",\"primary_value\":20,\"duration\":3},\"minecraft\":{\"form\":\"stride\",\"version\":7}}");
+				com.omnispell.spell.CombatEffects.cast(new com.omnispell.spell.Cast(p, dWand, dash7));
+				check(p.getAbsorptionAmount() > 0.5f, "an older dash keeps the hearts its words promised (" + p.getAbsorptionAmount() + ")");
+				p.teleportTo(lv, dAt.getX() + 0.5, dAt.getY(), dAt.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
+				p.setAbsorptionAmount(0);
+				p.removeAllEffects();
+				// Mending grows crops only when the words are about growth.
+				BlockPos crop = dAt.offset(2, 0, 0);
+				lv.setBlockAndUpdate(crop.below(), Blocks.FARMLAND.defaultBlockState());
+				lv.setBlockAndUpdate(crop, Blocks.WHEAT.defaultBlockState());
+				fill.get();
+				com.omnispell.spell.Spell waterMend = def.apply("base:Water,command:Mend,intention:Restoration", "{\"tier\":2,\"description\":\"Water mends you.\",\"effect_code\":{\"type\":\"heal\",\"primary_value\":20,\"duration\":3},\"minecraft\":{\"form\":\"mend\",\"version\":8}}");
+				com.omnispell.spell.CombatEffects.cast(new com.omnispell.spell.Cast(p, dWand, waterMend));
+				int ageAfterWater = lv.getBlockState(crop).getValue(net.minecraft.world.level.block.CropBlock.AGE);
+				fill.get();
+				com.omnispell.spell.Spell harvest = def.apply("base:Nature,command:Grow,intention:Restoration", "{\"tier\":2,\"description\":\"A harvest's plenty.\",\"effect_code\":{\"type\":\"heal\",\"primary_value\":20,\"duration\":3},\"minecraft\":{\"form\":\"mend\",\"extras\":[\"bloom\"],\"version\":8}}");
+				com.omnispell.spell.CombatEffects.cast(new com.omnispell.spell.Cast(p, dWand, harvest));
+				int ageAfterNature = lv.getBlockState(crop).getValue(net.minecraft.world.level.block.CropBlock.AGE);
+				check(ageAfterWater == 0 && ageAfterNature > 0, "Water + Mend leaves the crops alone; Nature + Grow makes them grow (" + ageAfterWater + ", " + ageAfterNature + ")");
+				check(!com.omnispell.spell.Defenses.describe(waterMend).contains("crops") && com.omnispell.spell.Defenses.describe(harvest).contains("crops"), "and the book says so");
+				// Cast on others: a shield goes to the friend you look at.
+				var villager = EntityTypes.VILLAGER.create(lv, EntitySpawnReason.COMMAND);
+				villager.snapTo(dAt.getX() + 0.5, dAt.getY(), dAt.getZ() + 4.5, 180f, 0f);
+				villager.setNoAi(true);
+				lv.addFreshEntity(villager);
+				p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, villager.getBoundingBox().getCenter());
+				fill.get();
+				p.setAbsorptionAmount(0);
+				com.omnispell.spell.Spell guard = def.apply("base:Earth,command:Shield,intention:Warding", "{\"tier\":2,\"description\":\"A ward of stone.\",\"effect_code\":{\"type\":\"shield\",\"primary_value\":20,\"duration\":3},\"minecraft\":{\"form\":\"shell\",\"version\":8}}");
+				guard.target = "others";
+				net.minecraft.world.entity.LivingEntity seen = com.omnispell.spell.Targeting.entity(p, 24);
+				String why = "form " + com.omnispell.spell.Defenses.form(guard) + ", on others " + com.omnispell.spell.Defenses.onOthers(guard) + ", looking at " + (seen == null ? "nothing" : seen.getType().toShortString())
+						+ ", villager alive " + villager.isAlive() + " ally " + com.omnispell.spell.Defenses.ally(p, villager) + " " + String.format("%.1f", villager.distanceTo(p)) + " blocks off";
+				com.omnispell.spell.CombatEffects.cast(new com.omnispell.spell.Cast(p, dWand, guard));
+				check(villager.getAbsorptionAmount() > 0.5f && p.getAbsorptionAmount() < 0.01f, "cast on others, the shield goes to the villager you look at (" + villager.getAbsorptionAmount() + ", yours " + p.getAbsorptionAmount() + "; " + why + ")");
+				check(com.omnispell.spell.Defenses.describe(guard).contains("friend you look at"), "and the book says where it goes");
+				villager.discard();
+				// Cast on others: a cocoon shuts the foe you look at in, with no way out.
+				var shut = EntityTypes.ZOMBIE.create(lv, EntitySpawnReason.COMMAND);
+				shut.snapTo(dAt.getX() + 0.5, dAt.getY(), dAt.getZ() + 6.5, 180f, 0f);
+				shut.setNoAi(true);
+				lv.addFreshEntity(shut);
+				p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, shut.getBoundingBox().getCenter());
+				fill.get();
+				com.omnispell.spell.Spell prison = def.apply("base:Ice,command:Detain,intention:Banishment", "{\"tier\":2,\"description\":\"An igloo shuts the foe in.\",\"effect_code\":{\"type\":\"buff\",\"element\":\"ice\",\"primary_value\":20,\"duration\":3},\"minecraft\":{\"form\":\"cocoon\",\"version\":8}}");
+				prison.target = "others";
+				com.omnispell.spell.CombatEffects.cast(new com.omnispell.spell.Cast(p, dWand, prison));
+				int ice = 0, doorway = 0;
+				BlockPos zf = shut.blockPosition();
+				for (BlockPos pos : BlockPos.betweenClosed(zf.offset(-2, -1, -2), zf.offset(2, 3, 2))) {
+					if (lv.getBlockState(pos).is(Blocks.PACKED_ICE)) ice++;
+					if (lv.getBlockState(pos).is(com.omnispell.item.OmniItems.HARDENED_AIR)) doorway++;
+				}
+				check(ice >= 12 && doorway == 0, "cast on others, an igloo of ice shuts the zombie in with no doorway (" + ice + " ice, " + doorway + " doorway)");
+				shut.discard();
+				// The plan decides for the new Oracle's spells; older spells keep what their words switched on.
+				java.util.function.BiFunction<String, String[], com.omnispell.spell.Spell> planned = (type, parts) -> {
+					com.omnispell.spell.Spell made = new com.omnispell.spell.Spell();
+					made.type = type;
+					made.words.addAll(java.util.List.of(parts[0].split(",")));
+					made.readGenerated(WordBank.GSON.fromJson(parts[1], com.google.gson.JsonObject.class));
+					return made;
+				};
+				com.omnispell.spell.Spell wolfHearth = planned.apply("conjuration", new String[]{"base:Fire,command:Attract,intention:Malice,attribute:Fireplace,attribute:Wolf",
+						"{\"tier\":3,\"description\":\"x\",\"effect_code\":{\"type\":\"summon\",\"primary_value\":18,\"duration\":4},\"minecraft\":{\"form\":\"hearth\",\"version\":8}}"});
+				check("hearth".equals(com.omnispell.spell.Masonry.structure(wolfHearth)), "a planned hearth is built even with a Wolf among the words (" + com.omnispell.spell.Masonry.structure(wolfHearth) + ")");
+				com.omnispell.spell.Spell plainBridge = planned.apply("conjuration", new String[]{"base:Earth,command:Summon,intention:Malice,attribute:Bridge",
+						"{\"tier\":2,\"description\":\"A bridge that strikes and binds.\",\"effect_code\":{\"type\":\"summon\",\"primary_value\":12,\"duration\":4},\"minecraft\":{\"form\":\"bridge\",\"extras\":[\"snare\"],\"version\":8}}"});
+				check(com.omnispell.spell.Masonry.bridgeToggles(plainBridge).equals(java.util.Set.of("snare")), "a Malice bridge has what was planned for it and no more (" + com.omnispell.spell.Masonry.bridgeToggles(plainBridge) + ")");
+				com.omnispell.spell.Spell time8 = planned.apply("defense", new String[]{"base:Time,command:Shield,intention:Warding", "{\"tier\":2,\"description\":\"x\",\"effect_code\":{\"type\":\"shield\",\"primary_value\":20,\"duration\":3},\"minecraft\":{\"form\":\"shell\",\"version\":8}}"});
+				com.omnispell.spell.Spell time7 = planned.apply("defense", new String[]{"base:Time,command:Shield,intention:Warding", "{\"tier\":2,\"description\":\"x\",\"effect_code\":{\"type\":\"shield\",\"primary_value\":20,\"duration\":3},\"minecraft\":{\"form\":\"shell\",\"version\":7}}"});
+				check(!com.omnispell.spell.Rewind.rewinds(time8) && com.omnispell.spell.Rewind.rewinds(time7), "a Time ward rewinds only if the plan says so (older ones still do)");
+				com.omnispell.spell.Spell boltOfLightning = planned.apply("attack", new String[]{"base:Lightning,command:Release,intention:Weakening", "{\"tier\":2,\"description\":\"x\",\"effect_code\":{\"type\":\"damage\",\"primary_value\":20,\"duration\":2,\"status\":\"none\"},\"minecraft\":{\"form\":\"none\",\"delivery\":\"bolt\",\"version\":8}}"});
+				check(!com.omnispell.spell.Beams.storm(boltOfLightning) && !com.omnispell.spell.CombatEffects.weakens(boltOfLightning), "a Lightning attack planned as a bolt is a bolt, and Weakening weakens only if planned");
+				check(com.omnispell.spell.Mechanics.explain(boltOfLightning) != null, "and the explainer still reads it");
+				p.removeAllEffects();
+				p.setAbsorptionAmount(0);
 			});
 			context.waitTicks(3);
 			// Thunder as sound: a thunderclap rolls out in front of you; Gravity drawing foes in slams them together.

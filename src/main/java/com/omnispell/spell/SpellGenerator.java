@@ -65,6 +65,7 @@ public final class SpellGenerator {
 		body.add("words", words);
 		body.add("spellings", spellings);
 		if (discoverer != null) body.addProperty("discovererName", discoverer);
+		if ("others".equals(spell.target)) body.addProperty("target", "others"); // the Oracle's hint: a defense meant for others
 		return body;
 	}
 
@@ -101,21 +102,55 @@ public final class SpellGenerator {
 	 */
 	public static CompletableFuture<Boolean> generate(Spell spell, String discoverer) {
 		Path planned = cacheFile("oracle", spell.id);
-		if (read(spell, planned)) return CompletableFuture.completedFuture(true);
 		if (!Omnispell.CONFIG.useGenerator) {
+			if (read(spell, planned)) return CompletableFuture.completedFuture(true);
 			Fallback.fill(spell);
 			return CompletableFuture.completedFuture(false);
 		}
-		if (!Omnispell.CONFIG.useOracle) return fromWebsite(spell, discoverer);
-		return oracle.apply(request(spell, null)).thenApply(json -> {
+		if (!Omnispell.CONFIG.useOracle) {
+			if (read(spell, planned)) return CompletableFuture.completedFuture(true);
+			return fromWebsite(spell, discoverer);
+		}
+		// The Oracle keeps every spell it makes, shared by everyone: the same words give the same spell to whoever
+		// crafts them, so it is asked first. The copy kept here is for when it cannot be reached.
+		return oracle.apply(request(spell, discoverer)).thenApply(json -> {
 			JsonObject generated = json.getAsJsonObject("spell");
 			spell.readGenerated(generated);
 			save(planned, generated);
 			return true;
 		}).exceptionallyCompose(error -> {
+			if (read(spell, planned)) return CompletableFuture.completedFuture(true);
 			Omnispell.LOG.warn("The Minecraft Oracle is unavailable for {} ({}); asking the website's generator", spell.id, error.getMessage());
 			return fromWebsite(spell, discoverer);
 		});
+	}
+
+	private static final java.util.Set<String> SHARED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+	/**
+	 * Offers the Oracle's spells in a player's book to the shared store, so that a spell made before the store
+	 * kept them becomes the one everyone gets for those words (the first to arrive is kept; nothing is replaced).
+	 * Once per spell per run, one at a time, in the background.
+	 */
+	public static void share(net.minecraft.server.level.ServerPlayer player) {
+		if (!Omnispell.CONFIG.useGenerator || !Omnispell.CONFIG.useOracle) return;
+		String who = player.getName().getString();
+		CompletableFuture<Void> chain = CompletableFuture.completedFuture(null);
+		for (Spell spell : new java.util.ArrayList<>(com.omnispell.player.PlayerStore.get(player).spells)) {
+			if (spell.plan == null || spell.isExploration() || spell.id == null || spell.offline || !SHARED.add(spell.id)) continue;
+			Path file = cacheFile("oracle", spell.id);
+			if (!Files.exists(file)) continue;
+			chain = chain.thenCompose(v -> {
+				try {
+					JsonObject body = request(spell, who);
+					body.addProperty("action", "register");
+					body.add("spell", WordBank.GSON.fromJson(Files.readString(file), JsonObject.class));
+					return oracle.apply(body).handle((json, error) -> (Void) null);
+				} catch (Exception e) {
+					return CompletableFuture.completedFuture((Void) null);
+				}
+			});
+		}
 	}
 
 	/**

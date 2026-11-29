@@ -246,11 +246,13 @@ public final class CombatEffects {
 	/** Applies one of the generator's statuses for a number of turns. Control statuses are paid for with Control mana. */
 	/** Time and stillness slow what they touch: Time, Stagnate, Decelerate. */
 	public static boolean slows(Spell spell) {
+		if (spell.planDecides()) return "slow".equals(spell.code.status); // the plan decides
 		return spell.words.contains("base:Time") || spell.words.contains("command:Stagnate") || spell.words.contains("command:Decelerate");
 	}
 
 	/** Weakening weakens what it touches. */
 	public static boolean weakens(Spell spell) {
+		if (spell.planDecides()) return "weaken".equals(spell.code.status); // the plan decides
 		return spell.words.contains("intention:Weakening");
 	}
 

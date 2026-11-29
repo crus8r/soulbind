@@ -169,10 +169,10 @@ public final class OmniNet {
 	}
 
 	/** Craft a spell of this type from these word ids (comma separated). */
-	public record CraftSpell(String spellType, String words) implements CustomPacketPayload {
+	public record CraftSpell(String spellType, String words, String target) implements CustomPacketPayload {
 		public static final Type<CraftSpell> TYPE = OmniNet.makeType("craft_spell");
 		public static final StreamCodec<ByteBuf, CraftSpell> CODEC = StreamCodec.composite(
-				ByteBufCodecs.STRING_UTF8, CraftSpell::spellType, ByteBufCodecs.STRING_UTF8, CraftSpell::words, CraftSpell::new);
+				ByteBufCodecs.STRING_UTF8, CraftSpell::spellType, ByteBufCodecs.STRING_UTF8, CraftSpell::words, ByteBufCodecs.STRING_UTF8, CraftSpell::target, CraftSpell::new);
 
 		@Override
 		public Type<CraftSpell> type() {

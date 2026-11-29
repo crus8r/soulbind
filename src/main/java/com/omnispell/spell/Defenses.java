@@ -221,6 +221,50 @@ public final class Defenses {
 		return i.equals("Restoration") || i.equals("Soothing");
 	}
 
+	/**
+	 * Does this defense give hearts (a shield) or healing at all? Every spell from before the Oracle's eighth plan
+	 * does. From then on only one whose point is protecting or healing: a dash, a fear, a charm or a vanishing
+	 * gives none unless its effect is a shield or a heal.
+	 */
+	public static boolean wards(Spell spell) {
+		if (spell.plan == null || spell.plan.version < 8) return true;
+		if ("shield".equals(spell.code.type) || "heal".equals(spell.code.type)) return true;
+		// The shapes that are nothing but the gift always give it.
+		return java.util.Set.of("shell", "mend", "aegis", "lifeline", "sanctuary").contains(form(spell));
+	}
+
+	/** Does its mending make crops grow? Older spells' did; now only a spell about growth (Nature, Verdant, Grow) or one planned to bloom. */
+	public static boolean blooms(Spell spell) {
+		if (spell.plan == null || spell.plan.version < 8) return true;
+		return spell.plannedExtra("bloom") || spell.words.contains("base:Nature") || spell.words.contains("base:Verdant") || spell.words.contains("command:Grow");
+	}
+
+	/** Cast on others: the crafting screen's choice for a defense. */
+	public static boolean onOthers(Spell spell) {
+		return "others".equals(spell.target);
+	}
+
+	/**
+	 * Who a spell for one goes to: you; or, cast on others, the friend you look at, else the nearest friend (the
+	 * hurt first). With no friend near, it is yours after all.
+	 */
+	static LivingEntity recipient(Cast cast) {
+		ServerPlayer p = cast.player;
+		if (!onOthers(cast.spell)) return p;
+		LivingEntity looked = Targeting.entity(p, 24);
+		if (looked != null && ally(p, looked)) return looked;
+		LivingEntity best = null;
+		double bestScore = Double.MAX_VALUE;
+		for (LivingEntity friend : alliesNear(p, p.position(), 10)) {
+			double score = friend.distanceToSqr(p) - (friend.getHealth() < friend.getMaxHealth() ? 1000 : 0);
+			if (score < bestScore) {
+				bestScore = score;
+				best = friend;
+			}
+		}
+		return best == null ? p : best;
+	}
+
 	/** Maxima sometimes (the same way every time for the same spell) carries a self spell out to everyone near. */
 	private static boolean spreads(Spell spell) {
 		return spell.hasCharge("Maxima") && spell.id != null && (spell.id.hashCode() & 1) == 0;
@@ -276,6 +320,7 @@ public final class Defenses {
 
 	/** The spell's heal or shield, given to one creature. */
 	private static void give(Cast cast, LivingEntity e, float amount, boolean heal, int ticks) {
+		if (amount <= 0.01f) return; // a defense whose point is not a shield or a heal gives none
 		if (heal) {
 			e.heal(amount);
 			cast.level.sendParticles(ParticleTypes.HEART, e.getX(), e.getY() + e.getBbHeight() + 0.2, e.getZ(), 3, 0.3, 0.2, 0.3, 0.0);
@@ -375,37 +420,41 @@ public final class Defenses {
 		double paid = Mana.spend(p, pool, want);
 		if (paid < 1) return cast.fail("Your " + pool.label + " mana is spent.");
 		float amount = (float) (paid * cast.scale * cast.mendingBonus() / (form.equals("aegis") || form.equals("sanctuary") ? 1.3 : 1.0));
+		if (!wards(spell)) amount = 0f; // the mana pays for what it does instead
 		int color = Conjuring.tintFor(spell);
+		final LivingEntity to = recipient(cast); // cast on others, a spell for one goes to a friend
+		LivingEntity reachedFriend = to;
 		Fx.play(level, spell.visual, Targeting.hand(p), p.position());
 		switch (form) {
 			case "veil" -> {
-				give(cast, p, amount * 0.6f, heal, ticks);
-				effect(p, MobEffects.INVISIBILITY, ticks, 0);
-				Wards.raise(cast, ticks, "shadow", true);
+				give(cast, to, amount * 0.6f, heal, ticks);
+				effect(to, MobEffects.INVISIBILITY, ticks, 0);
+				if (to == p) Wards.raise(cast, ticks, "shadow", true);
+				else if (to instanceof ServerPlayer hidden) Shroud.apply(hidden, ticks);
 			}
 			case "boon" -> {
-				boon(p, p, element, ticks);
-				give(cast, p, amount * 0.6f, heal, ticks);
-				level.sendParticles(ParticleTypes.ENCHANT, p.getX(), p.getY() + 1, p.getZ(), 30, 0.5, 0.8, 0.5, 0.5);
+				boon(p, to, element, ticks);
+				give(cast, to, amount * 0.6f, heal, ticks);
+				level.sendParticles(ParticleTypes.ENCHANT, to.getX(), to.getY() + 1, to.getZ(), 30, 0.5, 0.8, 0.5, 0.5);
 			}
 			case "bulwark" -> {
-				effect(p, MobEffects.RESISTANCE, ticks, 1);
-				effect(p, MobEffects.SLOWNESS, ticks, 0);
-				AttributeInstance kb = p.getAttribute(Attributes.KNOCKBACK_RESISTANCE);
+				effect(to, MobEffects.RESISTANCE, ticks, 1);
+				effect(to, MobEffects.SLOWNESS, ticks, 0);
+				AttributeInstance kb = to.getAttribute(Attributes.KNOCKBACK_RESISTANCE);
 				if (kb != null) {
 					kb.addOrUpdateTransientModifier(new AttributeModifier(ARMOR_ID, 1.0, AttributeModifier.Operation.ADD_VALUE));
 					Tasks.later(ticks, () -> {
-						AttributeInstance again = p.getAttribute(Attributes.KNOCKBACK_RESISTANCE);
+						AttributeInstance again = to.getAttribute(Attributes.KNOCKBACK_RESISTANCE);
 						if (again != null) again.removeModifier(ARMOR_ID);
 					});
 				}
-				give(cast, p, amount, heal, ticks);
-				level.playSound(null, p.blockPosition(), SoundEvents.STONE_PLACE, SoundSource.PLAYERS, 1.0f, 0.5f);
+				give(cast, to, amount, heal, ticks);
+				level.playSound(null, to.blockPosition(), SoundEvents.STONE_PLACE, SoundSource.PLAYERS, 1.0f, 0.5f);
 			}
 			case "mend" -> {
-				effect(p, MobEffects.REGENERATION, Math.max(100, ticks / 2), tier >= 4 ? 1 : 0);
-				give(cast, p, amount * 0.5f, true, ticks);
-				tendPlants(level, p.position(), 4);
+				effect(to, MobEffects.REGENERATION, Math.max(100, ticks / 2), tier >= 4 ? 1 : 0);
+				give(cast, to, amount * 0.5f, true, ticks);
+				if (blooms(spell)) tendPlants(level, to.position(), 4);
 			}
 			case "aegis" -> {
 				double radius = 8 + (spell.hasCharge("Maxima") ? 4 : 0) + (spell.hasCharge("Sparsus") ? 3 : 0);
@@ -419,7 +468,7 @@ public final class Defenses {
 					reached++;
 				}
 				Fx.ring(level, p.position().add(0, 0.2, 0), radius, color, null);
-				if (heal) tendPlants(level, p.position(), 6);
+				if (heal && blooms(spell)) tendPlants(level, p.position(), 6);
 				if (reached == 0) cast.tell("No one was near enough to share it with, so it was yours alone.");
 			}
 			case "lifeline" -> {
@@ -506,15 +555,31 @@ public final class Defenses {
 				level.playSound(null, p.blockPosition(), Beams.storm(spell) ? SoundEvents.TRIDENT_THUNDER.value() : SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), SoundSource.PLAYERS, 0.6f, 1.5f);
 			}
 			case "cocoon" -> {
-				give(cast, p, amount, heal, ticks);
-				if (heal) effect(p, MobEffects.REGENERATION, Math.max(100, ticks / 2), 0);
-				if (cocoon(cast, element, ticks) == 0) cast.tell("There was no room for it to close around you.");
+				// Cast on others, it closes around the creature you look at: a foe is shut in with no way out, a friend sheltered.
+				LivingEntity looked = onOthers(spell) ? Targeting.entity(p, 24) : null;
+				LivingEntity inside = looked != null && looked.isAlive() && com.omnispell.boss.Bosses.defOf(looked) == null ? looked : to;
+				boolean foe = inside != p && !ally(p, inside);
+				if (!foe) {
+					give(cast, inside, amount, heal, ticks);
+					if (heal) effect(inside, MobEffects.REGENERATION, Math.max(100, ticks / 2), 0);
+				}
+				if (cocoon(cast, inside, element, ticks, foe) == 0) cast.tell(inside == p ? "There was no room for it to close around you." : "There was no room for it to close around them.");
+				else if (foe) cast.tell("It is shut in.");
+				reachedFriend = foe ? p : inside;
 			}
 			default -> { // shell
 				float hearts = amount * (Wards.habit(spell).equals("bulwark") ? 1.25f : 1.0f);
-				give(cast, p, hearts, heal, ticks);
-				Wards.raise(cast, ticks);
+				give(cast, to, hearts, heal, ticks);
+				if (to == p) Wards.raise(cast, ticks);
 			}
+		}
+		// Only the spells for one carry over to a friend; the others reach out in their own way, or not at all.
+		if (java.util.Set.of("aegis", "lifeline", "sanctuary", "terror", "daze", "stagger", "enthrall", "barrier", "cleanse", "surge", "guardian", "aspect", "stride").contains(form)) reachedFriend = p;
+		if (reachedFriend != p && reachedFriend.isAlive()) {
+			// It reaches the friend: a line of the spell's colour to them, and a word.
+			Fx.line(level, Targeting.hand(p), reachedFriend.getBoundingBox().getCenter(), color, ParticleTypes.END_ROD, 4);
+			level.playSound(null, reachedFriend.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.0f, 1.4f);
+			if (reachedFriend instanceof ServerPlayer friend) friend.sendOverlayMessage(net.minecraft.network.chat.Component.literal(p.getName().getString() + "'s spell reaches you.").withStyle(net.minecraft.ChatFormatting.AQUA));
 		}
 		extras(cast, form, element, heal, amount, ticks, color);
 		// Maxima sometimes reaches out: a self spell also covers the friends close by, at half strength.
@@ -549,6 +614,7 @@ public final class Defenses {
 
 	/** Does this defense blink you forward? Displace or Space in it (or the Oracle planned it). */
 	public static boolean blinks(Spell spell) {
+		if (spell.planDecides()) return "defense".equals(spell.type) && spell.plannedExtra("blink");
 		return "defense".equals(spell.type) && (spell.plannedExtra("blink") || spell.words.contains("command:Displace") || spell.words.contains("base:Space"));
 	}
 
@@ -558,6 +624,7 @@ public final class Defenses {
 		ServerPlayer p = cast.player;
 		int tier = Math.max(1, Math.min(5, spell.tier));
 		if (spell.plannedExtra("cocoon") && !form.equals("cocoon")) cocoon(cast, element, ticks);
+		if (spell.plannedExtra("bloom") && !form.equals("mend") && !(form.equals("aegis") && heal)) tendPlants(cast.level, p.position(), 6);
 		String hold = holdForm(spell);
 		if (hold != null) sway(cast, hold, color); // the spell's own status, as a hold on everything hostile around you
 		if (Rewind.rewinds(spell)) Rewind.mark(cast);
@@ -636,23 +703,31 @@ public final class Defenses {
 	 * stand, and comes apart a few seconds later. Only empty space is filled, and never where someone else stands.
 	 */
 	public static int cocoon(Cast cast, String element, int ticks) {
+		return cocoon(cast, cast.player, element, ticks, false);
+	}
+
+	/**
+	 * A cocoon around anyone. Around you or a friend it has a doorway of hardened air (crouch to slip out); around
+	 * a foe ({@code sealed}) it has none: shut in, it is held until the dome comes apart.
+	 */
+	public static int cocoon(Cast cast, LivingEntity center, String element, int ticks, boolean sealed) {
 		ServerPlayer p = cast.player;
 		ServerLevel level = cast.level;
 		Block block = cocoonBlock(cast.spell, element);
 		int tier = Math.max(1, Math.min(5, cast.spell.tier));
 		int life = Math.max(60, Math.min(ticks, 100 + 20 * tier));
-		BlockPos feet = p.blockPosition();
+		BlockPos feet = center.blockPosition();
 		Vec3 heart = new Vec3(feet.getX() + 0.5, feet.getY() + 1.0, feet.getZ() + 0.5);
 		// Like an igloo, it has a doorway the way you face, of hardened air: crouch to slip out; foes only wade in slowly.
 		net.minecraft.core.Direction facing = p.getDirection();
-		BlockPos door = feet.relative(facing, 2);
+		BlockPos door = feet.relative(center == p ? facing : facing.getOpposite(), 2);
 		int placed = 0;
 		for (BlockPos pos : BlockPos.betweenClosed(feet.offset(-2, -1, -2), feet.offset(2, 3, 2))) {
 			double d = Vec3.atCenterOf(pos).distanceTo(heart);
 			if (d < 1.6 || d > 2.6) continue;
 			BlockPos at = pos.immutable();
-			if (!level.getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(at), e -> e != p).isEmpty()) continue;
-			boolean doorway = at.getX() == door.getX() && at.getZ() == door.getZ() && (at.getY() == feet.getY() || at.getY() == feet.getY() + 1);
+			if (!level.getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(at), e -> e != center).isEmpty()) continue;
+			boolean doorway = !sealed && at.getX() == door.getX() && at.getZ() == door.getZ() && (at.getY() == feet.getY() || at.getY() == feet.getY() + 1);
 			if (TempBlocks.place(level, at, doorway ? com.omnispell.item.OmniItems.HARDENED_AIR : block, life)) placed++;
 		}
 		if (placed > 0) {
@@ -917,36 +992,47 @@ public final class Defenses {
 		String form = form(spell);
 		String element = AttackForms.element(spell);
 		boolean heal = healing(spell);
+		boolean w = wards(spell);
+		boolean others = onOthers(spell) && java.util.Set.of("veil", "boon", "bulwark", "mend", "shell", "cocoon").contains(form);
+		String you = others ? "the friend you look at" : "you";
 		String gift = heal ? "healing" : "a shield of extra hearts";
 		String littleGift = heal ? "a little healing" : "a small shield of extra hearts";
+		// A defense whose point is not a shield or a heal says nothing of one.
+		String alsoGift = w ? " You also get " + gift + "." : "";
+		String alsoLittle = w ? " You also get " + littleGift + "." : "";
 		String what = switch (form) {
-			case "veil" -> "It hides you: you turn invisible, take " + gift + ", and some blows pass through you.";
-			case "boon" -> "It blesses you with " + boonText(element) + ", and " + littleGift + ".";
-			case "bulwark" -> "It roots you like a statue: blows land much softer and nothing moves you, but you walk slowly. You also take " + gift + ".";
-			case "mend" -> "It mends you over time, and makes crops nearby grow.";
-			case "aegis" -> "It bursts outward: you and every friend near you (players, pets, golems, villagers, familiars, conjured creatures) get " + gift + " and " + boonText(element) + ".";
-			case "lifeline" -> "It reaches out to the friend you look at (or the nearest one hurt), giving them " + gift + " and " + boonText(element) + ". With no friend near, it is yours."
-					+ (Beams.beamClaim(spell) ? " The beam holds while the spell lasts, as long as they stay in sight and within twenty-four blocks, and keeps " + (heal ? "mending them." : "their shield topped up.") : "");
-			case "sanctuary" -> "It marks a circle on the ground around you. Friends standing in it " + (heal ? "mend every second" : "keep a shield") + " while it lasts, and hostile creatures in it are slowed.";
-			case "barrier" -> "It raises a barrier wall in front of you, and gives you " + gift + ".";
+			case "veil" -> "It hides " + you + ": invisible" + (w ? ", with " + gift + "," : "") + " and some blows pass through.";
+			case "boon" -> "It blesses " + you + " with " + boonText(element) + (w ? ", and " + littleGift : "") + ".";
+			case "bulwark" -> "It roots " + you + " like a statue: blows land much softer and nothing moves " + (others ? "them" : "you") + ", but " + (others ? "they walk" : "you walk") + " slowly." + (w ? (others ? " They also take " : " You also take ") + gift + "." : "");
+			case "mend" -> "It mends " + you + " over time" + (blooms(spell) ? ", and makes crops nearby grow." : ".");
+			case "aegis" -> "It bursts outward: you and every friend near you (players, pets, golems, villagers, familiars, conjured creatures) get " + (w ? gift + " and " : "") + boonText(element) + ".";
+			case "lifeline" -> "It reaches out to the friend you look at (or the nearest one hurt), giving them " + (w ? gift + " and " : "") + boonText(element) + ". With no friend near, it is yours."
+					+ (Beams.beamClaim(spell) && w ? " The beam holds while the spell lasts, as long as they stay in sight and within twenty-four blocks, and keeps " + (heal ? "mending them." : "their shield topped up.") : "");
+			case "sanctuary" -> "It marks a circle on the ground around you. " + (w ? "Friends standing in it " + (heal ? "mend every second" : "keep a shield") + " while it lasts, and hostile" : "Hostile") + " creatures in it are slowed.";
+			case "barrier" -> "It raises a barrier wall in front of you." + (w ? " You also get " + gift + "." : "");
 			case "cleanse" -> (wipes(spell) ? "It wipes the slate clean. Cast at the friend you look at (or yourself, looking at no one), it strips away every effect on them, good and bad,"
 					: "It purifies. Cast at the friend you look at (or yourself, looking at no one), it strips away every harmful effect on them (their blessings stay),")
-					+ " puts out fire, and leaves them invisible for a few seconds with " + littleGift + ", so they can slip away. Cast at an enemy, it strips every effect from them and nothing more.";
-			case "surge" -> Surges.describe(false, element) + " You also get " + littleGift + ".";
-			case "aspect" -> "It gives you " + aspectText(creature(spell)) + ". You also get " + littleGift + ".";
-			case "stride" -> "It energises you: a dash the way you look, then a burst of speed and higher jumps for a while. You also get " + littleGift + ".";
-			case "cocoon" -> "A small dome of " + cocoonName(spell, element) + " closes around you like an igloo for a few seconds, with a doorway of hardened air the way you face (crouch to slip out; foes only wade in slowly), while you take " + gift + ".";
-			case "guardian" -> "It calls a guardian creature that fights at your side and takes a share of the blows meant for you. You also get " + gift + ".";
-			case "terror" -> "It strikes fear into every hostile creature around you, and they run. The weak (20 health or less) flee longest; the strong for less; bosses and the like not at all. You also get " + littleGift + ".";
-			case "daze" -> "It leaves every hostile creature around you reeling and confused. The weak are lost longest; bosses and the like are not moved. You also get " + littleGift + ".";
-			case "stagger" -> "It stuns every hostile creature around you where it stands. The weak are held longest; bosses and the like are not. You also get " + littleGift + ".";
-			case "enthrall" -> "It charms every hostile creature around you: for a while they will not fight you. The weak stay charmed longest; bosses and the like are not moved. You also get " + littleGift + ".";
-			default -> "It gives you " + gift + ". " + Wards.describe(spell);
+					+ " puts out fire, and leaves them invisible for a few seconds" + (w ? " with " + littleGift : "") + ", so they can slip away. Cast at an enemy, it strips every effect from them and nothing more.";
+			case "surge" -> Surges.describe(false, element) + alsoLittle;
+			case "aspect" -> "It gives you " + aspectText(creature(spell)) + "." + alsoLittle;
+			case "stride" -> "It energises you: a dash the way you look, then a burst of speed and higher jumps for a while." + alsoLittle;
+			case "cocoon" -> others
+					? "A small dome of " + cocoonName(spell, element) + " closes around the creature you look at for a few seconds: a foe is shut in with no way out; a friend gets it as a shelter, with a doorway of hardened air" + (w ? ", and " + gift : "") + ". Looking at no one, it closes around you."
+					: "A small dome of " + cocoonName(spell, element) + " closes around you like an igloo for a few seconds, with a doorway of hardened air the way you face (crouch to slip out; foes only wade in slowly)" + (w ? ", while you take " + gift : "") + ".";
+			case "guardian" -> "It calls a guardian creature that fights at your side and takes a share of the blows meant for you." + alsoGift;
+			case "terror" -> "It strikes fear into every hostile creature around you, and they run. The weak (20 health or less) flee longest; the strong for less; bosses and the like not at all." + alsoLittle;
+			case "daze" -> "It leaves every hostile creature around you reeling and confused. The weak are lost longest; bosses and the like are not moved." + alsoLittle;
+			case "stagger" -> "It stuns every hostile creature around you where it stands. The weak are held longest; bosses and the like are not." + alsoLittle;
+			case "enthrall" -> "It charms every hostile creature around you: for a while they will not fight you. The weak stay charmed longest; bosses and the like are not moved." + alsoLittle;
+			default -> others ? "It gives the friend you look at " + gift + "." : "It gives you " + gift + ". " + Wards.describe(spell);
 		};
+		if (others && !form.equals("cocoon")) what += " Cast on others: it goes to the friend you look at (or the nearest friend, the hurt first); with no friend near, it is yours.";
+		else if (onOthers(spell) && !others) what += " Crafted to be cast on others.";
 		if (spreads(spell) && !form.equals("aegis") && !form.equals("sanctuary") && !form.equals("lifeline")) what += " Maxima carries it out to your friends nearby too, at half strength.";
 		// What the Oracle added on top, as the cast carries it out.
 		if (spell.plannedExtra("cocoon") && !form.equals("cocoon")) what += " A small sphere of " + cocoonName(spell, element) + " closes around you too.";
 		if (spell.plannedExtra("regen") && !form.equals("mend")) what += " You regenerate for a while.";
+		if (spell.plannedExtra("bloom") && !form.equals("mend")) what += " Crops nearby grow.";
 		what += addedText(spell, form);
 		if (spell.plannedExtra("ram")) what += " For a while hostile creatures that touch you are knocked flying and hurt" + (element.equals("storm") ? " by a jolt" : "") + "; the faster you move, the harder they fly.";
 		if (spell.plannedExtra("trail")) what += " You leave a glowing trail behind you as you move.";

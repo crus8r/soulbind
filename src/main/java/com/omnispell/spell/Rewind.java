@@ -30,6 +30,7 @@ public final class Rewind {
 	/** Does this defense rewind? Time, Memory or Reset in it (or the Oracle planned it). */
 	public static boolean rewinds(Spell spell) {
 		if (spell == null || !"defense".equals(spell.type)) return false;
+		if (spell.planDecides()) return spell.plannedExtra("rewind");
 		return spell.plannedExtra("rewind") || spell.words.contains("base:Time") || spell.words.contains("base:Memory") || spell.words.contains("command:Reset");
 	}
 

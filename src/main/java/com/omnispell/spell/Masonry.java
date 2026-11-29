@@ -34,6 +34,15 @@ public final class Masonry {
 	/** Which structure a conjuration's attribute word asks for, or null. */
 	public static String structure(Spell spell) {
 		// A creature or weapon word calls something living, before any masonry: a Bridge and a Horse is a horse.
+		if ("conjuration".equals(spell.type) && spell.planDecides()) {
+			// The plan decides: a creature, a steed, or the place it planned, whatever single words would have made.
+			String planned = spell.planned("form");
+			if (planned != null) {
+				if (planned.equals("creature") || planned.equals("steed")) return null;
+				if (PLACES.contains(planned) || java.util.Set.of("trail", "cage", "shelter", "bridge", "wall", "tower").contains(planned)) return planned;
+			}
+			if (spell.planned("body") != null) return null;
+		}
 		if ("conjuration".equals(spell.type) && livingWord(spell)) return null;
 		// Something no one can stand on (lightning, light, wind...) the Oracle may read as a trail instead of a bridge.
 		if ("conjuration".equals(spell.type) && "trail".equals(spell.planned("form"))) return "trail";
@@ -222,6 +231,11 @@ public final class Masonry {
 	public static Set<String> bridgeToggles(Spell spell) {
 		Set<String> on = new java.util.LinkedHashSet<>();
 		if (spell == null || !"conjuration".equals(spell.type)) return on;
+		if (spell.planDecides()) {
+			// What the Oracle planned for it, and only that.
+			if (spell.plan.extras != null) for (String extra : spell.plan.extras) if (BRIDGE_TOGGLES.contains(extra)) on.add(extra);
+			return on;
+		}
 		String command = "", intention = "";
 		for (String id : spell.words) {
 			com.omnispell.data.Word w = com.omnispell.data.WordBank.word(id);
@@ -446,10 +460,14 @@ public final class Masonry {
 					if (toggles.contains("veil")) keep(e, net.minecraft.world.effect.MobEffects.INVISIBILITY, 30, 0);
 				}
 			}
-			if (toggles.contains("feather") && t % 10 == 0) {
-				AABB below = new AABB(box.minX - 3, box.minY - 40, box.minZ - 3, box.maxX + 3, box.minY + 1, box.maxZ + 3);
-				for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, below, x -> x.isAlive() && friend(x) && !x.onGround() && x.getDeltaMovement().y < -0.4)) {
-					e.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOW_FALLING, 80, 0));
+			if (toggles.contains("feather")) {
+				// A player's fall shows in the distance the server counts, not in its speed (players move on their own
+				// side), so either will do. Slow falling clears what has been counted, so a long drop lands softly.
+				AABB below = new AABB(box.minX - 3, box.minY - 40, box.minZ - 3, box.maxX + 3, box.minY + 2, box.maxZ + 3);
+				for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, below, x -> x.isAlive() && friend(x) && !x.onGround()
+						&& (x.fallDistance > 1.0 || x.getDeltaMovement().y < -0.4))) {
+					keep(e, net.minecraft.world.effect.MobEffects.SLOW_FALLING, 100, 0);
+					e.resetFallDistance();
 				}
 			}
 			if (toggles.contains("glow") && t % 20 == 0) {
@@ -595,7 +613,7 @@ public final class Masonry {
 	 * bulwark and its warden. Every other conjuration makes one thing.
 	 */
 	public static boolean alsoShelter(Spell spell) {
-		if (!"conjuration".equals(spell.type) || Conjuring.colourWord(spell) == null || !Conjuring.guarding(spell)) return false;
+		if (!"conjuration".equals(spell.type) || spell.planDecides() || Conjuring.colourWord(spell) == null || !Conjuring.guarding(spell)) return false;
 		String kind = "", intention = "";
 		boolean mighty = false;
 		for (String id : spell.words) {

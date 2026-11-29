@@ -27,6 +27,7 @@ public final class Spell {
 	public String school = "";
 	public boolean dark;
 	public boolean offline;      // made without the generator (no connection); can be re-crafted later
+	public String target;        // a defense cast on others: "others" (the crafting screen's choice); null, on yourself
 	public EffectCode code = new EffectCode();
 	public Visual visual = new Visual();
 
@@ -51,6 +52,7 @@ public final class Spell {
 		public String color;                           // a colour key or #rrggbb it is recoloured to
 		public String body;                            // conjuration: the creature, when no word names one
 		public String concept;                         // the Oracle's one line on how the words combine
+		public int version;                            // which of the Oracle's plans it is (0 for spells kept from before this was recorded)
 	}
 
 	/** The plan's form, delivery or mana, or null. */
@@ -65,6 +67,15 @@ public final class Spell {
 			default -> null;
 		};
 		return v == null || v.isBlank() ? null : v.toLowerCase(java.util.Locale.ROOT);
+	}
+
+	/**
+	 * Does the Oracle's plan decide this spell outright? From its eighth plan on, it read every word as part of
+	 * one idea, so what it planned is what happens: the game no longer adds what single words used to switch on.
+	 * Older spells keep working exactly as they always have.
+	 */
+	public boolean planDecides() {
+		return plan != null && plan.version >= 8;
 	}
 
 	public boolean plannedExtra(String extra) {
@@ -129,6 +140,11 @@ public final class Spell {
 			if (id.startsWith("charge:" + name)) return true;
 		}
 		return false;
+	}
+
+	/** A defense cast on others is a spell of its own: the same words cast on yourself are another. */
+	public static String idFor(String type, List<String> wordIds, String target) {
+		return idFor(type, wordIds) + ("defense".equals(type) && "others".equals(target) ? "@others" : "");
 	}
 
 	public static String idFor(String type, List<String> wordIds) {
@@ -218,6 +234,11 @@ public final class Spell {
 			plan.color = stringOf(mc, "color", null);
 			plan.body = stringOf(mc, "body", null);
 			plan.concept = stringOf(json, "concept", null);
+			try {
+				plan.version = mc.has("version") ? mc.get("version").getAsInt() : 0;
+			} catch (RuntimeException e) {
+				plan.version = 0;
+			}
 			if (mc.has("extras") && mc.get("extras").isJsonArray()) {
 				for (JsonElement e : mc.getAsJsonArray("extras")) {
 					if (e.isJsonPrimitive()) plan.extras.add(e.getAsString().toLowerCase(java.util.Locale.ROOT));

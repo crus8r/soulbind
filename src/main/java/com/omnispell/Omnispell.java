@@ -105,7 +105,7 @@ public class Omnispell implements ModInitializer {
 		});
 		ServerPlayNetworking.registerGlobalReceiver(OmniNet.CraftSpell.TYPE, (payload, context) -> {
 			List<String> words = payload.words().isEmpty() ? List.of() : Arrays.asList(payload.words().split(","));
-			SpellCrafting.craft(context.player(), payload.spellType(), words);
+			SpellCrafting.craft(context.player(), payload.spellType(), words, payload.target().isEmpty() ? null : payload.target());
 		});
 		ServerPlayNetworking.registerGlobalReceiver(OmniNet.BookAction.TYPE, (payload, context) -> {
 			ServerPlayer player = context.player();
@@ -213,6 +213,7 @@ public class Omnispell implements ModInitializer {
 	private static void registerEvents() {
 		ServerPlayerEvents.JOIN.register(player -> {
 			PlayerStore.get(player);
+			com.omnispell.spell.SpellGenerator.share(player); // the Oracle's spells in this book, shared with everyone who crafts the same words
 			PlayerStore.save(player);
 			PlayerStore.syncState(player);
 			PlayerStore.syncVitals(player);

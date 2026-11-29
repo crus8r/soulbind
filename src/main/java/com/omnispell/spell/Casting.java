@@ -97,6 +97,7 @@ public final class Casting {
 			player.sendOverlayMessage(Component.literal("No spell in slot " + (slot + 1) + ". Open your book to equip one."));
 			return;
 		}
+		if (spell.isExploration()) SpellCrafting.shapeByBase(spell); // a wand's older copy of Silk + Attract is the grapple it should be
 		long now = Tasks.now();
 		if (WandItem.warding(player) && com.omnispell.item.CoreAbilities.holding(player, "warden")) {
 			player.sendOverlayMessage(Component.literal("Lower the ward to cast.").withStyle(ChatFormatting.GRAY));

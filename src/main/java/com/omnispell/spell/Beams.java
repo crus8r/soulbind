@@ -36,6 +36,8 @@ public final class Beams {
 
 	/** A lightning or thunder spell, by the Oracle's element or the spell's own base word. */
 	public static boolean storm(Spell spell) {
+		// The plan decides how an attack travels: a Lightning bolt it planned as a bolt is a bolt of lightning, not a strike.
+		if ("attack".equals(spell.type) && spell.planDecides() && spell.planned("delivery") != null) return "lightning".equals(spell.planned("delivery"));
 		return stormWords(spell) || "lightning".equals(spell.planned("delivery")) || (!spell.isExploration() && AttackForms.element(spell).equals("storm"));
 	}
 
