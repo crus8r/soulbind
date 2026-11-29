@@ -3965,25 +3965,60 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				boolean egg = end.getBlockState(podium).is(Blocks.DRAGON_EGG) || !end.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(podium).inflate(3), e -> e.getItem().is(Items.DRAGON_EGG)).isEmpty();
 				check(egg, "a dragon slain again leaves another egg (" + podium + ")");
 				end.setBlockAndUpdate(podium, Blocks.AIR.defaultBlockState());
-				// The dungeons Omnispell carries hold a word scroll in every chest, and often a book or a bundle.
+				// The dungeons Omnispell carries are given a word scroll in every chest, and often a book or a bundle...
 				var dungeonKey = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, net.minecraft.resources.Identifier.parse("roguelike:chests/weapon2"));
 				var dungeonTable = s.reloadableRegistries().getLootTable(dungeonKey);
+				double dungeonShare = com.omnispell.Omnispell.CONFIG.dungeonLootShare;
 				if (dungeonTable != net.minecraft.world.level.storage.loot.LootTable.EMPTY) {
-					int scrolls = 0, books = 0, bundles = 0;
-					for (int roll = 0; roll < 30; roll++) {
-						var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(lv)
-								.withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, p.position())
-								.create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST);
-						for (ItemStack it : dungeonTable.getRandomItems(params)) {
-							if (it.is(OmniItems.WORD_SCROLL)) scrolls++;
-							if (it.is(Items.ENCHANTED_BOOK)) books++;
-							if (it.is(Items.BUNDLE)) bundles++;
+					int[] found = new int[3];
+					java.util.function.IntConsumer rollChests = chests -> {
+						java.util.Arrays.fill(found, 0);
+						for (int roll = 0; roll < chests; roll++) {
+							var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(lv)
+									.withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, p.position())
+									.create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST);
+							for (ItemStack it : dungeonTable.getRandomItems(params)) {
+								if (it.is(OmniItems.WORD_SCROLL)) found[0]++;
+								if (it.is(Items.ENCHANTED_BOOK)) found[1]++;
+								if (it.is(Items.BUNDLE)) found[2]++;
+							}
 						}
+					};
+					com.omnispell.Omnispell.CONFIG.dungeonLootShare = 1.0;
+					rollChests.accept(30);
+					check(found[0] >= 30 && found[1] > 0 && found[2] > 0, "with all of it kept, Roguelike Dungeons chests hold scrolls every time, and books and bundles often (" + found[0] + " scrolls, " + found[1] + " books, " + found[2] + " bundles in 30 chests)");
+					// ...but only a twentieth of a dungeon's loot is kept.
+					com.omnispell.Omnispell.CONFIG.dungeonLootShare = 0.05;
+					rollChests.accept(200);
+					check(found[0] >= 1 && found[0] <= 30, "only a twentieth of it is kept: " + found[0] + " scrolls in 200 chests (about 10 expected)");
+					// What Roguelike Dungeons put in a chest as it built it is thinned the same way, once, when the chest is first opened.
+					BlockPos hoard = p.blockPosition().offset(4, 0, 4);
+					lv.setBlockAndUpdate(hoard, Blocks.CHEST.defaultBlockState());
+					if (lv.getBlockEntity(hoard) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity box) {
+						for (int i = 0; i < 20; i++) box.setItem(i, new ItemStack(Items.NAUTILUS_SHELL, 4));
+						box.setLootTable(dungeonKey, 42L);
+						box.unpackLootTable(null);
+						int left = 0;
+						for (int i = 0; i < box.getContainerSize(); i++) if (box.getItem(i).is(Items.NAUTILUS_SHELL)) left++;
+						check(left <= 6, "a dungeon chest's own loot is thinned when it is first opened: " + left + " of 20 stacks left");
+						int again = 0;
+						for (int i = 0; i < box.getContainerSize(); i++) if (box.getItem(i).is(Items.NAUTILUS_SHELL)) again++;
+						check(again == left, "and only once");
+						box.clearContent();
+						// A chest that is not a dungeon's keeps what it holds.
+						for (int i = 0; i < 20; i++) box.setItem(i, new ItemStack(Items.NAUTILUS_SHELL, 4));
+						box.setLootTable(net.minecraft.world.level.storage.loot.BuiltInLootTables.SIMPLE_DUNGEON, 42L);
+						box.unpackLootTable(null);
+						int kept = 0;
+						for (int i = 0; i < box.getContainerSize(); i++) if (box.getItem(i).is(Items.NAUTILUS_SHELL)) kept++;
+						check(kept == 20, "a chest of any other kind keeps everything (" + kept + " of 20)");
+						box.clearContent();
 					}
-					check(scrolls >= 30 && books > 0 && bundles > 0, "Roguelike Dungeons chests hold scrolls every time, and books and bundles often (" + scrolls + " scrolls, " + books + " books, " + bundles + " bundles in 30 chests)");
+					lv.setBlockAndUpdate(hoard, Blocks.AIR.defaultBlockState());
 				} else {
 					check(true, "Roguelike Dungeons is not loaded in this run");
 				}
+				com.omnispell.Omnispell.CONFIG.dungeonLootShare = dungeonShare;
 				p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
 				p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, ItemStack.EMPTY);
 				for (int i = 0; i < p.getInventory().getContainerSize(); i++) { // only the cores this handed out; the starter bundle stays

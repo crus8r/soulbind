@@ -48,6 +48,11 @@ public final class OmniConfig {
 	public double scrollChestChance = 0.22;
 	/** Chance that a hostile mob killed by a player drops a word scroll. */
 	public double scrollMobChance = 0.03;
+	/**
+	 * Share of the loot kept in the dungeons Omnispell carries (Roguelike Dungeons, DungeonZ), Omnispell's own scrolls,
+	 * books and bundles included: they fill their chests far too generously. 1 keeps everything.
+	 */
+	public double dungeonLootShare = 0.05;
 
 	public static OmniConfig load() {
 		Path path = FabricLoader.getInstance().getConfigDir().resolve("omnispell.json");
