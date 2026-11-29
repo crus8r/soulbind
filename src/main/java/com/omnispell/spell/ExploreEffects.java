@@ -73,6 +73,25 @@ public final class ExploreEffects {
 		else Fx.line(level, from, to, color, extra, intensity);
 	}
 
+	/** A false you, standing at a spot: hostile creatures within {@code radius} chase it instead of you for a while. */
+	public static ArmorStand decoy(ServerPlayer p, Vec3 at, int ticks, double radius) {
+		ServerLevel level = p.level();
+		ArmorStand stand = EntityTypes.ARMOR_STAND.create(level, EntitySpawnReason.MOB_SUMMONED);
+		if (stand == null) return null;
+		stand.snapTo(at.x, at.y, at.z, p.getYRot(), 0);
+		stand.setCustomName(p.getName());
+		stand.setCustomNameVisible(true);
+		stand.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(Items.PLAYER_HEAD));
+		stand.addEffect(new MobEffectInstance(MobEffects.GLOWING, 600, 0, false, false));
+		Summons.track(stand, ticks);
+		level.addFreshEntity(stand);
+		for (LivingEntity e : Targeting.around(p, at, radius, false)) {
+			if (e instanceof Mob mob && mob.getTarget() == p) MobControl.apply(p, e, "decoy", ticks, stand);
+			else if (e instanceof Monster) MobControl.apply(p, e, "decoy", ticks, stand);
+		}
+		return stand;
+	}
+
 	public static boolean cast(Cast c) {
 		Spell spell = c.spell;
 		ServerPlayer p = c.player;
@@ -313,20 +332,7 @@ public final class ExploreEffects {
 			}
 			case "decoy", "mirage", "phantom" -> {
 				Vec3 at = Targeting.point(p, Math.min(c.range, 16));
-				ArmorStand stand = EntityTypes.ARMOR_STAND.create(level, EntitySpawnReason.MOB_SUMMONED);
-				if (stand == null) yield c.fail("The illusion will not hold here.");
-				stand.snapTo(at.x, at.y, at.z, p.getYRot(), 0);
-				stand.setCustomName(p.getName());
-				stand.setCustomNameVisible(true);
-				stand.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(Items.PLAYER_HEAD));
-				stand.addEffect(new MobEffectInstance(MobEffects.GLOWING, 600, 0, false, false));
-				int ticks = (int) (300 * lasting);
-				Summons.track(stand, ticks);
-				level.addFreshEntity(stand);
-				for (LivingEntity e : Targeting.around(p, at, 16 * Math.sqrt(power), false)) {
-					if (e instanceof Mob mob && mob.getTarget() == p) MobControl.apply(p, e, "decoy", ticks, stand);
-					else if (e instanceof Monster) MobControl.apply(p, e, "decoy", ticks, stand);
-				}
+				if (decoy(p, at, (int) (300 * lasting), 16 * Math.sqrt(power)) == null) yield c.fail("The illusion will not hold here.");
 				Fx.burst(level, at.add(0, 1, 0), color, extra, 3);
 				yield true;
 			}

@@ -4274,6 +4274,78 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				check(trees == 4, "all four saplings shot up into trees (" + trees + " of 4)");
 			});
 			context.waitTicks(3);
+			// A ring of blades: around you it cuts what crosses it; cast in malice it pins the foe you look at. And a decoy.
+			net.minecraft.world.entity.Mob[] bladeFoes = new net.minecraft.world.entity.Mob[2];
+			BlockPos[] bladeAt = new BlockPos[1];
+			server.runOnServer(s -> {
+				ServerPlayer p = player(s);
+				ServerLevel lv = p.level();
+				BlockPos b0 = BlockPos.containing(cHome[0]).offset(-60, 0, -150);
+				for (BlockPos pos : BlockPos.betweenClosed(b0.offset(-12, -1, -12), b0.offset(12, -1, 12))) lv.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+				for (BlockPos pos : BlockPos.betweenClosed(b0.offset(-12, 0, -12), b0.offset(12, 6, 12))) lv.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+				p.teleportTo(lv, b0.getX() + 0.5, b0.getY(), b0.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
+			});
+			context.waitTicks(20);
+			server.runOnServer(s -> {
+				ServerPlayer p = player(s);
+				ServerLevel lv = p.level();
+				BlockPos b0 = BlockPos.containing(cHome[0]).offset(-60, 0, -150);
+				p.teleportTo(lv, b0.getX() + 0.5, b0.getY(), b0.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
+				bladeAt[0] = b0;
+				for (com.omnispell.player.ManaPool pool : com.omnispell.player.ManaPool.values()) PlayerStore.get(p).mana[pool.ordinal()] = com.omnispell.player.Mana.max(p, pool);
+				com.omnispell.spell.Spell ring = new com.omnispell.spell.Spell();
+				ring.type = "conjuration";
+				ring.words.addAll(java.util.List.of("base:Lava", "command:Freeze", "intention:Creation", "attribute:Sword"));
+				ring.readGenerated(WordBank.GSON.fromJson("{\"tier\":3,\"description\":\"A ring of obsidian blades thrusts up around you.\",\"effect_code\":{\"type\":\"summon\",\"element\":\"fire\",\"primary_value\":18,\"duration\":4},\"minecraft\":{\"form\":\"blades\",\"version\":8}}", com.google.gson.JsonObject.class));
+				check("blades".equals(com.omnispell.spell.Masonry.structure(ring)), "a planned ring of blades is built, even with a Sword among the words");
+				check(com.omnispell.spell.Conjuring.spawn(new com.omnispell.spell.Cast(p, WandItem.create("oak", "flint"), ring), "Ring", 18, 4), "the ring is raised");
+				int spikes = 0;
+				for (BlockPos pos : BlockPos.betweenClosed(b0.offset(-5, -1, -5), b0.offset(5, 2, 5))) if (lv.getBlockState(pos).is(Blocks.POINTED_DRIPSTONE)) spikes++;
+				check(spikes >= 12, "blades thrust up in a ring around you (" + spikes + ")");
+				var z = EntityTypes.ZOMBIE.create(lv, EntitySpawnReason.COMMAND);
+				z.snapTo(b0.getX() + 0.5, b0.getY(), b0.getZ() + 3.2, 0f, 0f);
+				z.setNoAi(true);
+				lv.addFreshEntity(z);
+				bladeFoes[0] = z;
+				// The pinning ring, on the zombie you look at.
+				var held = EntityTypes.ZOMBIE.create(lv, EntitySpawnReason.COMMAND);
+				held.snapTo(b0.getX() + 8.5, b0.getY(), b0.getZ() + 0.5, 0f, 0f);
+				held.setNoAi(true);
+				lv.addFreshEntity(held);
+				bladeFoes[1] = held;
+				p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, held.getBoundingBox().getCenter());
+				com.omnispell.spell.Spell pin = new com.omnispell.spell.Spell();
+				pin.type = "conjuration";
+				pin.words.addAll(java.util.List.of("base:Metal", "command:Bind", "intention:Malice", "attribute:Spear"));
+				pin.readGenerated(WordBank.GSON.fromJson("{\"tier\":3,\"description\":\"A ring of spears pins the foe.\",\"effect_code\":{\"type\":\"summon\",\"primary_value\":18,\"duration\":4},\"minecraft\":{\"form\":\"blades\",\"version\":8}}", com.google.gson.JsonObject.class));
+				for (com.omnispell.player.ManaPool pool : com.omnispell.player.ManaPool.values()) PlayerStore.get(p).mana[pool.ordinal()] = com.omnispell.player.Mana.max(p, pool);
+				check(com.omnispell.spell.Conjuring.spawn(new com.omnispell.spell.Cast(p, WandItem.create("oak", "flint"), pin), "Pin", 18, 4), "a pinning ring is raised on the zombie you look at");
+				held.teleportTo(held.getX() + 1.4, held.getY(), held.getZ()); // it strains against the ring
+			});
+			context.waitTicks(25);
+			server.runOnServer(s -> {
+				var z = bladeFoes[0];
+				var held = bladeFoes[1];
+				check(z.getHealth() < z.getMaxHealth() && z.hasEffect(MobEffects.SLOWNESS), "a zombie in the ring is cut and slowed (" + z.getHealth() + ")");
+				check(held.getHealth() < held.getMaxHealth() && Math.abs(held.getX() - (bladeAt[0].getX() + 8.5)) < 0.8, "the pinned zombie is cut and set back where it was held (" + held.getHealth() + ", x off " + String.format("%.1f", held.getX() - (bladeAt[0].getX() + 8.5)) + ")");
+				z.discard();
+				held.discard();
+				com.omnispell.spell.Zones.clear();
+				// A decoy: a false you is left where you stood.
+				ServerPlayer p = player(s);
+				for (com.omnispell.player.ManaPool pool : com.omnispell.player.ManaPool.values()) PlayerStore.get(p).mana[pool.ordinal()] = com.omnispell.player.Mana.max(p, pool);
+				com.omnispell.spell.Spell husk = new com.omnispell.spell.Spell();
+				husk.type = "defense";
+				husk.words.addAll(java.util.List.of("base:Silk", "command:Close", "intention:Concealment"));
+				husk.readGenerated(WordBank.GSON.fromJson("{\"tier\":2,\"description\":\"You slip out of a silk husk of yourself.\",\"effect_code\":{\"type\":\"buff\",\"primary_value\":20,\"duration\":3},\"minecraft\":{\"form\":\"stride\",\"extras\":[\"decoy\"],\"version\":8}}", com.google.gson.JsonObject.class));
+				Vec3 stood = p.position();
+				com.omnispell.spell.CombatEffects.cast(new com.omnispell.spell.Cast(p, WandItem.create("oak", "flint"), husk));
+				var stands = p.level().getEntitiesOfClass(net.minecraft.world.entity.decoration.ArmorStand.class, new net.minecraft.world.phys.AABB(stood, stood).inflate(2), e -> e.hasCustomName());
+				check(!stands.isEmpty() && com.omnispell.spell.Defenses.describe(husk).contains("false you"), "a decoy extra leaves a false you where you stood");
+				for (var st : stands) st.discard();
+				p.removeAllEffects();
+			});
+			context.waitTicks(3);
 			// Thunder as sound: a thunderclap rolls out in front of you; Gravity drawing foes in slams them together.
 			net.minecraft.world.entity.Mob[] clapFoes = new net.minecraft.world.entity.Mob[2];
 			server.runOnServer(s -> {

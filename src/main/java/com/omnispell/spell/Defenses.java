@@ -625,6 +625,7 @@ public final class Defenses {
 		int tier = Math.max(1, Math.min(5, spell.tier));
 		if (spell.plannedExtra("cocoon") && !form.equals("cocoon")) cocoon(cast, element, ticks);
 		if (spell.plannedExtra("bloom") && !form.equals("mend") && !(form.equals("aegis") && heal)) tendPlants(cast.level, p.position(), 6);
+		if (spell.plannedExtra("decoy")) ExploreEffects.decoy(p, p.position(), Math.max(160, Math.min(ticks, 200 + 40 * tier)), 14 + 2 * tier); // a false you, left where you stood
 		String hold = holdForm(spell);
 		if (hold != null) sway(cast, hold, color); // the spell's own status, as a hold on everything hostile around you
 		if (Rewind.rewinds(spell)) Rewind.mark(cast);
@@ -1033,6 +1034,7 @@ public final class Defenses {
 		if (spell.plannedExtra("cocoon") && !form.equals("cocoon")) what += " A small sphere of " + cocoonName(spell, element) + " closes around you too.";
 		if (spell.plannedExtra("regen") && !form.equals("mend")) what += " You regenerate for a while.";
 		if (spell.plannedExtra("bloom") && !form.equals("mend")) what += " Crops nearby grow.";
+		if (spell.plannedExtra("decoy")) what += " A false you is left where you stood, and hostile creatures nearby chase it for a while.";
 		what += addedText(spell, form);
 		if (spell.plannedExtra("ram")) what += " For a while hostile creatures that touch you are knocked flying and hurt" + (element.equals("storm") ? " by a jolt" : "") + "; the faster you move, the harder they fly.";
 		if (spell.plannedExtra("trail")) what += " You leave a glowing trail behind you as you move.";

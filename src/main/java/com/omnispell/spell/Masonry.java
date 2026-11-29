@@ -91,7 +91,7 @@ public final class Masonry {
 	 * in malice, a shelter over yourself otherwise.
 	 */
 	/** The places a conjuration can raise from a thing named by an attribute word. */
-	public static final Set<String> PLACES = Set.of("hearth", "gate", "alcove", "cloud", "box", "shieldwall", "canopy");
+	public static final Set<String> PLACES = Set.of("hearth", "gate", "alcove", "cloud", "box", "shieldwall", "canopy", "blades");
 
 	private static String construct(Spell spell) {
 		if (!"conjuration".equals(spell.type)) return null;
@@ -580,6 +580,7 @@ public final class Masonry {
 		if ("box".equals(what)) return 12 + 3 * tier;
 		if ("cloud".equals(what)) return 20 + 5 * tier;
 		if ("canopy".equals(what) || "alcove".equals(what)) return 30 + 6 * tier;
+		if ("blades".equals(what)) return 20 + 5 * tier;
 		return 40 + 8 * tier;
 	}
 
@@ -600,6 +601,9 @@ public final class Masonry {
 			case "box" -> Zones.malicious(spell) ? "a sealed box of stone around the creature you look at, shutting it in for as long as it holds" : "a sealed box of stone around you, shutting everything out";
 			case "shieldwall" -> "a curved shield-wall in front of you that stops blows and arrows from that side";
 			case "canopy" -> "a canopy over you; you and your friends beneath it cannot be seen";
+			case "blades" -> Zones.malicious(spell)
+					? "a ring of blades around the creature you look at, pinning it where it stands and cutting it whenever it strains against them"
+					: "a ring of blades thrusting up around you; hostile creatures that cross it are cut and slowed";
 			default -> "a tower under your feet that lifts you to its battlements";
 		};
 		String text = ("cage".equals(what) || "box".equals(what) ? "It closes " : "cloud".equals(what) ? "It gathers " : "It raises ") + kind + ", built in its element's own stone. It stands about " + secs + " seconds: near the end it turns to glass, so you can see it going, and then it is gone.";
@@ -876,6 +880,28 @@ public final class Masonry {
 					for (int h = 0; h < height; h++) b.set(ground.above(h), pal.deck);
 					b.set(ground.above(height), pal.rail);
 				}
+			}
+			case "blades" -> {
+				// A ring of blades of the element: around you, or (cast in malice) around the creature you look at, pinning it.
+				LivingEntity pinned = Zones.malicious(spell) ? Targeting.entity(p, cast.range) : null;
+				if (pinned != null && (Defenses.ally(p, pinned) || com.omnispell.boss.Bosses.defOf(pinned) != null || pinned.getBbWidth() > 2.6)) pinned = null;
+				BlockPos centre = pinned != null ? pinned.blockPosition() : feet;
+				int r = pinned != null ? 2 : big ? 4 : 3;
+				String el = AttackForms.element(spell);
+				BlockState blade = java.util.Set.of("light", "arcane", "holy", "spirit").contains(el) || spell.words.contains("base:Crystal")
+						? Blocks.AMETHYST_CLUSTER.defaultBlockState() : Blocks.POINTED_DRIPSTONE.defaultBlockState();
+				for (int dx = -r; dx <= r; dx++) for (int dz = -r; dz <= r; dz++) {
+					if (Math.abs(Math.sqrt(dx * dx + dz * dz) - r) > 0.5) continue;
+					BlockPos spot = centre.offset(dx, 0, dz);
+					for (int d = 0; d < 3 && level.getBlockState(spot.below()).canBeReplaced(); d++) spot = spot.below();
+					if (level.getBlockState(spot.below()).canBeReplaced()) continue;
+					b.set(spot, blade);
+					if (big) b.set(spot.above(), blade);
+				}
+				int lifeNow = lifeOf(spell, lifeOverride);
+				double cut = 2 + tier;
+				LivingEntity held = pinned;
+				zone = () -> Zones.blades(level, Vec3.atBottomCenterOf(centre), held != null ? 0.6 : r, lifeNow, p, cut, held);
 			}
 			case "canopy" -> {
 				int r = big ? 3 : 2;
