@@ -485,22 +485,29 @@ public final class Deliveries {
 			if (e.position().subtract(f.at).multiply(1, 0, 1).length() > f.radius) continue;
 			inside.add(e);
 		}
-		// A pulling field is a well: everything inside is dragged toward its heart.
-		if (drags && now % 2 == 0) {
+		boolean strikes = (f.until - now) % 20 == 0;
+		if (strikes) {
+			double each = base(f.cast) * share("field");
 			for (LivingEntity e : inside) {
-				if (steadfast(e)) continue;
-				Vec3 in = f.at.subtract(e.position()).multiply(1, 0, 1);
-				if (in.lengthSqr() < 0.5) continue;
-				Vec3 v = in.normalize().scale(0.22);
-				e.setDeltaMovement(e.getDeltaMovement().multiply(0.6, 1, 0.6).add(v.x, 0, v.z));
-				e.syncVelocity = true;
+				e.damageCooldownTime = 0;
+				hit(f.cast, e, each, false, !drags && f.formed.add(e.getUUID()));
 			}
 		}
-		if ((f.until - now) % 20 != 0) return;
-		double each = base(f.cast) * share("field");
-		for (LivingEntity e : inside) {
-			e.damageCooldownTime = 0;
-			hit(f.cast, e, each, false, !drags && f.formed.add(e.getUUID()));
+		// A pulling field is a well: everything inside is dragged toward its heart, and no blow knocks it back out.
+		if (drags) {
+			for (LivingEntity e : inside) {
+				if (!e.isAlive() || steadfast(e)) continue;
+				Vec3 v = e.getDeltaMovement();
+				if (strikes) v = new Vec3(0, Math.min(v.y, 0.1), 0);
+				Vec3 in = f.at.subtract(e.position()).multiply(1, 0, 1);
+				if (in.lengthSqr() < 0.3) {
+					e.setDeltaMovement(v.x * 0.3, v.y, v.z * 0.3); // held at its heart
+				} else {
+					Vec3 pull = in.normalize().scale(0.1);
+					e.setDeltaMovement(v.x * 0.5 + pull.x, v.y, v.z * 0.5 + pull.z);
+				}
+				e.syncVelocity = true;
+			}
 		}
 	}
 
