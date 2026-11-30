@@ -4197,10 +4197,11 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				var arsWell = arsSpell("field", "pull", "none");
 				castArs(p, arsWell);
 				arsSpots[0] = arsFoes[1].position();
-				p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.FEET, new Vec3(arsHome.getX() + 6.5, arsHome.getY(), arsHome.getZ() + 6.5));
+				// Aimed clear of the other foes: aiming near a creature lays the rune under it.
+				p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.FEET, new Vec3(arsHome.getX() + 6.5, arsHome.getY(), arsHome.getZ() - 5.5));
 				castArs(p, arsSpell("rune", "none", "none"));
 				check(com.omnispell.spell.Deliveries.runes(p) == 1, "a rune is laid on the ground");
-				arsFoes[2] = stillFoe(arsLevel, arsHome, 6, 6);
+				arsFoes[2] = stillFoe(arsLevel, arsHome, 6, -6);
 				arsFoes[3] = stillFoe(arsLevel, arsHome, -5, -7);
 				p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, arsFoes[3].getBoundingBox().getCenter());
 				castArs(p, arsSpell("eruption", "none", "none"));
