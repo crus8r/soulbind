@@ -4266,11 +4266,16 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			});
 			context.waitTicks(3);
 			// ---- Statues of you: made of the spell's stuff, wearing your clothes, biting back at what strikes them.
+			// Back to the platform first, and a moment for it to load: what is spawned as you arrive is not found at once.
+			server.runOnServer(s -> {
+				ServerPlayer p = player(s);
+				p.teleportTo(p.level(), arsAt[0].getX() + 0.5, arsAt[0].getY(), arsAt[0].getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
+			});
+			context.waitTicks(20);
 			server.runOnServer(s -> {
 				ServerPlayer p = player(s);
 				ServerLevel stLevel = p.level();
 				BlockPos stHome = arsAt[0];
-				p.teleportTo(stLevel, stHome.getX() + 0.5, stHome.getY(), stHome.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
 				ItemStack keptChest = p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).copy();
 				p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
 				com.omnispell.spell.Spell wrap = new com.omnispell.spell.Spell();
