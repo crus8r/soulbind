@@ -110,6 +110,9 @@ public final class OmniLoot {
 					bossDrop(killer, entity, "warden", "The Warden", WordScrollItem.ofWord("base:Spirit"));
 					drop(entity, new ItemStack(com.omnispell.item.OmniItems.WARDEN_HEART)); // its heart: a wand core
 				}
+				case "minecraft:ravager" -> {
+					if (entity.getRandom().nextFloat() < 0.35f) drop(entity, new ItemStack(com.omnispell.item.OmniItems.RAVAGER_HORN)); // its horn: a wand core
+				}
 				case "minecraft:ender_dragon" -> {
 				} // its reward comes when its death is over (see dragonSlain), however it was slain
 				default -> {

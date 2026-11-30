@@ -77,6 +77,14 @@ public final class CoreAbilities {
 			if (powers.contains("heavy")) kb.addOrUpdateTransientModifier(new AttributeModifier(HEAVY_ID, 0.8, AttributeModifier.Operation.ADD_VALUE));
 			else kb.removeModifier(HEAVY_ID);
 		}
+		// The bottle o' enchanting: experience gathered since the last second refills every reserve, 2% of it a point.
+		int xpNow = player.totalExperience;
+		Integer xpBefore = XP_SEEN.put(player.getUUID(), xpNow);
+		if (powers.contains("wisdom") && xpBefore != null && xpNow > xpBefore) {
+			int gained = Math.min(50, xpNow - xpBefore);
+			for (ManaPool pool : ManaPool.values()) refill(player, pool, Mana.max(player, pool) * 0.02 * gained);
+			player.level().sendParticles(ParticleTypes.HAPPY_VILLAGER, player.getX(), player.getY() + 1, player.getZ(), 3, 0.3, 0.4, 0.3, 0.02);
+		}
 		for (String ability : powers) switch (ability) {
 			case "beacon" -> {
 				keep(player, MobEffects.HASTE, 0);
@@ -126,8 +134,13 @@ public final class CoreAbilities {
 	}
 
 	/** Something the player held a wand against died. */
-	public static void onKill(ServerPlayer player) {
+	public static void onKill(ServerPlayer player, LivingEntity victim) {
 		java.util.Set<String> powers = held(player);
+		if (powers.contains("wisdom") && !(victim instanceof Player)) {
+			// half as much experience again, on top of what it drops itself
+			int xp = victim.getExperienceReward(player.level(), player);
+			if (xp > 0) net.minecraft.world.entity.ExperienceOrb.award(player.level(), victim.position(), Math.max(1, xp / 2));
+		}
 		if (powers.contains("zombie")) {
 			player.getFoodData().eat(3, 0.4f);
 			player.heal(2f);
@@ -137,6 +150,70 @@ public final class CoreAbilities {
 			refill(player, ManaPool.FORCE, 5);
 			player.level().sendParticles(ParticleTypes.SCULK_SOUL, player.getX(), player.getY() + 1, player.getZ(), 4, 0.3, 0.4, 0.3, 0.02);
 		}
+	}
+
+	private static final java.util.Map<java.util.UUID, Integer> XP_SEEN = new java.util.HashMap<>();
+	private static final java.util.Map<java.util.UUID, Long> PEARL_READY = new java.util.HashMap<>();
+	private static final java.util.Map<java.util.UUID, Long> ROAR_READY = new java.util.HashMap<>();
+
+	/** Harm has landed on a player: the ravager's roar answers it, and the ender pearl takes them out of it. */
+	public static void afterHurt(ServerPlayer player, DamageSource source, float taken) {
+		if (taken <= 0 || !player.isAlive()) return;
+		java.util.Set<String> powers = held(player);
+		if (powers.isEmpty()) return;
+		ServerLevel level = player.level();
+		long now = level.getGameTime();
+		if (powers.contains("ravager") && source.getEntity() instanceof LivingEntity attacker && attacker != player
+				&& now >= ROAR_READY.getOrDefault(player.getUUID(), 0L)) {
+			ROAR_READY.put(player.getUUID(), now + 160);
+			roar(player);
+		}
+		if (powers.contains("pearl") && player.getHealth() <= player.getMaxHealth() / 3f && now >= PEARL_READY.getOrDefault(player.getUUID(), 0L)) {
+			if (blink(player, source.getEntity())) PEARL_READY.put(player.getUUID(), now + 900);
+		}
+	}
+
+	/** The ravager's roar: every hostile creature within four blocks is thrown off and stunned. */
+	public static void roar(ServerPlayer player) {
+		ServerLevel level = player.level();
+		level.playSound(null, player.blockPosition(), net.minecraft.sounds.SoundEvents.RAVAGER_ROAR, net.minecraft.sounds.SoundSource.PLAYERS, 1.0f, 1.0f);
+		level.sendParticles(ParticleTypes.POOF, player.getX(), player.getY() + 1, player.getZ(), 30, 1.5, 0.5, 1.5, 0.05);
+		for (LivingEntity foe : com.omnispell.spell.Targeting.around(player, player.position(), 4.0, false)) {
+			if (com.omnispell.spell.Defenses.ally(player, foe)) continue;
+			Vec3 away = foe.position().subtract(player.position()).multiply(1, 0, 1);
+			if (away.lengthSqr() < 0.0001) away = player.getLookAngle().multiply(1, 0, 1);
+			away = away.normalize().scale(1.2);
+			foe.push(away.x, 0.35, away.z);
+			foe.syncVelocity = true;
+			foe.hurtServer(level, level.damageSources().playerAttack(player), 2f);
+			if (com.omnispell.boss.Bosses.defOf(foe) == null) {
+				foe.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 30, 9), player); // stunned: cannot move
+				foe.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 30, 4), player);  // nor strike to any effect
+			}
+		}
+	}
+
+	/** The ender pearl's way out: up to eight blocks off, away from what struck you where it can. */
+	public static boolean blink(ServerPlayer player, net.minecraft.world.entity.Entity from) {
+		ServerLevel level = player.level();
+		Vec3 start = player.position();
+		Vec3 away = from == null ? Vec3.ZERO : start.subtract(from.position()).multiply(1, 0, 1);
+		for (int i = 0; i < 16; i++) {
+			double angle = player.getRandom().nextDouble() * Math.PI * 2;
+			Vec3 dir = new Vec3(Math.cos(angle), 0, Math.sin(angle));
+			if (away.lengthSqr() > 0.0001 && i < 10) dir = dir.add(away.normalize().scale(1.5)).normalize(); // lean away from the attacker
+			double reach = 5 + player.getRandom().nextDouble() * 3;
+			double x = start.x + dir.x * reach, z = start.z + dir.z * reach;
+			double y = Math.max(level.getMinY(), Math.min(start.y + player.getRandom().nextInt(5) - 2, level.getMaxY() - 1));
+			if (player.randomTeleport(x, y, z, true, net.minecraft.tags.BlockTags.ENDERMAN_DOES_NOT_TELEPORT_TO)) {
+				level.sendParticles(ParticleTypes.PORTAL, start.x, start.y + 1, start.z, 30, 0.3, 0.6, 0.3, 0.3);
+				level.playSound(null, net.minecraft.core.BlockPos.containing(start), net.minecraft.sounds.SoundEvents.PLAYER_TELEPORT, net.minecraft.sounds.SoundSource.PLAYERS, 1.0f, 1.0f);
+				level.playSound(null, player.blockPosition(), net.minecraft.sounds.SoundEvents.PLAYER_TELEPORT, net.minecraft.sounds.SoundSource.PLAYERS, 1.0f, 1.0f);
+				player.resetFallDistance();
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private static void refill(ServerPlayer player, ManaPool pool, double amount) {

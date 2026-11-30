@@ -1107,6 +1107,59 @@ public class OmnispellClientTest implements FabricClientGameTest {
 					check(p.hasEffect(net.minecraft.world.effect.MobEffects.HASTE) && p.hasEffect(net.minecraft.world.effect.MobEffects.SPEED), "a beacon core gives Haste and Speed while held");
 					p.removeAllEffects();
 
+					// The echo shard: six words, cooldowns a tenth shorter, and shadow spells a fifth harder, however the Oracle labelled them.
+					com.omnispell.spell.Spell gloom = new com.omnispell.spell.Spell();
+					gloom.type = "attack";
+					gloom.words.addAll(java.util.List.of("base:Gloom", "command:Release", "intention:Malice"));
+					gloom.code.element = "darkness";
+					double echoBonus = new com.omnispell.spell.Cast(p, WandItem.create("oak", "echo_shard"), gloom).damageBonus(gloom.code.element);
+					double flintBonus = new com.omnispell.spell.Cast(p, WandItem.create("oak", "flint"), gloom).damageBonus(gloom.code.element);
+					var echo = com.omnispell.item.WandParts.core("echo_shard");
+					check(echo.words == 6 && echo.haste == 10 && Math.abs(echoBonus - flintBonus - 0.2) < 1e-6
+							&& "echo_shard".equals(com.omnispell.item.WandParts.coreIdOf(new ItemStack(Items.ECHO_SHARD))),
+							"an echo shard core holds six words, quickens cooldowns, and a Gloom spell labelled darkness hits a fifth harder with it (" + echoBonus + " vs " + flintBonus + ")");
+					// The new cores have their wands.
+					for (String c : new String[]{"experience_bottle", "ravager_horn", "ender_pearl"}) {
+						check(level.getServer().getRecipeManager().byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, com.omnispell.Omnispell.id("wand_oak_" + c))).isPresent()
+								&& c.equals(com.omnispell.item.WandParts.coreIdOf(com.omnispell.item.WandParts.coreItem(c))), "a " + c + " core makes a wand");
+					}
+					check(com.omnispell.item.WandParts.core("ender_pearl").crit == 0, "the ender pearl no longer copies the diamond's critical strikes");
+					// The ravager horn: struck, you roar back, and the foes around you are stunned.
+					p.getInventory().setItem(p.getInventory().getSelectedSlot(), WandItem.create("oak", "ravager_horn"));
+					var roared = EntityTypes.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
+					roared.snapTo(p.getX() + 2, p.getY(), p.getZ(), 0f, 0f);
+					roared.setNoAi(true);
+					level.addFreshEntity(roared);
+					com.omnispell.item.CoreAbilities.afterHurt(p, level.damageSources().mobAttack(roared), 2f);
+					var stun = roared.getEffect(net.minecraft.world.effect.MobEffects.SLOWNESS);
+					check(stun != null && stun.getAmplifier() >= 9, "struck while holding a ravager horn, you roar and stun the foe beside you");
+					roared.removeAllEffects();
+					com.omnispell.item.CoreAbilities.afterHurt(p, level.damageSources().mobAttack(roared), 2f);
+					check(!roared.hasEffect(net.minecraft.world.effect.MobEffects.SLOWNESS), "and only once every few seconds");
+					// The ender pearl: a blow that leaves you badly hurt, and you blink away.
+					p.getInventory().setItem(p.getInventory().getSelectedSlot(), WandItem.create("oak", "ender_pearl"));
+					Vec3 stoodAt = p.position();
+					p.setHealth(10f);
+					com.omnispell.item.CoreAbilities.afterHurt(p, level.damageSources().mobAttack(roared), 2f);
+					check(p.position().distanceTo(stoodAt) < 0.1, "a light blow leaves you where you are");
+					p.setHealth(4f);
+					com.omnispell.item.CoreAbilities.afterHurt(p, level.damageSources().mobAttack(roared), 2f);
+					check(p.position().distanceTo(stoodAt) > 3, "a blow that leaves you badly hurt blinks you away (" + String.format("%.1f", p.position().distanceTo(stoodAt)) + " blocks)");
+					p.setHealth(p.getMaxHealth());
+					p.teleportTo(level, stoodAt.x, stoodAt.y, stoodAt.z, java.util.Set.of(), p.getYRot(), p.getXRot(), true);
+					// The bottle o' enchanting: experience gathered refills mana, and kills give more of it.
+					p.getInventory().setItem(p.getInventory().getSelectedSlot(), WandItem.create("oak", "experience_bottle"));
+					com.omnispell.item.CoreAbilities.everySecond(p);
+					int forceSlot = com.omnispell.player.ManaPool.FORCE.ordinal();
+					PlayerStore.get(p).mana[forceSlot] = 0;
+					p.giveExperiencePoints(10);
+					com.omnispell.item.CoreAbilities.everySecond(p);
+					check(PlayerStore.get(p).mana[forceSlot] > 5, "experience gathered refills mana (" + PlayerStore.get(p).mana[forceSlot] + " Force)");
+					com.omnispell.item.CoreAbilities.onKill(p, roared);
+					check(!level.getEntitiesOfClass(net.minecraft.world.entity.ExperienceOrb.class, roared.getBoundingBox().inflate(2), o -> true).isEmpty(), "and a creature its spells kill gives more experience");
+					for (var orb : level.getEntitiesOfClass(net.minecraft.world.entity.ExperienceOrb.class, roared.getBoundingBox().inflate(2), o -> true)) orb.discard();
+					roared.discard();
+
 					// A wand can be named on an anvil.
 					var anvil = new net.minecraft.world.inventory.AnvilMenu(77, p.getInventory(), net.minecraft.world.inventory.ContainerLevelAccess.create(level, b));
 					anvil.getSlot(0).set(WandItem.create("oak", "flint"));
@@ -4605,6 +4658,8 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
 				p.removeAllEffects();
 				p.setHealth(p.getMaxHealth());
+				p.getFoodData().setFoodLevel(20); // a full belly: hunger is not what this asks about
+				p.getFoodData().setSaturation(5f);
 				fbHealth[0] = p.getHealth();
 				// off the side of the deck, twelve blocks up
 				p.teleportTo(lv, base.getX() + 3.5, top + 0.5, base.getZ() - 8.5, java.util.Set.of(), 180f, 0f, true);
@@ -4613,7 +4668,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			server.runOnServer(s -> {
 				ServerPlayer p = player(s);
 				check(p.onGround() && p.getY() < cHome[0].y + 3, "the friend reached the ground (y " + String.format("%.1f", p.getY()) + ")");
-				check(p.getHealth() >= fbHealth[0] - 0.01f, "and drifted down unhurt from twelve blocks (" + p.getHealth() + " of " + fbHealth[0] + ")");
+				check(p.getHealth() >= fbHealth[0] - 0.01f, "and drifted down unhurt from twelve blocks (" + p.getHealth() + " of " + fbHealth[0] + ", food " + p.getFoodData().getFoodLevel() + ")");
 				p.setGameMode(fbMode[0]);
 				p.removeAllEffects();
 			});

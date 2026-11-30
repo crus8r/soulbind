@@ -141,7 +141,6 @@ public final class WandParts {
 		core("emerald", "Emerald", 0x41F384, 4, "Nature answers. Much stronger healing and shields.").mending = 20;
 		core("blaze_rod", "Blaze Rod", 0xFFCB33, 5, "Raw power. All spells hit harder.").damage = 12;
 		core("breeze_rod", "Breeze Rod", 0xB9C7E8, 5, "Swift. Spells are ready again sooner.").haste = 20;
-		core("ender_pearl", "Ender Pearl", 0x2CCDB1, 5, "Instinct. A chance for a spell to strike twice as hard.").crit = 12;
 		core("diamond", "Diamond", 0x6EFCF2, 5, "Lethal precision. A high chance to strike twice as hard.").crit = 20;
 		core("echo_shard", "Echo Shard", 0x0A5060, 6, "Spirit. Shadow spells gain power and return sooner.").element = "shadow";
 		CORES.get("echo_shard").haste = 10;
@@ -156,6 +155,8 @@ public final class WandParts {
 		var B = com.omnispell.player.ManaPool.BARRIER; var R = com.omnispell.player.ManaPool.RESTORATION;
 		var S = com.omnispell.player.ManaPool.SPIRIT; var P = com.omnispell.player.ManaPool.PHASE; var F = com.omnispell.player.ManaPool.FORCE;
 		core("rabbit_foot", "Rabbit's Foot", 0xC8A07A, 4, "Light on your feet. You jump higher while it is in hand, and luck turns some spells into critical strikes.").crit(8).ability("rabbit");
+		core("experience_bottle", "Bottle o' Enchanting", 0x9CF05A, 4, "Wisdom made liquid. Experience you gather refills your mana, and creatures your spells kill give half as much experience again.").regen(10).ability("wisdom");
+		core("ender_pearl", "Ender Pearl", 0x2CCDB1, 5, "A way out. When a blow leaves you badly hurt, you blink a short way off to safety, once every 45 seconds while it is in hand. Phase runs deeper.").mana(P, 30).ability("pearl");
 		core("phantom_membrane", "Phantom Membrane", 0x9DA9C6, 4, "You drift instead of fall while it is in hand. Deeper Phase reserves.").mana(P, 40).ability("phantom");
 		core("skeleton_skull", "Skeleton Skull", 0xD9D9C9, 4, "Bones know arrows. Arrows and other projectiles hurt you a quarter less while it is in hand.").crit(6).ability("skeleton");
 		core("zombie_head", "Zombie Head", 0x4E7A3A, 4, "Hungry. Every creature your spells kill feeds you and mends you a little.").mana(R, 15).ability("zombie");
@@ -168,6 +169,7 @@ public final class WandParts {
 		core("piglin_head", "Piglin Head", 0xE7B39D, 5, "Gold-hungry. Piglins take you for one of their own while it is in hand, and mana refills faster.").regen(20).ability("piglin");
 		core("wither_rose", "Wither Rose", 0x2A2A2A, 5, "Spells that strike leave the target withering, and you cannot wither while it is in hand.").element("shadow").ability("wither_rose");
 		core("ender_eye", "Eye of Ender", 0x4E9C6E, 5, "An enderman's instinct. Projectiles often pass right through you while it is in hand. Phase runs much deeper.").mana(P, 60).ability("ender");
+		core("ravager_horn", "Ravager Horn", 0x6B5A4A, 5, "The ravager's fury, from a ravager's horn (they drop it now and then). Struck while it is in hand, you roar back: foes around you are thrown off and stunned, once every 8 seconds. Spells hit harder, and Force runs deeper.").damage(8).mana(F, 20).ability("ravager");
 		core("heart_of_the_sea", "Heart of the Sea", 0x3FA8D8, 6, "A conduit in your hand: you breathe, see and mine underwater while you hold it. Restoration and Barrier run deeper.").mana(R, 20).mana(B, 20).ability("sea");
 		core("heavy_core", "Heavy Core", 0x50535A, 6, "Spells that strike throw their target far back. You barely budge when hit.").damage(10).ability("heavy");
 		core("sculk_catalyst", "Sculk Catalyst", 0x0F2B33, 6, "Death feeds it. Every creature your spells kill refills your Spirit and Force.").element("shadow").mana(S, 20).ability("sculk");
@@ -201,18 +203,21 @@ public final class WandParts {
 		return CORES.getOrDefault(id, CORES.get("flint"));
 	}
 
+	/** Cores that are Omnispell's own items rather than the game's. */
+	public static final java.util.Set<String> OMNI_CORES = java.util.Set.of("warden_heart", "ravager_horn");
+
 	/** The core an item makes, or null: its own path for the game's items, and Omnispell's own cores by name. */
 	public static String coreIdOf(net.minecraft.world.item.ItemStack stack) {
 		if (stack == null || stack.isEmpty()) return null;
 		var key = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem());
 		if (!CORES.containsKey(key.getPath())) return null;
-		boolean omni = key.getPath().equals("warden_heart");
+		boolean omni = OMNI_CORES.contains(key.getPath());
 		return key.getNamespace().equals(omni ? com.omnispell.Omnispell.MOD_ID : "minecraft") ? key.getPath() : null;
 	}
 
 	/** The item a core is made from. */
 	public static net.minecraft.world.item.ItemStack coreItem(String coreId) {
-		String ns = coreId.equals("warden_heart") ? com.omnispell.Omnispell.MOD_ID : "minecraft";
+		String ns = OMNI_CORES.contains(coreId) ? com.omnispell.Omnispell.MOD_ID : "minecraft";
 		return new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.fromNamespaceAndPath(ns, coreId)));
 	}
 

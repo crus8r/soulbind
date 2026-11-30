@@ -246,13 +246,14 @@ public class Omnispell implements ModInitializer {
 			com.omnispell.spell.Shroud.struck(entity, source);
 			com.omnispell.boss.Bosses.afterDamage(entity, source, damageTaken);
 			com.omnispell.world.MagicMobs.afterDamage(entity, source, damageTaken);
+			if (entity instanceof ServerPlayer hurt) com.omnispell.item.CoreAbilities.afterHurt(hurt, source, damageTaken);
 		});
 		ServerLivingEntityEvents.AFTER_DEATH.register(com.omnispell.boss.Bosses::onDeath);
 		ServerLivingEntityEvents.AFTER_DEATH.register(com.omnispell.realm.Realms::onDeath);
 		ServerLivingEntityEvents.AFTER_DEATH.register(com.omnispell.familiar.Familiars::onDeath);
 		ServerLivingEntityEvents.AFTER_DEATH.register(com.omnispell.world.MagicMobs::onDeath);
 		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
-			if (source.getEntity() instanceof ServerPlayer killer && killer != entity) com.omnispell.item.CoreAbilities.onKill(killer);
+			if (source.getEntity() instanceof ServerPlayer killer && killer != entity) com.omnispell.item.CoreAbilities.onKill(killer, entity);
 		});
 
 		// A conjured creature left behind by a crash or restart is removed when its chunk loads.

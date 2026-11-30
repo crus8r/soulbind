@@ -35,8 +35,18 @@ public final class Cast {
 	/** Wand bonus to damage for a spell of this element. */
 	public double damageBonus(String element) {
 		double percent = wood.damage + core.damage + com.omnispell.player.Mana.armorDamage(player);
-		if (element != null && (element.equals(wood.element) || element.equals(core.element))) percent += 20;
+		if (ofElement(element, wood.element) || ofElement(element, core.element)) percent += 20;
 		return 1.0 + percent / 100.0;
+	}
+
+	/**
+	 * Is this harm of the element a wood or core favours? The spell's own element counts as well as its label, so a
+	 * Gloom spell the Oracle labelled "darkness" is still a shadow spell to an echo shard.
+	 */
+	private boolean ofElement(String element, String favoured) {
+		if (element == null || favoured == null) return false;
+		if (element.equals(favoured)) return true;
+		return spell != null && spell.code != null && element.equals(spell.code.element) && favoured.equals(AttackForms.element(spell));
 	}
 
 	/** Wand bonus to healing and shields. */
