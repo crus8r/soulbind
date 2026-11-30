@@ -1159,6 +1159,8 @@ cores = re.findall(r'core\("(\w+)", "([^"]+)", 0x([0-9A-Fa-f]+), (\d)', java)
 assert len(woods) >= 10 and len(cores) >= 10, (len(woods), len(cores))
 recipe_dir = os.path.join(DATA, 'recipe')
 OMNI_WOODS = {'mythwood'}       # woods whose planks are Omnispell's own
+# What each wand is made of: planks of its wood, unless WandParts names an item with .of("...") (faewood, bone, end rods...)
+WOOD_ITEM = {m.group(1): m.group(2) for m in re.finditer(r'new Wood\("(\w+)".*?\.of\("([a-z_:]+)"\)\);', java)}
 CORE_MODS = {'warden_heart': 'omnispell', 'ravager_horn': 'takesapillage'}   # cores that are not the game's own items
 for wood, wood_label, wood_color in woods:
     for core, core_label, core_color, _ in cores:
@@ -1167,7 +1169,7 @@ for wood, wood_label, wood_color in woods:
             # a core from another mod only has its wands while that mod is installed
             **({'fabric:load_conditions': [{'condition': 'fabric:all_mods_loaded', 'values': [mod]}]} if mod not in ('minecraft', 'omnispell') else {}),
             'type': 'minecraft:crafting_shaped', 'category': 'equipment',
-            'key': {'W': (f'omnispell:{wood}_planks' if wood in OMNI_WOODS else f'minecraft:{wood}_planks'), 'C': f'{mod}:{core}'},
+            'key': {'W': WOOD_ITEM.get(wood, f'minecraft:{wood}_planks'), 'C': f'{mod}:{core}'},
             'pattern': ['W', 'C', 'W'],
             'result': {'id': 'omnispell:wand', 'components': {
                 'minecraft:custom_data': {'omni_wood': wood, 'omni_core': core},

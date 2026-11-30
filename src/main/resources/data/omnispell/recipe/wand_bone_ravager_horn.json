@@ -1,0 +1,37 @@
+{
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:all_mods_loaded",
+      "values": [
+        "takesapillage"
+      ]
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "W": "minecraft:bone",
+    "C": "takesapillage:ravager_horn"
+  },
+  "pattern": [
+    "W",
+    "C",
+    "W"
+  ],
+  "result": {
+    "id": "omnispell:wand",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_wood": "bone",
+        "omni_core": "ravager_horn"
+      },
+      "minecraft:item_name": "Bone Wand",
+      "minecraft:custom_model_data": {
+        "colors": [
+          14933963,
+          7035466
+        ]
+      }
+    }
+  }
+}

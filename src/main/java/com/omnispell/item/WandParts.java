@@ -20,12 +20,18 @@ public final class WandParts {
 		public final Map<ManaPool, Integer> mana = new EnumMap<>(ManaPool.class); // percent
 		public double damage;         // extra spell damage, percent
 		public String element;        // spells of this element get +20% power
+		public String item;           // what the wand is made of, two of it around the core; planks of the wood unless set
 
 		Wood(String id, String label, int color, String blurb) {
 			this.id = id;
 			this.label = label;
 			this.color = color;
 			this.blurb = blurb;
+		}
+
+		Wood of(String itemId) {
+			item = itemId;
+			return this;
 		}
 
 		Wood mana(ManaPool pool, int percent) {
@@ -130,7 +136,12 @@ public final class WandParts {
 		wood(new Wood("pale_oak", "Pale Oak", 0xE5DBD9, "Ancient power over life and death.").mana(ManaPool.SPIRIT, 30).mana(ManaPool.PHASE, 15));
 		wood(new Wood("crimson", "Crimson", 0x7E3A56, "Grown in fire. Fire spells burn hotter.").element("fire").damage(5));
 		wood(new Wood("warped", "Warped", 0x398382, "Grown in shadow. Shadow spells strike deeper.").element("shadow").mana(ManaPool.PHASE, 15));
-		wood(new Wood("mythwood", "Mythwood", 0x6A3FB0, "Grown where Razza was bound. Every reserve runs a fifth deeper, and every spell strikes harder.").all(20).damage(10));
+		wood(new Wood("mythwood", "Mythwood", 0x6A3FB0, "Grown where Razza was bound. Every reserve runs a fifth deeper, and every spell strikes harder.").all(20).damage(10).of("omnispell:mythwood_planks"));
+		wood(new Wood("faewood", "Faewood", 0x9A7EC8, "Grown in the Enchanted Forest. Nature spells grow stronger, and Restoration and Spirit run deeper.").element("nature").mana(ManaPool.RESTORATION, 20).mana(ManaPool.SPIRIT, 10).of("omnispell:faewood_planks"));
+		// Not every wand is wood: two of anything rod-like, bound round a core.
+		wood(new Wood("bone", "Bone", 0xE3DFCB, "Two bones bound round the core. Death answers it: blood spells cut deeper, and Spirit runs deep.").element("blood").mana(ManaPool.SPIRIT, 25).of("minecraft:bone"));
+		wood(new Wood("end_rod", "End Rod", 0xF2EEF6, "Two rods of the End's cold light. Light spells shine brighter, and Phase runs deeper.").element("light").mana(ManaPool.PHASE, 25).of("minecraft:end_rod"));
+		wood(new Wood("lightning_rod", "Lightning Rod", 0xC9764F, "Two copper rods that drink the storm. Lightning spells strike harder, and Force runs deeper.").element("storm").mana(ManaPool.FORCE, 20).of("minecraft:lightning_rod"));
 
 		core("flint", "Flint", 0x565656, 3, "A beginner's core. It works.");
 		core("amethyst_shard", "Amethyst", 0xB38EF3, 3, "Arcane spells gain power.").element = "arcane";
@@ -176,6 +187,48 @@ public final class WandParts {
 		core("wither_skeleton_skull", "Wither Skull", 0x1C1C1C, 6, "The Wither's own. Shadow spells gain power, spells that strike wither hard, and Spirit runs deeper.").element("shadow").mana(S, 25).damage(8).ability("wither");
 		core("dragon_breath", "Dragon's Breath", 0xC86AC8, 6, "Void spells gain power, and Spirit and Force run deeper.").element("void").mana(S, 20).mana(F, 20);
 		core("enchanted_golden_apple", "Enchanted Apple", 0xF7E25B, 6, "A charmed life. In hand or on your hotbar: fire, lava and projectiles do half their harm, paid for in Barrier mana, and while Barrier lasts they cannot kill you.").mending(15).mana(B, 20).ability("apple");
+		// A second sweep: most things worth carrying make a core of some kind.
+		core("lapis_lazuli", "Lapis", 0x2E5BD1, 4, "The enchanter's stone. Spells are ready sooner, and mana refills faster.").regen(15).haste = 10;
+		core("redstone", "Redstone", 0xD62A1E, 4, "Quick as a signal. Lightning spells gain power, and spells are ready sooner.").element("storm").haste = 10;
+		core("glowstone_dust", "Glowstone", 0xF7D26A, 4, "Light spells gain power, and Restoration runs deeper.").element("light").mana(R, 15);
+		core("coal", "Coal", 0x2B2B2B, 3, "Fire spells gain power.").element("fire");
+		core("blaze_powder", "Blaze Powder", 0xF2A022, 4, "Fire spells gain power, and spells are ready sooner.").element("fire").haste = 8;
+		core("fire_charge", "Fire Charge", 0xD9541E, 4, "Fire spells gain power, and every spell hits a little harder.").element("fire").damage(5);
+		core("snowball", "Snowball", 0xF2F7FA, 3, "Ice spells gain power.").element("ice");
+		core("wind_charge", "Wind Charge", 0xBFD9F2, 4, "Wind spells gain power, and Phase runs deeper.").element("wind").mana(P, 20);
+		core("ink_sac", "Ink Sac", 0x1E1E2A, 3, "Shadow spells gain power.").element("shadow");
+		core("glow_ink_sac", "Glow Ink", 0x3FD9C2, 4, "Spells that strike leave their target glowing, seen through walls. Light spells gain power.").element("light").ability("glow");
+		core("spider_eye", "Spider Eye", 0x8C1F2E, 3, "Nature and poison spells gain power, and luck turns a few spells into critical strikes.").element("nature").crit(4);
+		core("fermented_spider_eye", "Fermented Eye", 0x8A3F4F, 4, "Spells that strike leave their target weakened. Spirit runs deeper.").mana(S, 15).ability("fermented");
+		core("pufferfish", "Pufferfish", 0xE8C33A, 4, "Spells that strike leave their target poisoned.").element("water").ability("puffer");
+		core("slime_ball", "Slimeball", 0x6FC25A, 4, "Spells that strike stick to their target and slow it. Barrier runs deeper.").mana(B, 20).ability("slime");
+		core("feather", "Feather", 0xF0EEE6, 3, "Light as down. Falls do a third less harm while it is in hand, and Phase runs deeper.").mana(P, 25).ability("feather");
+		core("gunpowder", "Gunpowder", 0x585858, 4, "Volatile. Every spell hits harder.").damage(7);
+		core("honeycomb", "Honeycomb", 0xF2B33D, 4, "The hive's care. Stronger healing and shields, and Restoration runs deeper.").mending(12).mana(R, 15);
+		core("honey_bottle", "Honey Bottle", 0xF5C04A, 3, "Sweet and slow. Stronger healing, and Restoration runs deeper.").mending(8).mana(R, 10);
+		core("glistering_melon_slice", "Glistering Melon", 0xF2D15A, 4, "Much stronger healing and shields.").mending(18);
+		core("golden_carrot", "Golden Carrot", 0xF2C23A, 4, "Clear sight. Stronger healing, and mana refills faster.").mending(8).regen(15);
+		core("golden_apple", "Golden Apple", 0xF7D84A, 5, "A gilded life. Much stronger healing and shields, and Barrier runs deeper.").mending(15).mana(B, 20);
+		core("nether_wart", "Nether Wart", 0x8E1F2A, 4, "Blood spells gain power, and Restoration runs deeper.").element("blood").mana(R, 15);
+		core("chorus_fruit", "Chorus Fruit", 0x8E6A9E, 4, "Void spells gain power, and Phase runs deeper.").element("void").mana(P, 20);
+		core("popped_chorus_fruit", "Popped Chorus", 0xB08FBF, 4, "Void spells gain power, and spells are ready sooner.").element("void").haste = 8;
+		core("prismarine_shard", "Prismarine Shard", 0x5FA89A, 4, "Water spells gain power, and Barrier runs deeper.").element("water").mana(B, 15);
+		core("nautilus_shell", "Nautilus Shell", 0xD8C2A8, 5, "The deep's own. You breathe underwater while it is in hand, water spells gain power, and Restoration runs deeper.").element("water").mana(R, 20).ability("nautilus");
+		core("pointed_dripstone", "Dripstone", 0x9C7A62, 4, "Sharp. Earth spells gain power, and a better chance to strike twice as hard.").element("stone").crit(8);
+		core("armadillo_scute", "Armadillo Scute", 0xA86F5E, 4, "Rolled up. Blows (not arrows or magic) do a tenth less harm while it is in hand, and Barrier runs deeper.").mana(B, 15).ability("armadillo");
+		core("resin_clump", "Resin", 0xE27A2A, 3, "Sticky sap. Stronger shields, and Barrier runs a little deeper.").mending(5).mana(B, 15);
+		core("goat_horn", "Goat Horn", 0xC9BFA8, 4, "A ram's charge. Every spell hits harder, and Force runs deeper.").damage(5).mana(F, 20);
+		core("compass", "Compass", 0x8A8F96, 3, "It finds the way. Phase runs deeper.").mana(P, 20);
+		core("clock", "Clock", 0xE5C14A, 4, "Time kept close. Spells are ready sooner.").haste = 14;
+		core("recovery_compass", "Recovery Compass", 0x1F6E73, 5, "It points to where you fell. Spirit runs deep, and mana refills faster.").mana(S, 25).regen(10);
+		core("trial_key", "Trial Key", 0xC9A85A, 4, "Earned in the trials. Mana refills faster, and luck turns some spells into critical strikes.").regen(10).crit(6);
+		core("ominous_trial_key", "Ominous Key", 0x4A7FA0, 5, "Earned in the ominous trials. Every spell hits harder, and a better chance to strike twice as hard.").damage(10).crit(6);
+		core("ominous_bottle", "Ominous Bottle", 0x2F5F6F, 5, "A bad omen, bottled. Shadow spells gain power, spells hit harder, and Spirit runs deeper.").element("shadow").damage(5).mana(S, 20);
+		core("netherite_scrap", "Netherite Scrap", 0x5E4A44, 5, "A piece of overwhelming force. Every spell hits much harder.").damage(15);
+		core("creaking_heart", "Creaking Heart", 0x6F5B4A, 6, "The pale garden's heart. Spells that strike root their target in place for a moment, shadow spells gain power, and Spirit runs deeper.").element("shadow").mana(S, 25).ability("creaking");
+		core("lodestone", "Lodestone", 0x8E8E96, 6, "It draws all things. Loose items and experience within eight blocks come to you while it is in hand, and Phase runs deeper.").mana(P, 25).ability("lodestone");
+		core("end_crystal", "End Crystal", 0xD9A8E8, 6, "It mended the dragon. Mana refills much faster, and Restoration runs deeper.").regen(40).mana(R, 20);
+		core("conduit", "Conduit", 0x9C8A6A, 7, "The sea's own heart. You breathe, see and mine underwater while you hold it, water spells gain power, and Restoration and Barrier run deep.").element("water").mana(R, 30).mana(B, 30).ability("sea");
 		core("dragon_head", "Dragon Head", 0x2B1F33, 7, "The dragon's strength. All spells hit much harder, and Force runs deep.").damage(22).mana(F, 30);
 		core("beacon", "Beacon", 0x8FF5EA, 7, "A beacon's light in your hand: Haste and Speed while you hold it, every reserve runs deeper, and light spells gain power. It holds two more cores, set at a Wandwright's Bench, and carries all their powers.").element("light").mana(B, 15).mana(R, 15).mana(S, 15).mana(P, 15).mana(F, 15).ability("beacon");
 		core("dragon_egg", "Dragon Egg", 0x2A1238, 7, "The dragon's egg. Never lost when you die. Every reserve runs a tenth deeper, and sneak + right-click a block summons a waypoint: tie it to a colour, or open a portal to another realm.").mana(B, 10).mana(R, 10).mana(S, 10).mana(P, 10).mana(F, 10).ability("egg");

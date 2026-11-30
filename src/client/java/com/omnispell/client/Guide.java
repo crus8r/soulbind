@@ -81,14 +81,14 @@ public final class Guide {
 				"WHAT SPELLS COST",
 				"Attack spells cost 7 mana at tier 1 and 3 more per tier, less with Minima. Which reserve depends on the element: fire, ice, storm, stone and nature draw on Force; shadow, light, void, blood and arcane draw on Spirit. Carry some of each and you have two reserves to fight from. The wand's plain bolt costs 5 Force. Shields draw on Barrier, healing on Restoration, holds and stuns on Spirit, and vanishing and stepping through space on Phase. The coloured pip on a spell's square shows which reserve it uses, and that reserve's bar flashes when it is drawn on.",
 				"ENVIRONMENT SPELLS",
-				"The command and the intention together choose the effect; the base word colours it. There are ten kinds of command and six kinds of intention, so sixty pairings. The spell's description always says what it will do.",
-				"Harsh intentions (Malice, Banishment, Weakening, Nullification) break things: carve a tunnel, drill a shaft, blast a crater, open a pit, dig a moat, flatten the land, drive off water and snow, wither plants away, transmute blocks, or call a strike from the sky.",
+				"The Oracle reads an environment spell's words as it reads every other kind: the command and the intention are its job, the base word what it is made of, and it picks one of the game's own effects to do it. A base word alone is a cantrip. The spell's description always says what it will do. If the Oracle cannot be reached, the old table of command and intention kinds gives the spell instead.",
+				"What the table gives, roughly, and what the Oracle mostly reaches for: harsh intentions (Malice, Banishment, Weakening, Nullification) break things: carve a tunnel, drill a shaft, blast a crater, open a pit, dig a moat, flatten the land, drive off water and snow, wither plants away, transmute blocks, or call a strike from the sky.",
 				"Guarding intentions (Warding, Fortitude, Restoration, Preservation, Soothing) build and tend: wall, ring wall, dome, platform under your feet, mend the land, quicken growth, calm the weather, or attune yourself to your element (water breathing for Water, fire immunity for Fire, slow falling for Air, and so on).",
 				"Shaping intentions (Binding, Transformation, Empowerment, Creation) work the world: harden water to ice, change the weather, gather loose items, conjure a spring or a mound, lay a path, raise a tree, shape a golem, or lay a field of your element on the ground.",
 				"Travelling intentions (Liberation, Transportation) move you: a launch straight up, a leap forward, bridge, stairs, pillar, teleport, grapple, dash, phase through a wall, a steed.",
 				"Light + Envelop + Concealment makes you invisible, though what you wear and carry still shows. Add Maxima, or use a tier 4 base word or stronger, and you vanish entirely, armour and all. While you are invisible, by spell or potion, creatures lose track of you; only one you strike while unseen knows where you are, until the invisibility ends.",
 				"Insight shows things: living creatures, ores, hidden chests and spawners, the way to a village, a waymark to find your way back, lasting lights. Concealment hides you or fools others: invisibility, smoke, decoys, a thicket of leaves, a lull that makes hunters forget you.",
-				"Every one of the sixty pairings does something different.",
+				"The Oracle can also reach for the rare workings: black holes, quicksand, vortices, mines and live wires, geysers, meteors, infernos, blizzards and earthquakes. The great ones are earned by mighty words, Maxima or a long incantation.",
 				"THE ELEMENT'S MARK",
 				"Whatever the spell does, the base word's element leaves its mark on the ground and on any creature caught in it. Fire scorches, leaves flames and fuses sand to glass. Ice freezes water and settles snow. Water floods pits and moats. Wind throws things outward. Light leaves lasting lights. Shadow puts out torches and blinds. Void drags things inward. Blood withers and heals you. Stone slows.",
 				"A strike takes the element's shape too: true lightning for Lightning and Thunder, purple lightning for Void, a pillar of flame for Fire, a lance of frost for Ice.",
@@ -97,7 +97,7 @@ public final class Guide {
 				"The base word's tier is the spell's reach: a tier 1 tunnel is 5 blocks long, a tier 5 tunnel 22. Maxima adds a tier, Minima takes one away. Breaking spells leave ores standing and drop nothing; harder rock needs a higher tier, and obsidian only yields to tier 5.",
 				"How many words a spell may hold depends on the best wand core you carry."));
 		List<String> wands = new ArrayList<>();
-		wands.add("Recipe: one plank, a core, and another plank of the same wood, in a vertical line in a crafting grid.");
+		wands.add("Recipe: a core between two of the wand's base, in a vertical line in a crafting grid: two planks of the same wood, or two bones, two end rods or two lightning rods.");
 		wands.add("A wand holds five spells. The spells stay on the wand, so a second wand is a second loadout. Your mana does not reset when you switch.");
 		wands.add("Five slots not enough? Carry more wands. Keep one for fighting, one for building, one for getting around, each with the wood and core that suit its spells: a Heavy Core wand for brawls, a Phantom Membrane wand for climbing, an Enchanted Apple wand for the Nether. Swap with the hotbar keys.");
 		wands.add("Name a wand on an anvil, like any other item, so you can tell your loadouts apart. The name shows in the Spellbook tab.");
@@ -132,7 +132,8 @@ public final class Guide {
 		materials.add("Iron: +3% to every reserve, and shields and healing are 5% stronger.");
 		materials.add("Diamond: no mana, but a 4% better chance for a spell to strike twice as hard.");
 		materials.add("Netherite: no mana, but spells hit 5% harder.");
-		materials.add("WOODS (the wand's planks)");
+		materials.add("TRIMS: a trimmed piece also gives half of what its trim's material gives as armour. Gold trim: +7.5% to every reserve and mana refills 4% faster. Copper: +3% and 5% faster. Iron: +1.5% and shields and healing 2.5% stronger. Diamond: a 2% better chance to strike twice as hard. Netherite: spells hit 2.5% harder. Emerald: shields and healing 3% stronger. Lapis: spells ready 2% sooner. Redstone: mana refills 4% faster. Amethyst: +5% to every reserve. Quartz: spells hit 2% harder. Resin: +3% to every reserve.");
+		materials.add("WAND BASES (planks of a wood, or bones, end rods or lightning rods)");
 		for (WandParts.Wood wood : WandParts.WOODS.values()) {
 			StringBuilder sb = new StringBuilder(wood.label + ":");
 			for (Map.Entry<ManaPool, Integer> e : wood.mana.entrySet()) sb.append(" +").append(e.getValue()).append("% ").append(e.getKey().label).append(',');

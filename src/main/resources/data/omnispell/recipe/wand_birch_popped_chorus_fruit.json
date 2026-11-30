@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "W": "minecraft:birch_planks",
+    "C": "minecraft:popped_chorus_fruit"
+  },
+  "pattern": [
+    "W",
+    "C",
+    "W"
+  ],
+  "result": {
+    "id": "omnispell:wand",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_wood": "birch",
+        "omni_core": "popped_chorus_fruit"
+      },
+      "minecraft:item_name": "Birch Wand",
+      "minecraft:custom_model_data": {
+        "colors": [
+          14142349,
+          11571135
+        ]
+      }
+    }
+  }
+}

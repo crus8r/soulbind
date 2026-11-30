@@ -94,6 +94,20 @@ public final class CoreAbilities {
 				if (player.isInWater()) keep(player, MobEffects.CONDUIT_POWER, 0);
 			}
 			case "rabbit" -> keep(player, MobEffects.JUMP_BOOST, 0);
+			case "nautilus" -> {
+				if (player.isUnderWater()) keep(player, MobEffects.WATER_BREATHING, 0);
+			}
+			case "lodestone" -> {
+				// Loose things within eight blocks come to you (not what you just threw, nor someone's Reliquary).
+				var near = player.getBoundingBox().inflate(8);
+				for (var item : player.level().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, near,
+						e -> e.isAlive() && !e.hasPickUpDelay() && !com.omnispell.player.Reliquary.holds(e.getItem()))) {
+					item.setPos(player.getX(), player.getY() + 0.2, player.getZ());
+				}
+				for (var orb : player.level().getEntitiesOfClass(net.minecraft.world.entity.ExperienceOrb.class, near, e -> e.isAlive())) {
+					orb.setPos(player.getX(), player.getY() + 0.2, player.getZ());
+				}
+			}
 			case "wither_rose" -> player.removeEffect(MobEffects.WITHER);
 			default -> {
 			}
@@ -107,6 +121,13 @@ public final class CoreAbilities {
 		for (String ability : held(player)) switch (ability) {
 			case "wither" -> target.addEffect(new MobEffectInstance(MobEffects.WITHER, 80, 1), player);
 			case "wither_rose" -> target.addEffect(new MobEffectInstance(MobEffects.WITHER, 100, 0), player);
+			case "glow" -> target.addEffect(new MobEffectInstance(MobEffects.GLOWING, 120, 0), player);
+			case "fermented" -> target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 80, 0), player);
+			case "puffer" -> target.addEffect(new MobEffectInstance(MobEffects.POISON, 80, 0), player);
+			case "slime" -> target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 40, 1), player);
+			case "creaking" -> {
+				if (first) target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 20, 6), player); // rooted, a moment
+			}
 			case "shulker" -> {
 				if (first) target.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 25, 0), player);
 			}
@@ -237,6 +258,10 @@ public final class CoreAbilities {
 			}
 			if (powers.contains("skeleton")) amount *= 0.75f;
 		}
+		if (source.is(DamageTypeTags.IS_FALL) && powers.contains("feather")) amount *= 0.67f;
+		// The armadillo's scute: a blow from something's own body (not an arrow, not magic) lands softer.
+		if (powers.contains("armadillo") && !projectile(source) && source.getDirectEntity() instanceof LivingEntity && source.getDirectEntity() == source.getEntity()
+				&& !source.is(DamageTypes.MAGIC) && !source.is(DamageTypes.INDIRECT_MAGIC)) amount *= 0.9f;
 		// The enchanted apple: fire, lava and arrows only wear you down, like poison, while Barrier lasts.
 		boolean burning = source.is(DamageTypeTags.IS_FIRE) || source.is(DamageTypes.LAVA) || source.is(DamageTypes.HOT_FLOOR);
 		if ((burning || projectile(source)) && carrying(player, "apple") && Mana.available(player, ManaPool.BARRIER) > 0) {

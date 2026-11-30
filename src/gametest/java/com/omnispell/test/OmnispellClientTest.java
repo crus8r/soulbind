@@ -1107,6 +1107,54 @@ public class OmnispellClientTest implements FabricClientGameTest {
 					check(p.hasEffect(net.minecraft.world.effect.MobEffects.HASTE) && p.hasEffect(net.minecraft.world.effect.MobEffects.SPEED), "a beacon core gives Haste and Speed while held");
 					p.removeAllEffects();
 
+					// The second sweep of cores, and wands of bone, end rods and lightning rods.
+					{
+						var all = com.omnispell.item.WandParts.CORES;
+						int unmade = 0;
+						for (String id : all.keySet()) if (com.omnispell.item.WandParts.coreItem(id).isEmpty() && !id.equals("ravager_horn")) unmade++;
+						check(all.size() >= 80 && unmade == 0 && "lapis_lazuli".equals(com.omnispell.item.WandParts.coreIdOf(new ItemStack(Items.LAPIS_LAZULI))),
+								"there are " + all.size() + " wand cores, lapis among them, every one made from a real item (" + unmade + " not)");
+						for (String r : new String[]{"wand_oak_lapis_lazuli", "wand_bone_lapis_lazuli", "wand_end_rod_glowstone_dust", "wand_lightning_rod_redstone", "wand_faewood_flint"}) {
+							check(level.getServer().getRecipeManager().byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, com.omnispell.Omnispell.id(r))).isPresent(), r + " has a recipe");
+						}
+						check("blood".equals(com.omnispell.item.WandParts.wood("bone").element) && "minecraft:end_rod".equals(com.omnispell.item.WandParts.wood("end_rod").item), "a bone wand favours blood, an end rod wand is made of end rods");
+						var sweepCow = EntityTypes.COW.create(level, EntitySpawnReason.COMMAND);
+						sweepCow.snapTo(b.getX() + 0.5, b.getY(), b.getZ() + 3.5, 0f, 0f);
+						sweepCow.setNoAi(true);
+						level.addFreshEntity(sweepCow);
+						p.getInventory().setItem(p.getInventory().getSelectedSlot(), WandItem.create("oak", "pufferfish"));
+						com.omnispell.item.CoreAbilities.onStrike(p, sweepCow, 1f, false, true);
+						p.getInventory().setItem(p.getInventory().getSelectedSlot(), WandItem.create("oak", "glow_ink_sac"));
+						com.omnispell.item.CoreAbilities.onStrike(p, sweepCow, 1f, false, true);
+						check(sweepCow.hasEffect(net.minecraft.world.effect.MobEffects.POISON) && sweepCow.hasEffect(net.minecraft.world.effect.MobEffects.GLOWING), "a pufferfish core poisons what its spells strike, a glow ink core makes it glow");
+						sweepCow.discard();
+						p.getInventory().setItem(p.getInventory().getSelectedSlot(), WandItem.create("oak", "feather"));
+						float featherFall = com.omnispell.item.CoreAbilities.incoming(p, level.damageSources().fall(), 9f);
+						check(Math.abs(featherFall - 6.03f) < 0.05f, "a feather core takes a third off a fall (" + featherFall + " of 9)");
+						// Trims: half of what their material gives as armour.
+						ItemStack[] keptArmor = new ItemStack[4];
+						net.minecraft.world.entity.EquipmentSlot[] armorSlots = {net.minecraft.world.entity.EquipmentSlot.HEAD, net.minecraft.world.entity.EquipmentSlot.CHEST, net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.FEET};
+						for (int a = 0; a < 4; a++) {
+							keptArmor[a] = p.getItemBySlot(armorSlots[a]).copy();
+							p.setItemSlot(armorSlots[a], ItemStack.EMPTY);
+						}
+						p.getInventory().setItem(p.getInventory().getSelectedSlot(), WandItem.create("oak", "flint"));
+						var trims = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.TRIM_MATERIAL);
+						var pattern = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.TRIM_PATTERN).getOrThrow(net.minecraft.world.item.equipment.trim.TrimPatterns.COAST);
+						ItemStack goldPlate = new ItemStack(Items.GOLDEN_CHESTPLATE);
+						double bareMax = com.omnispell.player.Mana.max(p, com.omnispell.player.ManaPool.BARRIER);
+						p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, goldPlate);
+						double goldOnly = com.omnispell.player.Mana.max(p, com.omnispell.player.ManaPool.BARRIER);
+						goldPlate.set(net.minecraft.core.component.DataComponents.TRIM, new net.minecraft.world.item.equipment.trim.ArmorTrim(trims.getOrThrow(net.minecraft.world.item.equipment.trim.TrimMaterials.DIAMOND), pattern));
+						double crit = com.omnispell.player.Mana.armorCrit(p);
+						ItemStack ironHelm = new ItemStack(Items.IRON_HELMET);
+						ironHelm.set(net.minecraft.core.component.DataComponents.TRIM, new net.minecraft.world.item.equipment.trim.ArmorTrim(trims.getOrThrow(net.minecraft.world.item.equipment.trim.TrimMaterials.GOLD), pattern));
+						p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, ironHelm);
+						double withGoldTrim = com.omnispell.player.Mana.max(p, com.omnispell.player.ManaPool.BARRIER);
+						check(Math.abs(crit - 2.0) < 1e-6 && Math.abs((goldOnly - bareMax) - 15.0) < 0.2 && Math.abs((withGoldTrim - goldOnly) - (3.0 + 7.5)) < 0.2,
+								"a trim gives half its material: gold armour with a diamond trim, crit " + crit + "; an iron helmet with a gold trim, +" + String.format("%.1f", withGoldTrim - goldOnly) + "% Barrier (3 iron + 7.5 gold trim)");
+						for (int a = 0; a < 4; a++) p.setItemSlot(armorSlots[a], keptArmor[a]);
+					}
 					// The echo shard: six words, cooldowns a tenth shorter, and shadow spells a fifth harder, however the Oracle labelled them.
 					com.omnispell.spell.Spell gloom = new com.omnispell.spell.Spell();
 					gloom.type = "attack";

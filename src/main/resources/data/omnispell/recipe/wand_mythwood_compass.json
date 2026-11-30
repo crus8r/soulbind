@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "W": "omnispell:mythwood_planks",
+    "C": "minecraft:compass"
+  },
+  "pattern": [
+    "W",
+    "C",
+    "W"
+  ],
+  "result": {
+    "id": "omnispell:wand",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_wood": "mythwood",
+        "omni_core": "compass"
+      },
+      "minecraft:item_name": "Mythwood Wand",
+      "minecraft:custom_model_data": {
+        "colors": [
+          6963120,
+          9080726
+        ]
+      }
+    }
+  }
+}

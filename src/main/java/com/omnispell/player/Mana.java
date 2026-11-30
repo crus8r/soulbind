@@ -40,37 +40,57 @@ public final class Mana {
 		return 0;
 	}
 
-	/** What a worn piece's material does besides holding mana, in percent: regen, mending, crit, damage. */
-	private static int materialBonus(ItemStack stack, String kind) {
+	/** What a worn piece's material does besides holding mana, in percent: regen, mending, crit, damage; plus its trim's. */
+	private static double materialBonus(ItemStack stack, String kind) {
 		if (stack.isEmpty()) return 0;
 		String path = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
-		return switch (kind) {
-			case "regen" -> path.startsWith("golden_") ? 8 : path.startsWith("copper_") ? 10 : 0; // gold restores, copper conducts
-			case "mending" -> path.startsWith("iron_") ? 5 : 0;                                    // iron steadies shields and healing
-			case "crit" -> path.startsWith("diamond_") ? 4 : 0;                                    // diamond is precision
-			case "damage" -> path.startsWith("netherite_") ? 5 : 0;                                // netherite is force
-			default -> 0;
-		};
+		String material = path.startsWith("golden_") ? "gold" : path.contains("_") ? path.substring(0, path.indexOf('_')) : path;
+		return MATERIAL.getOrDefault(material + ":" + kind, 0.0) + trimBonus(stack, kind);
 	}
 
-	private static int worn(ServerPlayer player, String kind) {
-		int total = 0;
+	/**
+	 * What each material gives a worn piece, besides the mana its armour holds: gold restores, copper conducts, iron
+	 * steadies, diamond is precision, netherite is force. The materials that make no armour are only ever trims.
+	 */
+	private static final java.util.Map<String, Double> MATERIAL = java.util.Map.ofEntries(
+			java.util.Map.entry("gold:regen", 8.0), java.util.Map.entry("copper:regen", 10.0), java.util.Map.entry("iron:mending", 5.0),
+			java.util.Map.entry("diamond:crit", 4.0), java.util.Map.entry("netherite:damage", 5.0),
+			java.util.Map.entry("gold:mana", 15.0), java.util.Map.entry("copper:mana", 6.0), java.util.Map.entry("iron:mana", 3.0),
+			// as trims only: what they would be, were they armour
+			java.util.Map.entry("emerald:mending", 6.0), java.util.Map.entry("lapis:cooldown", 4.0), java.util.Map.entry("redstone:regen", 8.0),
+			java.util.Map.entry("amethyst:mana", 10.0), java.util.Map.entry("quartz:damage", 4.0), java.util.Map.entry("resin:mana", 6.0));
+
+	/** A trim gives half of what its material gives as armour, so gold armour trimmed with diamond gives gold's whole and half of diamond's. */
+	private static double trimBonus(ItemStack stack, String kind) {
+		var trim = stack.get(net.minecraft.core.component.DataComponents.TRIM);
+		if (trim == null) return 0;
+		String material = trim.material().unwrapKey().map(k -> k.identifier().getPath()).orElse("");
+		return MATERIAL.getOrDefault(material + ":" + kind, 0.0) / 2.0;
+	}
+
+	/** The trim's share of a piece's mana, in percent (its armour's own share is armorPercent). */
+	private static double trimMana(ItemStack stack) {
+		return trimBonus(stack, "mana");
+	}
+
+	private static double worn(ServerPlayer player, String kind) {
+		double total = 0;
 		for (EquipmentSlot slot : ARMOR) total += materialBonus(player.getItemBySlot(slot), kind);
 		return total;
 	}
 
 	/** Extra healing and shield strength from worn iron, in percent. */
-	public static int armorMending(ServerPlayer player) {
+	public static double armorMending(ServerPlayer player) {
 		return worn(player, "mending");
 	}
 
 	/** Extra chance for a spell to strike twice as hard from worn diamond, in percent. */
-	public static int armorCrit(ServerPlayer player) {
+	public static double armorCrit(ServerPlayer player) {
 		return worn(player, "crit");
 	}
 
 	/** Extra spell damage from worn netherite, in percent. */
-	public static int armorDamage(ServerPlayer player) {
+	public static double armorDamage(ServerPlayer player) {
 		return worn(player, "damage");
 	}
 
@@ -91,7 +111,7 @@ public final class Mana {
 		}
 		for (EquipmentSlot slot : ARMOR) {
 			ItemStack piece = player.getItemBySlot(slot);
-			percent += armorPercent(piece);
+			percent += armorPercent(piece) + trimMana(piece);
 			percent += 10 * SoulBind.enchantmentLevel(piece, RESERVOIR);
 		}
 		percent += 10 * onWand(player, RESERVOIR);
@@ -119,6 +139,7 @@ public final class Mana {
 			ItemStack piece = player.getItemBySlot(slot);
 			percent += 4 * SoulBind.enchantmentLevel(piece, ALACRITY);
 			if (!piece.isEmpty() && BuiltInRegistries.ITEM.getKey(piece.getItem()).getPath().startsWith("chainmail_")) percent += 3;
+			percent += trimBonus(piece, "cooldown"); // a lapis trim
 		}
 		percent += 4 * onWand(player, ALACRITY);
 		return percent;

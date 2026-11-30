@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "W": "omnispell:faewood_planks",
+    "C": "minecraft:wind_charge"
+  },
+  "pattern": [
+    "W",
+    "C",
+    "W"
+  ],
+  "result": {
+    "id": "omnispell:wand",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_wood": "faewood",
+        "omni_core": "wind_charge"
+      },
+      "minecraft:item_name": "Faewood Wand",
+      "minecraft:custom_model_data": {
+        "colors": [
+          10125000,
+          12573170
+        ]
+      }
+    }
+  }
+}
