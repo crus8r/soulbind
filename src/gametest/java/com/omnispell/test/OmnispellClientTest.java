@@ -4193,12 +4193,12 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				// A mob with no AI cannot be moved at all, so this one keeps its AI and is slowed to a standstill instead.
 				arsFoes[1].setNoAi(false);
 				arsFoes[1].addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.SLOWNESS, 600, 9));
-				p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.FEET, new Vec3(arsHome.getX() - 7.5, arsHome.getY(), arsHome.getZ() + 9.5));
+				p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, new Vec3(arsHome.getX() - 7.5, arsHome.getY(), arsHome.getZ() + 9.5));
 				var arsWell = arsSpell("field", "pull", "none");
 				castArs(p, arsWell);
 				arsSpots[0] = arsFoes[1].position();
 				// Aimed clear of the other foes: aiming near a creature lays the rune under it.
-				p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.FEET, new Vec3(arsHome.getX() + 6.5, arsHome.getY(), arsHome.getZ() - 5.5));
+				p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, new Vec3(arsHome.getX() + 6.5, arsHome.getY(), arsHome.getZ() - 5.5));
 				castArs(p, arsSpell("rune", "none", "none"));
 				check(com.omnispell.spell.Deliveries.runes(p) == 1, "a rune is laid on the ground");
 				arsFoes[2] = stillFoe(arsLevel, arsHome, 6, -6);
