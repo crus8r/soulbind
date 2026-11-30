@@ -271,6 +271,7 @@ public class Omnispell implements ModInitializer {
 			com.omnispell.spell.Zones.clear();
 			com.omnispell.spell.Deliveries.clear();
 			com.omnispell.spell.Afflictions.clear();
+			com.omnispell.spell.Effigies.clear();
 			com.omnispell.spell.Auras.clear();
 			com.omnispell.spell.Hex.clear();
 			com.omnispell.spell.Rewind.clear();

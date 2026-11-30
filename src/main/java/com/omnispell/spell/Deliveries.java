@@ -402,29 +402,107 @@ public final class Deliveries {
 		if (ground == null) return;
 		Vec3 top = Vec3.atBottomCenterOf(ground.above());
 		String element = AttackForms.element(cast.spell);
-		BlockState look = switch (element) {
-			case "ice" -> Blocks.PACKED_ICE.defaultBlockState();
-			case "fire" -> Blocks.MAGMA_BLOCK.defaultBlockState();
-			case "void", "shadow" -> Blocks.OBSIDIAN.defaultBlockState();
-			case "light" -> Blocks.QUARTZ_BLOCK.defaultBlockState();
+		// What comes up is the element's own: geysers of fire or water, spikes of ice or stone, lightning, gusts,
+		// thorned roots, pillars of light, tendrils of shadow, rifts.
+		int tint = Conjuring.tintFor(cast.spell);
+		level.sendParticles(new DustParticleOptions(tint, 1.3f), top.x, top.y + 0.9, top.z, 6, 0.15, 0.5, 0.15, 0);
+		switch (element) {
+			case "fire" -> {
+				column(level, top, ParticleTypes.FLAME, 2.8, 14);
+				level.sendParticles(ParticleTypes.LAVA, top.x, top.y + 0.5, top.z, 3, 0.2, 0.3, 0.2, 0);
+				if (sound) level.playSound(null, ground.above(), SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 0.6f, 0.8f);
+			}
+			case "water" -> {
+				column(level, top, ParticleTypes.SPLASH, 3.0, 20);
+				column(level, top, ParticleTypes.BUBBLE, 2.0, 6);
+				if (sound) level.playSound(null, ground.above(), SoundEvents.GENERIC_SPLASH, SoundSource.PLAYERS, 0.6f, 1.0f);
+			}
+			case "ice" -> {
+				level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.PACKED_ICE.defaultBlockState()), top.x, top.y + 0.6, top.z, 16, 0.25, 0.6, 0.25, 0.15);
+				column(level, top, ParticleTypes.SNOWFLAKE, 1.8, 8);
+				if (sound) level.playSound(null, ground.above(), SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 0.5f, 1.4f);
+			}
+			case "storm" -> {
+				column(level, top, ParticleTypes.ELECTRIC_SPARK, 3.0, 16);
+				if (sound) Beams.bolt(level, top, top.add(0, 3.2, 0), tint);
+			}
+			case "wind" -> {
+				column(level, top, ParticleTypes.CLOUD, 3.2, 12);
+				if (sound) level.playSound(null, ground.above(), SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), SoundSource.PLAYERS, 0.5f, 1.2f);
+			}
+			case "nature" -> {
+				level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.ROOTED_DIRT.defaultBlockState()), top.x, top.y + 0.5, top.z, 14, 0.25, 0.5, 0.25, 0.12);
+				column(level, top, ParticleTypes.COMPOSTER, 1.6, 8);
+				if (sound) level.playSound(null, ground.above(), SoundEvents.GRASS_BREAK, SoundSource.PLAYERS, 0.7f, 0.8f);
+			}
+			case "light" -> {
+				column(level, top, ParticleTypes.END_ROD, 3.4, 12);
+				if (sound) level.playSound(null, ground.above(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.8f, 1.3f);
+			}
+			case "shadow" -> {
+				column(level, top, ParticleTypes.SQUID_INK, 2.4, 10);
+				column(level, top, ParticleTypes.SMOKE, 2.0, 6);
+				if (sound) level.playSound(null, ground.above(), SoundEvents.WITHER_SHOOT, SoundSource.PLAYERS, 0.3f, 1.6f);
+			}
+			case "void" -> {
+				column(level, top, ParticleTypes.REVERSE_PORTAL, 2.6, 16);
+				if (sound) level.playSound(null, ground.above(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.4f, 0.7f);
+			}
+			case "blood" -> {
+				column(level, top, ParticleTypes.CRIMSON_SPORE, 2.2, 12);
+				level.sendParticles(new DustParticleOptions(0x8A0303, 1.6f), top.x, top.y + 0.8, top.z, 10, 0.2, 0.6, 0.2, 0);
+				if (sound) level.playSound(null, ground.above(), SoundEvents.SLIME_SQUISH, SoundSource.PLAYERS, 0.6f, 0.6f);
+			}
 			default -> {
 				Block shell = AttackForms.shellOf(cast.spell);
-				yield shell != null ? shell.defaultBlockState() : level.getBlockState(ground);
+				BlockState look = shell != null ? shell.defaultBlockState() : level.getBlockState(ground);
+				level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, look), top.x, top.y + 0.6, top.z, 16, 0.25, 0.6, 0.25, 0.15);
+				level.sendParticles(mote(element), top.x, top.y + 0.8, top.z, 4, 0.2, 0.4, 0.2, 0.02);
+				if (sound) level.playSound(null, ground.above(), SoundEvents.EVOKER_FANGS_ATTACK, SoundSource.PLAYERS, 0.5f, 1.1f);
 			}
+		}
+		// Geysers and gusts throw what they catch high; spikes and the rest toss it up a little.
+		double toss = switch (element) {
+			case "water", "wind" -> 0.85;
+			case "fire", "void" -> 0.6;
+			case "ice", "stone" -> 0.45;
+			default -> 0.35;
 		};
-		level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, look), top.x, top.y + 0.6, top.z, 16, 0.25, 0.6, 0.25, 0.15);
-		level.sendParticles(mote(element), top.x, top.y + 0.8, top.z, 4, 0.2, 0.4, 0.2, 0.02);
-		level.sendParticles(new DustParticleOptions(Conjuring.tintFor(cast.spell), 1.3f), top.x, top.y + 0.9, top.z, 6, 0.15, 0.5, 0.15, 0);
-		if (sound) level.playSound(null, ground.above(), SoundEvents.EVOKER_FANGS_ATTACK, SoundSource.PLAYERS, 0.5f, 1.1f);
 		for (LivingEntity e : Targeting.around(p, top.add(0, 0.8, 0), 1.4, false)) {
 			if (!foe(p, e) || !struck.add(e.getUUID())) continue;
 			hit(cast, e, base, first[0], first[0]);
 			first[0] = false;
 			if (e.isAlive() && !steadfast(e)) {
-				e.setDeltaMovement(e.getDeltaMovement().x * 0.5, 0.45, e.getDeltaMovement().z * 0.5);
+				e.setDeltaMovement(e.getDeltaMovement().x * 0.5, toss, e.getDeltaMovement().z * 0.5);
 				e.syncVelocity = true;
 			}
 		}
+	}
+
+	/** A rising column of a particle, from the ground up. */
+	private static void column(ServerLevel level, Vec3 base, ParticleOptions particle, double height, int count) {
+		for (int i = 0; i < count; i++) {
+			double y = height * i / Math.max(1, count - 1);
+			level.sendParticles(particle, base.x, base.y + y, base.z, 1, 0.12, 0.05, 0.12, 0.01);
+		}
+	}
+
+	/** What an eruption of this element is, for the book. */
+	public static String eruptionOf(String element) {
+		return switch (element == null ? "" : element) {
+			case "fire" -> "Geysers of fire erupt";
+			case "water" -> "Spouts of water burst";
+			case "ice" -> "Spikes of ice thrust up";
+			case "storm" -> "Lightning crackles up";
+			case "wind" -> "Gusts burst up";
+			case "nature" -> "Thorned roots burst up";
+			case "light" -> "Pillars of light flare up";
+			case "shadow" -> "Tendrils of shadow lash up";
+			case "void" -> "Rifts tear open";
+			case "blood" -> "Spurts of blood burst up";
+			case "stone" -> "Spikes of stone thrust up";
+			default -> "Arcane force erupts";
+		};
 	}
 
 	// ------------------------------------------------------------------ every tick

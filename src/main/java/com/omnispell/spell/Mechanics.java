@@ -108,7 +108,7 @@ public final class Mechanics {
 			case "conjuration" -> {
 				String[] summoned = summoned(spell);
 				sb.append(Conjuring.describe(spell, summoned == null || summoned.length < 4 ? null : summoned[3]));
-				if (Masonry.structure(spell) == null) {
+				if (Masonry.structure(spell) == null && !Conjuring.effigy(spell)) {
 					double damage = number(summoned, 1, code.primaryValue > 0 ? code.primaryValue : spell.tier * 6.0);
 					double turns = number(summoned, 2, Math.max(3, code.duration));
 					if (spell.hasCharge("Maxima") && !spell.hasCharge("Sparsus")) turns *= 0.6;
@@ -148,7 +148,7 @@ public final class Mechanics {
 			}
 			case "rune" -> "It lays a rune on the ground where you aim (three at most). For about " + secondsWord(Deliveries.runeSeconds(spell) / Omnispell.CONFIG.turnSeconds)
 					+ " it waits; the first hostile creature to step on it takes about " + full + ", and those beside it half as much.";
-			default -> "Spikes erupt from the ground in a line toward what you aim at, one after another, striking everything along it for about " + full + " and tossing it up.";
+			default -> Deliveries.eruptionOf(AttackForms.element(spell)) + " from the ground in a line toward what you aim at, one after another, striking everything along it for about " + full + " and tossing it up.";
 		};
 	}
 

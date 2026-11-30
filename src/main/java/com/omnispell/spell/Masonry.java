@@ -38,7 +38,7 @@ public final class Masonry {
 			// The plan decides: a creature, a steed, or the place it planned, whatever single words would have made.
 			String planned = spell.planned("form");
 			if (planned != null) {
-				if (planned.equals("creature") || planned.equals("steed")) return null;
+				if (planned.equals("creature") || planned.equals("steed") || planned.equals("effigy")) return null;
 				if (PLACES.contains(planned) || java.util.Set.of("trail", "cage", "shelter", "bridge", "wall", "tower").contains(planned)) return planned;
 			}
 			if (spell.planned("body") != null) return null;

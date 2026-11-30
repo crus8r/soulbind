@@ -4265,6 +4265,76 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				p.teleportTo(p.level(), cHome[0].x, cHome[0].y, cHome[0].z, java.util.Set.of(), 0f, 0f, true);
 			});
 			context.waitTicks(3);
+			// ---- Statues of you: made of the spell's stuff, wearing your clothes, biting back at what strikes them.
+			server.runOnServer(s -> {
+				ServerPlayer p = player(s);
+				ServerLevel stLevel = p.level();
+				BlockPos stHome = arsAt[0];
+				p.teleportTo(stLevel, stHome.getX() + 0.5, stHome.getY(), stHome.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
+				ItemStack keptChest = p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).copy();
+				p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
+				com.omnispell.spell.Spell wrap = new com.omnispell.spell.Spell();
+				wrap.type = "defense";
+				wrap.tier = 2;
+				wrap.words.addAll(java.util.List.of("base:Silk", "command:Close", "intention:Concealment"));
+				wrap.code.type = "buff";
+				wrap.code.duration = 3;
+				wrap.plan = new com.omnispell.spell.Spell.Plan();
+				wrap.plan.version = 9;
+				wrap.plan.form = "cocoon";
+				wrap.plan.extras.add("decoy");
+				var stStriker = stillFoe(stLevel, stHome, 0, 4);
+				stStriker.setNoAi(false);
+				com.omnispell.spell.CombatEffects.cast(new com.omnispell.spell.Cast(p, WandItem.create("oak", "flint"), wrap));
+				var statues = stLevel.getEntitiesOfClass(net.minecraft.world.entity.decoration.Mannequin.class, p.getBoundingBox().inflate(3), e -> true);
+				check(statues.size() == 1, "a silk decoy leaves a statue of you (" + statues.size() + ")");
+				if (!statues.isEmpty()) {
+					var statue = statues.get(0);
+					check(statue.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).is(Blocks.WOOL.pick(net.minecraft.world.item.DyeColor.WHITE).asItem()) && statue.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).is(Items.IRON_CHESTPLATE)
+							&& statue.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.LEGS).is(p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.LEGS).isEmpty() ? Items.LEATHER_LEGGINGS : p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.LEGS).getItem()),
+							"made of wool, and wearing your clothes (its own colour where you wear none)");
+					check(statue.getMaxHealth() <= 10 && "wool".equals(com.omnispell.spell.Effigies.kindOf(statue)), "with a little health (" + statue.getMaxHealth() + ")");
+					statue.hurtServer(stLevel, stLevel.damageSources().mobAttack(stStriker), 2f);
+					check(stStriker.hasEffect(MobEffects.SLOWNESS) && statue.getHealth() < statue.getMaxHealth(), "a zombie that strikes the wool statue is stuck and slowed");
+					statue.discard();
+				}
+				stStriker.discard();
+				p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, keptChest);
+				String wrapText = com.omnispell.spell.Mechanics.account(wrap);
+				check(wrapText.contains("made of wool") && wrapText.contains("sticky"), "the book says the statue is wool, and sticky: " + wrapText);
+				// Lightning makes no statue of itself: a decoy of it is an illusion of you.
+				com.omnispell.spell.Spell spark = new com.omnispell.spell.Spell();
+				spark.type = "defense";
+				spark.tier = 2;
+				spark.words.addAll(java.util.List.of("base:Lightning", "command:Mislead", "intention:Concealment"));
+				check("likeness".equals(com.omnispell.spell.Effigies.kind(spark)), "lightning makes no statue of itself, only an illusion of you");
+				var likeness = com.omnispell.spell.Effigies.raise(p, p.position().add(2, 0, 0), 100, 8, spark, 2);
+				check(likeness != null && likeness.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).is(Items.PLAYER_HEAD), "and the illusion wears your face");
+				if (likeness != null) likeness.discard();
+				// An earth effigy is a deepslate statue, tougher than wool.
+				com.omnispell.spell.Spell stone = new com.omnispell.spell.Spell();
+				stone.type = "conjuration";
+				stone.tier = 2;
+				stone.words.addAll(java.util.List.of("base:Earth", "command:Mislead", "intention:Warding"));
+				stone.code.type = "summon";
+				stone.code.duration = 4;
+				stone.plan = new com.omnispell.spell.Spell.Plan();
+				stone.plan.version = 9;
+				stone.plan.form = "effigy";
+				check(com.omnispell.spell.Conjuring.spawn(new com.omnispell.spell.Cast(p, WandItem.create("oak", "flint"), stone), "Effigy", 0, 4), "an effigy rises");
+				var raised = stLevel.getEntitiesOfClass(net.minecraft.world.entity.decoration.Mannequin.class, p.getBoundingBox().inflate(14), e -> true);
+				check(!raised.isEmpty() && raised.get(0).getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).is(Items.COBBLED_DEEPSLATE) && raised.get(0).getMaxHealth() > 10,
+						"an earth effigy is a deepslate statue, tougher than wool (" + (raised.isEmpty() ? "none" : raised.get(0).getMaxHealth()) + ")");
+				for (var r : raised) r.discard();
+				check(com.omnispell.spell.Conjuring.describe(stone, null).contains("made of deepslate"), "and its book says deepslate");
+				// An eruption is its element's own: fire comes up as geysers.
+				com.omnispell.spell.Spell geyser = arsSpell("eruption", "none", "none");
+				geyser.words.clear();
+				geyser.words.addAll(java.util.List.of("base:Fire", "command:Release", "intention:Malice", "charge:Maxima (Amplify power)"));
+				check(com.omnispell.spell.Mechanics.account(geyser).contains("Geysers of fire"), "a fire eruption is a line of geysers: " + com.omnispell.spell.Mechanics.account(geyser));
+				p.teleportTo(stLevel, cHome[0].x, cHome[0].y, cHome[0].z, java.util.Set.of(), 0f, 0f, true);
+			});
+			context.waitTicks(3);
 			// Things named by attribute words can be conjured: a hearth that draws foes in, and the rest.
 			net.minecraft.world.entity.Mob[] lured = new net.minecraft.world.entity.Mob[1];
 			double[] luredFrom = new double[1];

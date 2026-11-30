@@ -266,6 +266,7 @@ public final class Modifiers {
 		if (amount > 0 && Hex.blocks(source)) return 0; // a hexed monster's special attack does no harm
 		if (amount > 0 && entity instanceof ServerPlayer marked && Rewind.saves(marked, amount)) return 0; // a fatal blow rewinds you instead
 		amount = Afflictions.onHurt(entity, amount); // a marked creature takes more of every blow
+		Effigies.onHurt(entity, source, amount); // a statue's stuff bites back at whatever strikes it
 		if (amount > 0 && !(entity instanceof ServerPlayer)) {
 			if (com.omnispell.familiar.Familiars.spared(entity, source)) return 0;
 			return com.omnispell.boss.Bosses.modifyDamage(entity, source, com.omnispell.charm.Charms.outgoing(source, amount));

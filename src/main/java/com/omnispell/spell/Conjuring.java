@@ -346,6 +346,7 @@ public final class Conjuring {
 
 	/** Brings the creature (or creatures, or the masonry) into the world. Returns false if it could not. */
 	public static boolean spawn(Cast cast, String name, double damage, double turns) {
+		if (effigy(cast.spell)) return raiseEffigy(cast, turns);
 		if (Masonry.structure(cast.spell) != null) return Masonry.build(cast);
 		Spell spell = cast.spell;
 		if (Masonry.alsoShelter(spell)) Masonry.build(cast, "shelter");
@@ -556,7 +557,30 @@ public final class Conjuring {
 		return "steed".equals(spell.planned("form")) || spell.words.contains("intention:Transportation");
 	}
 
+	/** A conjured statue of you, made of the spell's stuff: the Oracle planned an effigy. */
+	public static boolean effigy(Spell spell) {
+		return "conjuration".equals(spell.type) && "effigy".equals(spell.planned("form"));
+	}
+
+	public static int effigySeconds(Spell spell, double turns) {
+		return (int) Math.round(Math.max(3, turns) * 2 * Omnispell.CONFIG.turnSeconds * (spell.hasCharge("Duratus") ? 1.6 : 1.0));
+	}
+
+	/** Raises the statue where you look (a few steps ahead if you look at nothing near): hostile creatures nearby turn on it. */
+	private static boolean raiseEffigy(Cast cast, double turns) {
+		ServerPlayer p = cast.player;
+		net.minecraft.world.phys.BlockHitResult hit = Targeting.block(p, 12);
+		Vec3 at = hit.getType() != net.minecraft.world.phys.HitResult.Type.MISS && hit.getDirection() == net.minecraft.core.Direction.UP
+				? hit.getLocation() : p.position().add(p.getLookAngle().multiply(1, 0, 1).normalize().scale(3));
+		int tier = Math.max(1, Math.min(5, cast.spell.tier)) + (cast.spell.hasCharge("Maxima") ? 2 : 0);
+		return Effigies.raise(p, at, effigySeconds(cast.spell, turns) * 20, 16 + 2 * tier, cast.spell, tier) != null;
+	}
+
 	public static String describe(Spell spell, String name) {
+		if (effigy(spell)) {
+			int tier = Math.max(1, Math.min(5, spell.tier)) + (spell.hasCharge("Maxima") ? 2 : 0);
+			return Effigies.describe(spell, "rises where you look", tier, "about " + effigySeconds(spell, spell.code.duration) + " seconds pass");
+		}
 		if (Masonry.structure(spell) != null) return Masonry.describe(spell);
 		Body body = bodyFor(spell, name);
 		String what = switch (body.id) {
