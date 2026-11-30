@@ -31,6 +31,17 @@ public final class Mechanics {
 		if (weapon != null) return weapon.equals("bow") ? "three magic arrows, then the spell" : weapon.equals("arrow") ? "a magic arrow, then the spell" : "the wand becomes a " + weapon + " for a while (each strike carries the spell)";
 		if (Surges.wallAttack(spell)) return "a wall that rolls forward";
 		if (Beams.piercing(spell)) return "a beam that pierces everything in line";
+		String other = Deliveries.of(spell);
+		if (other != null) return switch (other) {
+			case "touch" -> "a touch at arm's reach";
+			case "seeker" -> "a seeking bolt that curves after the nearest foe ahead";
+			case "volley" -> "a volley of three bolts";
+			case "nova" -> "a ring bursting out from you";
+			case "orbit" -> "orbs circling you";
+			case "field" -> "a lingering field where it lands";
+			case "rune" -> "a rune laid on the ground";
+			default -> "spikes erupting from the ground in a line";
+		};
 		String planned = spell.planned("delivery");
 		String form = AttackForms.commandForm(spell);
 		if ("shockwave".equals(planned) || (planned == null && Conjuring.sonic(spell) && (spell.hasCharge("Sparsus") || "area".equals(planned) || "burst".equals(form) || "blast".equals(form))))
@@ -75,13 +86,17 @@ public final class Mechanics {
 		switch (spell.type == null ? "" : spell.type) {
 			case "attack" -> {
 				String how = delivery(spell);
-				String hit = hearts(code.primaryValue > 0 ? code.primaryValue : spell.tier * 10.0);
-				if (how.startsWith("the wand") || how.contains(", then")) sb.append(Character.toUpperCase(how.charAt(0))).append(how.substring(1)).append(". Each hit is about ").append(hit).append('.');
+				double base = code.primaryValue > 0 ? code.primaryValue : spell.tier * 10.0;
+				String hit = hearts(base);
+				String other = Deliveries.of(spell);
+				if (other != null) sb.append(otherWay(spell, other, base));
+				else if (how.startsWith("the wand") || how.contains(", then")) sb.append(Character.toUpperCase(how.charAt(0))).append(how.substring(1)).append(". Each hit is about ").append(hit).append('.');
 				else sb.append("It goes out as ").append(how).append(", hitting for about ").append(hit).append('.');
 				String forms = AttackForms.describe(spell);
 				if (!forms.isEmpty()) sb.append(' ').append(forms);
 				String left = left(code.status);
-				if (left != null) sb.append(" What survives ").append(left).append(" for ").append(secondsWord(Math.max(1, code.duration)))
+				double lasts = "float".equals(code.status) ? Math.min(Math.max(1, code.duration), 0.6) : Math.max(1, code.duration);
+				if (left != null) sb.append(" What survives ").append(left).append(" for ").append(secondsWord(lasts))
 						.append(" (fully the weak, less the strong, never bosses).");
 			}
 			case "defense" -> {
@@ -116,6 +131,27 @@ public final class Mechanics {
 		return s + " second" + (s == 1 ? "" : "s");
 	}
 
+	/** The book's words for an attack that reaches its foes some other way than a bolt. */
+	private static String otherWay(Spell spell, String way, double base) {
+		String full = hearts(base);
+		return switch (way) {
+			case "touch" -> "It lands on what you touch, at arm's reach (about four blocks), hitting for about " + hearts(base * Deliveries.share("touch")) + ", a quarter harder than a bolt.";
+			case "seeker" -> "It goes out as a seeking bolt that curves after the nearest foe ahead of you, even when your aim is off, hitting for about " + full + ".";
+			case "volley" -> "It goes out as a volley of three bolts, fanned at up to three foes ahead of you, each hitting for about " + hearts(base * Deliveries.share("volley")) + ".";
+			case "nova" -> "It bursts out from you in a ring about " + Math.round(Deliveries.novaRadius(spell)) + " blocks wide, hitting everything around you: the nearest for about " + full + ", the rest for about " + hearts(base * 0.75) + ".";
+			case "orbit" -> "Orbs of its element circle you for " + secondsWord(Deliveries.orbitSeconds(spell) / Omnispell.CONFIG.turnSeconds) + ", striking any hostile creature that comes close for about " + hearts(base * Deliveries.share("orbit")) + " (each at most every second and a half).";
+			case "field" -> {
+				String form = AttackForms.commandForm(spell);
+				yield "It leaves a field about " + Math.round(Deliveries.fieldRadius(spell)) + " blocks wide where it lands, lingering " + secondsWord(Deliveries.fieldSeconds(spell) / Omnispell.CONFIG.turnSeconds)
+						+ ": every hostile creature inside is struck for about " + hearts(base * Deliveries.share("field")) + " every second"
+						+ ("pull".equals(form) || "slam".equals(form) ? ", and all of them are dragged toward its heart." : ".");
+			}
+			case "rune" -> "It lays a rune on the ground where you aim (three at most). For about " + secondsWord(Deliveries.runeSeconds(spell) / Omnispell.CONFIG.turnSeconds)
+					+ " it waits; the first hostile creature to step on it takes about " + full + ", and those beside it half as much.";
+			default -> "Spikes erupt from the ground in a line toward what you aim at, one after another, striking everything along it for about " + full + " and tossing it up.";
+		};
+	}
+
 	/** What a status leaves the survivor, in words; null for none, and for the slowing and weakening the form's own words already say. */
 	private static String left(String status) {
 		if (status == null) return null;
@@ -126,6 +162,13 @@ public final class Mechanics {
 			case "stun" -> "is stunned";
 			case "poison" -> "is poisoned";
 			case "distracted" -> "loses interest in you";
+			case "wither" -> "withers, its health draining";
+			case "mark" -> "is marked: every blow lands on it a third harder";
+			case "heavy" -> "is made heavy: it falls like a stone and cannot leap, and a flyer sinks";
+			case "float" -> "floats helplessly up into the air";
+			case "glow" -> "glows, seen through walls";
+			case "burn" -> "burns";
+			case "blind" -> "is blinded and loses track of you";
 			default -> null;
 		};
 	}
@@ -179,6 +222,10 @@ public final class Mechanics {
 			case "overcharge" -> "your next hit is " + v + "% stronger";
 			case "gambit" -> "your spells spend some of your health to hit harder";
 			case "phantom_strike" -> "more damage to foes behind a shield of extra hearts";
+			case "flare" -> v + "% more damage to foes that are on fire";
+			case "shatter" -> v + "% more damage to foes that are slowed or frozen";
+			case "wind_shear" -> v + "% more damage to foes in the air";
+			case "conduct" -> v + "% more damage to foes that are wet";
 			case "counter_spell" -> "what you hit cannot use its special attacks for a while";
 			case "damage_reflection" -> v + "% of each blow you take is turned back on the attacker";
 			case "thorns" -> "attackers are hurt back";

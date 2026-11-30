@@ -634,6 +634,19 @@ public final class Defenses {
 			if (why != null) cast.tell(why);
 		}
 		if (spell.plannedExtra("ram")) Auras.ram(cast, Math.max(100, Math.min(ticks, 160 + 40 * tier)));
+		if (spell.plannedExtra("leap")) {
+			// A spring high into the air, a little the way you look, and a soft way down.
+			Vec3 v = p.getDeltaMovement();
+			Vec3 ahead = p.getLookAngle().multiply(1, 0, 1);
+			ahead = ahead.lengthSqr() > 1e-4 ? ahead.normalize().scale(0.35) : Vec3.ZERO;
+			p.setDeltaMovement(v.x + ahead.x, 1.0 + 0.12 * tier, v.z + ahead.z);
+			p.syncVelocity = true;
+			effect(p, MobEffects.SLOW_FALLING, 100 + 20 * tier, 0);
+			cast.level.sendParticles(ParticleTypes.CLOUD, p.getX(), p.getY() + 0.2, p.getZ(), 20, 0.4, 0.1, 0.4, 0.05);
+			cast.level.playSound(null, p.blockPosition(), SoundEvents.BREEZE_JUMP, SoundSource.PLAYERS, 0.8f, 1.1f);
+		}
+		if (spell.plannedExtra("glide")) Modifiers.add(p, "glide", 1, Math.max(200, Math.min(ticks * 2, 300 + 60 * tier)));
+		if (spell.plannedExtra("bounce")) Modifiers.add(p, "bounce", 1, Math.max(400, Math.min(ticks * 3, 400 + 100 * tier)));
 		if (spell.plannedExtra("trail")) Trails.lay(cast); // its planned effects, or its element's own way (mud snares, fire burns, lightning strikes)
 		if (spell.plannedExtra("regen") && !form.equals("mend")) effect(p, MobEffects.REGENERATION, Math.max(100, ticks / 2), tier >= 4 ? 1 : 0);
 		if (spell.plannedExtra("unseen") && !form.equals("veil") && !form.equals("cleanse")) {
@@ -1035,6 +1048,9 @@ public final class Defenses {
 		if (spell.plannedExtra("regen") && !form.equals("mend")) what += " You regenerate for a while.";
 		if (spell.plannedExtra("bloom") && !form.equals("mend")) what += " Crops nearby grow.";
 		if (spell.plannedExtra("decoy")) what += " A false you is left where you stood, and hostile creatures nearby chase it for a while.";
+		if (spell.plannedExtra("leap")) what += " You spring high into the air and drift down softly.";
+		if (spell.plannedExtra("glide")) what += " For a while you can glide: while you fall, you sail forward the way you look.";
+		if (spell.plannedExtra("bounce")) what += " For a while you bounce when you land, instead of taking fall damage.";
 		what += addedText(spell, form);
 		if (spell.plannedExtra("ram")) what += " For a while hostile creatures that touch you are knocked flying and hurt" + (element.equals("storm") ? " by a jolt" : "") + "; the faster you move, the harder they fly.";
 		if (spell.plannedExtra("trail")) what += " You leave a glowing trail behind you as you move.";

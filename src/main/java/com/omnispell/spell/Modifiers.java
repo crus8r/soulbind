@@ -265,6 +265,7 @@ public final class Modifiers {
 		if (amount > 0 && Conjuring.spares(entity, source)) return 0;
 		if (amount > 0 && Hex.blocks(source)) return 0; // a hexed monster's special attack does no harm
 		if (amount > 0 && entity instanceof ServerPlayer marked && Rewind.saves(marked, amount)) return 0; // a fatal blow rewinds you instead
+		amount = Afflictions.onHurt(entity, amount); // a marked creature takes more of every blow
 		if (amount > 0 && !(entity instanceof ServerPlayer)) {
 			if (com.omnispell.familiar.Familiars.spared(entity, source)) return 0;
 			return com.omnispell.boss.Bosses.modifyDamage(entity, source, com.omnispell.charm.Charms.outgoing(source, amount));
@@ -292,6 +293,15 @@ public final class Modifiers {
 		}
 		// The cat's traits: you land on your feet.
 		if (source.is(DamageTypeTags.IS_FALL) && has(player, "aspect_cat")) return 0;
+		// Bouncing: a landing that would hurt throws you back up instead.
+		if (source.is(DamageTypeTags.IS_FALL) && has(player, "bounce")) {
+			net.minecraft.world.phys.Vec3 v = player.getDeltaMovement();
+			player.setDeltaMovement(v.x, Math.min(1.3, 0.45 + amount * 0.06), v.z);
+			player.syncVelocity = true;
+			player.level().sendParticles(net.minecraft.core.particles.ParticleTypes.ITEM_SLIME, player.getX(), player.getY() + 0.1, player.getZ(), 12, 0.3, 0.05, 0.3, 0.1);
+			player.level().playSound(null, player.blockPosition(), net.minecraft.sounds.SoundEvents.SLIME_JUMP, net.minecraft.sounds.SoundSource.PLAYERS, 0.8f, 1.0f);
+			return 0;
+		}
 		// An Arrow or Bow attack spell's arrows hurt other players at a tenth, like the spell itself.
 		if (source.getDirectEntity() != null && source.getDirectEntity().entityTags().contains("omnispell_magic_arrow") && source.getEntity() != player) amount *= 0.1f;
 		amount = com.omnispell.player.Corruption.incoming(player, source, amount);

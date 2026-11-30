@@ -80,6 +80,7 @@ public final class Conjuring {
 		warrior("duelist", EntityTypes.SKELETON, 0.95, "dagger", "assassin", "rogue", "duelist", "thief", "cutthroat");
 		warrior("brute", EntityTypes.VINDICATOR, 1.0, "club", "brute", "barbarian", "berserker", "ogre", "troll");
 		warrior("spearman", EntityTypes.DROWNED, 1.0, "spear", "spearman", "lancer", "hoplite", "pikeman", "harpooner");
+		body("undead", EntityTypes.ZOMBIE, 1.0, false, "undead", "zombie", "ghoul", "revenant", "corpse", "draugr", "mummy", "risen", "lich");
 		body("spirit", EntityTypes.VEX, 1.4, true, "spirit", "wisp", "wraith", "ghost", "specter", "spectre", "phantom", "shade", "imp", "fairy", "sprite", "familiar");
 	}
 
@@ -487,8 +488,7 @@ public final class Conjuring {
 
 	/** Warriors get their weapon; the undead also get a cap in the spell's colour, which keeps the sun off them. */
 	private static void arm(Mob mob, Body body, int tint) {
-		if (body.weapon == null) return;
-		net.minecraft.world.item.Item weapon = switch (body.weapon) {
+		net.minecraft.world.item.Item weapon = body.weapon == null ? null : switch (body.weapon) {
 			case "bow" -> net.minecraft.world.item.Items.BOW;
 			case "sword", "dagger" -> mob instanceof net.minecraft.world.entity.monster.skeleton.WitherSkeleton ? net.minecraft.world.item.Items.STONE_SWORD : net.minecraft.world.item.Items.IRON_SWORD;
 			case "club" -> mob instanceof net.minecraft.world.entity.monster.piglin.AbstractPiglin ? net.minecraft.world.item.Items.GOLDEN_AXE : net.minecraft.world.item.Items.IRON_AXE;
@@ -496,7 +496,7 @@ public final class Conjuring {
 			default -> null;
 		};
 		if (weapon != null) mob.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new net.minecraft.world.item.ItemStack(weapon));
-		if (mob.isInvertedHealAndHarm()) {
+		if (mob.isInvertedHealAndHarm()) { // the undead, armed or not
 			net.minecraft.world.item.ItemStack cap = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.LEATHER_HELMET);
 			cap.set(net.minecraft.core.component.DataComponents.DYED_COLOR, new net.minecraft.world.item.component.DyedItemColor(tint));
 			cap.set(net.minecraft.core.component.DataComponents.UNBREAKABLE, net.minecraft.util.Unit.INSTANCE);
@@ -571,6 +571,7 @@ public final class Conjuring {
 			case "hollow_knight" -> "a hollow knight: an empty suit of " + (colourWord(spell) == null ? "" : colourWord(spell).toLowerCase(Locale.ROOT) + " ") + "armour, sword and shield in hand, with nothing inside but magic and a ring of its colour turning about it"
 					+ (Masonry.alsoShelter(spell) ? ". It comes with a bulwark: a domed shelter raised around you, its doorway of hardened air" : "");
 			case "golem" -> "a golem";
+			case "undead" -> "a risen corpse that shambles after your foes";
 			default -> "a " + body.id;
 		};
 		String weaponGift = gift(spell);

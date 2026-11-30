@@ -269,6 +269,8 @@ public class Omnispell implements ModInitializer {
 		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
 			com.omnispell.spell.Trails.clear();
 			com.omnispell.spell.Zones.clear();
+			com.omnispell.spell.Deliveries.clear();
+			com.omnispell.spell.Afflictions.clear();
 			com.omnispell.spell.Auras.clear();
 			com.omnispell.spell.Hex.clear();
 			com.omnispell.spell.Rewind.clear();
@@ -289,6 +291,8 @@ public class Omnispell implements ModInitializer {
 			com.omnispell.spell.Conjuring.tick(server);
 			com.omnispell.spell.Trails.tick(server);
 			com.omnispell.spell.Zones.tick(server);
+			com.omnispell.spell.Deliveries.tick(server);
+			com.omnispell.spell.Afflictions.tick(server);
 			com.omnispell.spell.Auras.tick(server);
 			com.omnispell.spell.Hex.tick(server);
 			com.omnispell.spell.Rewind.tick(server);

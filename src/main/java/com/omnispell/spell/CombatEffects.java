@@ -115,6 +115,9 @@ public final class CombatEffects {
 	}
 
 	private static boolean attack(Cast cast) {
+		// The other ways an attack can reach what it hits: a touch, a seeking bolt, a volley, a nova, orbs, a field, a rune, an eruption.
+		String other = Deliveries.of(cast.spell);
+		if (other != null) return Deliveries.cast(cast, other);
 		// A spell that says it is a beam (a beam, ray, lance, jet, stream, torrent) pierces everything in its path.
 		if (Beams.piercing(cast.spell)) return Beams.attack(cast);
 		// A thunderclap: a wave of sound in front of you (planned, or a sound spell that spreads).
@@ -173,6 +176,12 @@ public final class CombatEffects {
 		// Armor pierce ignores flat defense on the website; spell damage already ignores armor here, so it is bonus damage.
 		damage += Modifiers.value(player, "armor_pierce");
 		if (target.getAbsorptionAmount() > 0) damage *= 1.0 + Modifiers.value(player, "phantom_strike") / 200.0;
+		// Elements that play off each other: fire flares on what already burns, cold shatters what is slowed or frozen,
+		// wind shears what is in the air, lightning conducts through what is wet.
+		if (target.isOnFire()) damage *= 1.0 + Modifiers.value(player, "flare") / 100.0;
+		if (target.hasEffect(MobEffects.SLOWNESS) || target.getTicksFrozen() > 0) damage *= 1.0 + Modifiers.value(player, "shatter") / 100.0;
+		if (!target.onGround() && !target.isInWater() && !target.isPassenger()) damage *= 1.0 + Modifiers.value(player, "wind_shear") / 100.0;
+		if (target.isInWaterOrRain()) damage *= 1.0 + Modifiers.value(player, "conduct") / 100.0;
 
 		double gambit = mayRepeat ? Modifiers.value(player, "gambit") : 0;
 		if (gambit > 0 && player.getHealth() > 2) {
@@ -277,6 +286,20 @@ public final class CombatEffects {
 			case "distracted" -> MobControl.apply(player, target, "distracted", cast.turns(wanted), null);
 			case "slow" -> target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, cast.turns(wanted), cast.spell.tier >= 4 ? 3 : 2), player);
 			case "weaken" -> target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, cast.turns(wanted), cast.spell.tier >= 4 ? 1 : 0), player);
+			case "wither" -> target.addEffect(new MobEffectInstance(MobEffects.WITHER, cast.turns(wanted), cast.spell.tier >= 4 ? 1 : 0), player);
+			case "glow" -> target.addEffect(new MobEffectInstance(MobEffects.GLOWING, cast.turns(wanted), 0), player);
+			case "burn" -> burn(cast, target, Math.max(2, cast.turns(wanted) / 20));
+			case "mark" -> Afflictions.mark(target, cast.turns(wanted));
+			case "heavy" -> Afflictions.heavy(target, cast.turns(wanted));
+			case "float" -> {
+				// A few seconds aloft at most: long enough to hang helpless, not to fall to its death.
+				if (!MobControl.immune(target) && com.omnispell.boss.Bosses.defOf(target) == null)
+					target.addEffect(new MobEffectInstance(MobEffects.LEVITATION, Math.min(cast.turns(wanted), 60), 0), player);
+			}
+			case "blind" -> {
+				target.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, cast.turns(wanted), 0), player);
+				if (target instanceof net.minecraft.world.entity.Mob && !MobControl.immune(target)) MobControl.apply(player, target, "distracted", cast.turns(wanted), null);
+			}
 			case "stun", "charm", "fear", "confusion" -> {
 				if (MobControl.immune(target)) {
 					cast.tell(target.getName().getString() + " resists.");

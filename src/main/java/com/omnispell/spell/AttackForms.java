@@ -75,7 +75,7 @@ public final class AttackForms {
 		return null;
 	}
 
-	public static final java.util.Set<String> PLANNED_FORMS = java.util.Set.of("none", "hurl", "blast", "root", "encase", "engulf", "burst", "smite", "siphon", "displace", "linger", "pull", "slam", "rend", "crumble");
+	public static final java.util.Set<String> PLANNED_FORMS = java.util.Set.of("none", "hurl", "blast", "root", "encase", "engulf", "burst", "smite", "siphon", "displace", "linger", "pull", "slam", "rend", "crumble", "swap", "unravel");
 
 	/** The form the command gives, or null for none. */
 	public static String commandForm(Spell spell) {
@@ -165,7 +165,8 @@ public final class AttackForms {
 		String form = commandForm(spell);
 		String sig = Conjuring.sonic(spell) ? "blast" : signature(element); // sound throws back; it does not spin
 		StringBuilder sb = new StringBuilder();
-		if (form != null) sb.append("What it hits is ").append(phrase(form, element)).append('.');
+		boolean well = "field".equals(Deliveries.of(spell)) && ("pull".equals(form) || "slam".equals(form));
+		if (form != null && !well) sb.append("What it hits is ").append(phrase(form, element)).append('.');
 		Block shell = shellOf(spell);
 		if (shell != null && "stone".equals(element)) {
 			String name = shell == Blocks.HONEY_BLOCK ? "amber" : shell == Blocks.OBSIDIAN ? "obsidian" : shell == Blocks.AMETHYST_BLOCK ? "crystal" : shell == Blocks.DIRT ? "earth"
@@ -227,6 +228,8 @@ public final class AttackForms {
 			case "pull" -> "dragged toward you";
 			case "slam" -> "dragged together with the foes around it and slammed into them (alone, it is lifted and slammed into the ground)";
 			case "rend" -> "cut deep, bleeding for a while";
+			case "swap" -> "made to trade places with you";
+			case "unravel" -> "stripped of every effect on it, its blessings and its curses";
 			case "crumble" -> switch (element) {
 				case "stone" -> "swallowed by the ground crumbling to sand beneath it";
 				case "fire" -> "burned toward ash, and weakened";
@@ -261,6 +264,25 @@ public final class AttackForms {
 		int color = Fx.color(cast.spell.visual.color1);
 		Vec3 at = target.position();
 		switch (form) {
+			case "swap" -> {
+				// You and what it hits trade places.
+				if (steadfast(target) || target.isPassenger() || target.isVehicle() || player.isPassenger() || target.level() != player.level()) return;
+				Vec3 mine = player.position(), theirs = target.position();
+				level.sendParticles(ParticleTypes.REVERSE_PORTAL, mine.x, mine.y + 1, mine.z, 30, 0.3, 0.6, 0.3, 0.05);
+				level.sendParticles(ParticleTypes.REVERSE_PORTAL, theirs.x, theirs.y + 1, theirs.z, 30, 0.3, 0.6, 0.3, 0.05);
+				target.teleportTo(mine.x, mine.y, mine.z);
+				player.teleportTo(theirs.x, theirs.y, theirs.z);
+				player.fallDistance = 0;
+				level.playSound(null, player.blockPosition(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.8f, 1.2f);
+			}
+			case "unravel" -> {
+				// Every effect on it is stripped away, good and bad.
+				if (!target.getActiveEffects().isEmpty()) target.removeAllEffects();
+				Vec3 c = target.getBoundingBox().getCenter();
+				level.sendParticles(ParticleTypes.ENCHANT, c.x, c.y, c.z, 30, 0.4, 0.5, 0.4, 0.6);
+				level.sendParticles(ParticleTypes.WITCH, c.x, c.y, c.z, 8, 0.3, 0.4, 0.3, 0.02);
+				level.playSound(null, target.blockPosition(), SoundEvents.ILLUSIONER_CAST_SPELL, SoundSource.PLAYERS, 0.7f, 1.4f);
+			}
 			case "hurl" -> {
 				if (steadfast(target)) return;
 				target.setDeltaMovement(target.getDeltaMovement().x * 0.3, 0.75 + 0.12 * tier, target.getDeltaMovement().z * 0.3);

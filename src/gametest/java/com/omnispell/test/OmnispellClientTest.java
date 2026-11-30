@@ -89,6 +89,44 @@ public class OmnispellClientTest implements FabricClientGameTest {
 	/** Presses a spell key twice: the first press shows the name, the second casts. */
 	private static TestServerContext SERVER;
 
+	/** A zombie that stands still (no AI) and keeps the sun off (a cap), for spells to be tried on. */
+	private static net.minecraft.world.entity.Mob stillFoe(ServerLevel level, BlockPos at, double dx, double dz) {
+		var z = EntityTypes.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
+		z.snapTo(at.getX() + 0.5 + dx, at.getY(), at.getZ() + 0.5 + dz, 180f, 0f);
+		z.setNoAi(true);
+		z.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET));
+		level.addFreshEntity(z);
+		return z;
+	}
+
+	/** An attack the ninth-plan Oracle could make: Ether (arcane), with the given delivery, form, status and toggles. */
+	private static com.omnispell.spell.Spell arsSpell(String delivery, String form, String status, String... modifiers) {
+		com.omnispell.spell.Spell s = new com.omnispell.spell.Spell();
+		s.type = "attack";
+		s.tier = 3;
+		s.name = "Ars Test";
+		s.words.addAll(java.util.List.of("base:Ether", "command:Release", "intention:Malice"));
+		s.code.type = "damage";
+		s.code.primaryValue = 20;
+		s.code.duration = 2;
+		s.code.element = "arcane";
+		s.code.status = status;
+		s.code.modifiers.addAll(java.util.List.of(modifiers));
+		s.plan = new com.omnispell.spell.Spell.Plan();
+		s.plan.version = 9;
+		s.plan.delivery = delivery;
+		s.plan.form = form;
+		return s;
+	}
+
+	private static boolean castArs(ServerPlayer p, com.omnispell.spell.Spell spell) {
+		return com.omnispell.spell.CombatEffects.cast(new com.omnispell.spell.Cast(p, WandItem.create("oak", "flint"), spell));
+	}
+
+	private static boolean hurt(net.minecraft.world.entity.LivingEntity e) {
+		return e.getHealth() < e.getMaxHealth();
+	}
+
 	private static ItemStack charmGem(ServerLevel level, String charm, int strength) {
 		ItemStack gem = new ItemStack(Items.AMETHYST_SHARD);
 		var holder = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
@@ -4025,6 +4063,201 @@ public class OmnispellClientTest implements FabricClientGameTest {
 					ItemStack it = p.getInventory().getItem(i);
 					if (it.is(OmniItems.WARDEN_HEART) || it.is(Items.DRAGON_EGG) || it.is(Items.TOTEM_OF_UNDYING) || it.is(Items.BEACON)) p.getInventory().setItem(i, ItemStack.EMPTY);
 				}
+			});
+			context.waitTicks(3);
+			// ---- Ars-inspired pieces: more ways for an attack to reach its foes, what a hit can do and leave, and three ways to move.
+			BlockPos[] arsAt = new BlockPos[1];
+			server.runOnServer(s -> {
+				ServerPlayer p = player(s);
+				ServerLevel arsLevel = p.level();
+				BlockPos arsHome = BlockPos.containing(cHome[0]).offset(160, 40, 0);
+				for (int x = -18; x <= 18; x++) for (int z = -18; z <= 18; z++) {
+					arsLevel.setBlockAndUpdate(arsHome.offset(x, -1, z), Blocks.STONE.defaultBlockState());
+					for (int y = 0; y < 5; y++) arsLevel.setBlockAndUpdate(arsHome.offset(x, y, z), Blocks.AIR.defaultBlockState());
+				}
+				arsAt[0] = arsHome;
+				p.teleportTo(arsLevel, arsHome.getX() + 0.5, arsHome.getY(), arsHome.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
+				com.omnispell.spell.Modifiers.clear(p);
+			});
+			context.waitTicks(20);
+			net.minecraft.world.entity.Mob[] arsFoes = new net.minecraft.world.entity.Mob[4];
+			Vec3[] arsSpots = new Vec3[2];
+			server.runOnServer(s -> {
+				ServerPlayer p = player(s);
+				ServerLevel arsLevel = p.level();
+				BlockPos arsHome = arsAt[0];
+				p.teleportTo(arsLevel, arsHome.getX() + 0.5, arsHome.getY(), arsHome.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
+				// A touch lands on a foe within arm's reach, and not on one beyond it.
+				var near = stillFoe(arsLevel, arsHome, 0, 3);
+				p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, near.getBoundingBox().getCenter());
+				castArs(p, arsSpell("touch", "none", "none"));
+				check(hurt(near), "a touch lands on a foe within reach (" + near.getHealth() + ")");
+				near.discard();
+				var beyond = stillFoe(arsLevel, arsHome, 0, 9);
+				p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, beyond.getBoundingBox().getCenter());
+				castArs(p, arsSpell("touch", "none", "none"));
+				check(!hurt(beyond), "and not on one beyond it");
+				beyond.discard();
+				// A seeking bolt curves onto a foe your aim misses.
+				var aside = stillFoe(arsLevel, arsHome, 4, 8);
+				p.setYRot(0f);
+				p.setXRot(0f);
+				castArs(p, arsSpell("seeker", "none", "none"));
+				check(hurt(aside), "a seeking bolt finds a foe off to the side (" + aside.getHealth() + ")");
+				aside.discard();
+				// A volley strikes three foes ahead.
+				var v1 = stillFoe(arsLevel, arsHome, -2, 8);
+				var v2 = stillFoe(arsLevel, arsHome, 0, 9);
+				var v3 = stillFoe(arsLevel, arsHome, 2, 8);
+				p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, v2.getBoundingBox().getCenter());
+				castArs(p, arsSpell("volley", "none", "none"));
+				check(hurt(v1) && hurt(v2) && hurt(v3), "a volley strikes three foes ahead (" + v1.getHealth() + ", " + v2.getHealth() + ", " + v3.getHealth() + ")");
+				v1.discard();
+				v2.discard();
+				v3.discard();
+				// A nova hits everything around you, behind you too, and spares a villager.
+				var behind = stillFoe(arsLevel, arsHome, 0, -3);
+				var side = stillFoe(arsLevel, arsHome, 3, 0);
+				var villager = EntityTypes.VILLAGER.create(arsLevel, EntitySpawnReason.COMMAND);
+				villager.snapTo(arsHome.getX() - 4.0, arsHome.getY(), arsHome.getZ() + 1.5, 0f, 0f); // inside the ring, and out of reach of any burst around the zombies
+				villager.setNoAi(true);
+				arsLevel.addFreshEntity(villager);
+				castArs(p, arsSpell("nova", "none", "none"));
+				check(hurt(behind) && hurt(side) && !hurt(villager), "a nova hits the foes around you and spares a villager (" + behind.getHealth() + ", " + side.getHealth() + ", " + villager.getHealth() + ")");
+				behind.discard();
+				side.discard();
+				villager.discard();
+				// Trading places with what it hits.
+				var other = stillFoe(arsLevel, arsHome, 0, 7);
+				Vec3 was = other.position();
+				p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, other.getBoundingBox().getCenter());
+				castArs(p, arsSpell("bolt", "swap", "none"));
+				check(p.position().distanceTo(was) < 1.0 && other.position().distanceTo(new Vec3(arsHome.getX() + 0.5, arsHome.getY(), arsHome.getZ() + 0.5)) < 1.0, "a swapping bolt trades your place with the foe's");
+				other.discard();
+				p.teleportTo(arsLevel, arsHome.getX() + 0.5, arsHome.getY(), arsHome.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
+				// Unravelling strips its effects.
+				var blessed = stillFoe(arsLevel, arsHome, 0, 6);
+				blessed.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.SPEED, 600, 1));
+				blessed.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.STRENGTH, 600, 1));
+				p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, blessed.getBoundingBox().getCenter());
+				castArs(p, arsSpell("bolt", "unravel", "none"));
+				check(!blessed.hasEffect(MobEffects.SPEED) && !blessed.hasEffect(MobEffects.STRENGTH), "an unravelling bolt strips the foe's blessings");
+				blessed.discard();
+				// What a hit can leave.
+				String[][] leaves = {{"wither", "withers"}, {"glow", "glows"}, {"float", "floats"}, {"burn", "burns"}, {"blind", "is blinded"}, {"mark", "is marked"}, {"heavy", "is made heavy"}};
+				for (String[] leave : leaves) {
+					var foe = stillFoe(arsLevel, arsHome, 0, 6);
+					p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, foe.getBoundingBox().getCenter());
+					castArs(p, arsSpell("bolt", "none", leave[0]));
+					boolean took = switch (leave[0]) {
+						case "wither" -> foe.hasEffect(MobEffects.WITHER);
+						case "glow" -> foe.hasEffect(MobEffects.GLOWING);
+						case "float" -> foe.hasEffect(MobEffects.LEVITATION);
+						case "burn" -> foe.isOnFire();
+						case "blind" -> foe.hasEffect(MobEffects.BLINDNESS);
+						case "mark" -> com.omnispell.spell.Afflictions.marked(foe);
+						default -> com.omnispell.spell.Afflictions.heavy(foe) && foe.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.GRAVITY) > 0.1;
+					};
+					check(took, "a hit can leave a foe that " + leave[1]);
+					foe.discard();
+				}
+				// A marked foe takes more of the same blow.
+				var plain = stillFoe(arsLevel, arsHome, -3, 6);
+				var marked = stillFoe(arsLevel, arsHome, 3, 6);
+				com.omnispell.spell.Afflictions.mark(marked, 200);
+				plain.hurtServer(arsLevel, arsLevel.damageSources().magic(), 6f);
+				marked.hurtServer(arsLevel, arsLevel.damageSources().magic(), 6f);
+				check(marked.getHealth() < plain.getHealth() - 1, "a marked foe takes more of the same blow (" + plain.getHealth() + " / " + marked.getHealth() + ")");
+				plain.discard();
+				marked.discard();
+				// Fire flares on what already burns.
+				var cold = stillFoe(arsLevel, arsHome, -3, 6);
+				var burning = stillFoe(arsLevel, arsHome, 3, 6);
+				for (var z : new net.minecraft.world.entity.Mob[]{cold, burning}) z.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.FIRE_RESISTANCE, 600, 0));
+				burning.setRemainingFireTicks(200);
+				com.omnispell.spell.Modifiers.clear(p);
+				com.omnispell.spell.Modifiers.add(p, "flare", 100, 200);
+				var flareCast = new com.omnispell.spell.Cast(p, WandItem.create("oak", "flint"), arsSpell("bolt", "none", "none"));
+				com.omnispell.spell.CombatEffects.strike(flareCast, cold, 10, false);
+				com.omnispell.spell.CombatEffects.strike(flareCast, burning, 10, false);
+				check(burning.getHealth() < cold.getHealth() - 1, "fire flares on a foe that already burns (" + cold.getHealth() + " / " + burning.getHealth() + ")");
+				com.omnispell.spell.Modifiers.clear(p);
+				cold.discard();
+				burning.discard();
+				// The lingering ones: orbs that circle you, a pulling field, a rune, and spikes erupting in a line.
+				arsFoes[0] = stillFoe(arsLevel, arsHome, 1.8, 0.5);
+				castArs(p, arsSpell("orbit", "none", "none"));
+				check(com.omnispell.spell.Deliveries.orbiting(p), "orbs circle you");
+				arsFoes[1] = stillFoe(arsLevel, arsHome, -10, 9);
+				p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.FEET, new Vec3(arsHome.getX() - 7.5, arsHome.getY(), arsHome.getZ() + 9.5));
+				var arsWell = arsSpell("field", "pull", "none");
+				castArs(p, arsWell);
+				arsSpots[0] = arsFoes[1].position();
+				p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.FEET, new Vec3(arsHome.getX() + 6.5, arsHome.getY(), arsHome.getZ() + 6.5));
+				castArs(p, arsSpell("rune", "none", "none"));
+				check(com.omnispell.spell.Deliveries.runes(p) == 1, "a rune is laid on the ground");
+				arsFoes[2] = stillFoe(arsLevel, arsHome, 6, 6);
+				arsFoes[3] = stillFoe(arsLevel, arsHome, -5, -7);
+				p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, arsFoes[3].getBoundingBox().getCenter());
+				castArs(p, arsSpell("eruption", "none", "none"));
+				// The book says what each does.
+				String wellText = com.omnispell.spell.Mechanics.account(arsWell);
+				check(wellText.contains("dragged toward its heart") && !wellText.contains("dragged toward you"), "a pulling field's book drags toward its heart: " + wellText);
+				String orbitText = com.omnispell.spell.Mechanics.account(arsSpell("orbit", "none", "mark", "flare:55:3"));
+				check(orbitText.contains("Orbs of its element circle you") && orbitText.contains("marked") && orbitText.contains("more damage to foes that are on fire"), "and an orbit's book says what it does: " + orbitText);
+			});
+			context.waitTicks(50);
+			server.runOnServer(s -> {
+				ServerPlayer p = player(s);
+				check(hurt(arsFoes[0]), "the orbs strike a foe that stands close (" + arsFoes[0].getHealth() + ")");
+				check(hurt(arsFoes[1]) && arsFoes[1].position().distanceTo(arsSpots[0]) > 0.8, "a pulling field strikes the foe in it and drags it toward its heart (" + arsFoes[1].getHealth() + ", moved " + String.format("%.1f", arsFoes[1].position().distanceTo(arsSpots[0])) + ")");
+				check(hurt(arsFoes[2]) && com.omnispell.spell.Deliveries.runes(p) == 0, "the rune springs on the foe standing on it, and is spent (" + arsFoes[2].getHealth() + ")");
+				check(hurt(arsFoes[3]), "spikes erupt in a line and strike the foe at its end (" + arsFoes[3].getHealth() + ")");
+				for (var z : arsFoes) z.discard();
+				com.omnispell.spell.Deliveries.clear();
+				// Three ways to move: a leap, a bounce instead of a hard landing, and a glide.
+				com.omnispell.spell.Spell spring = new com.omnispell.spell.Spell();
+				spring.type = "defense";
+				spring.tier = 2;
+				spring.words.addAll(java.util.List.of("base:Air", "command:Ascend", "intention:Liberation"));
+				spring.code.type = "buff";
+				spring.code.duration = 3;
+				spring.plan = new com.omnispell.spell.Spell.Plan();
+				spring.plan.version = 9;
+				spring.plan.form = "boon";
+				spring.plan.extras.addAll(java.util.List.of("leap", "glide", "bounce"));
+				check(com.omnispell.spell.CombatEffects.cast(new com.omnispell.spell.Cast(p, WandItem.create("oak", "flint"), spring)) && p.getDeltaMovement().y > 0.5, "a leap springs you into the air (" + String.format("%.2f", p.getDeltaMovement().y) + ")");
+				check(com.omnispell.spell.Modifiers.has(p, "glide") && com.omnispell.spell.Modifiers.has(p, "bounce"), "and the glide and the bounce are yours for a while");
+				String springText = com.omnispell.spell.Mechanics.account(spring);
+				check(springText.contains("spring high into the air") && springText.contains("glide") && springText.contains("bounce when you land"), "and the book says so: " + springText);
+				float arsBefore = p.getHealth();
+				p.hurtServer(p.level(), p.level().damageSources().fall(), 6f);
+				check(p.getHealth() >= arsBefore && p.getDeltaMovement().y > 0.4, "a hard landing bounces you back up instead of hurting (" + p.getHealth() + " / " + arsBefore + ")");
+				p.getAbilities().flying = false;
+				p.setOnGround(false);
+				p.setDeltaMovement(0, -0.6, 0);
+				com.omnispell.spell.Afflictions.tick(s);
+				Vec3 gliding = p.getDeltaMovement();
+				check(gliding.horizontalDistance() > 0.4 && gliding.y > -0.2, "falling, you glide forward the way you look (" + String.format("%.2f, %.2f", gliding.horizontalDistance(), gliding.y) + ")");
+				com.omnispell.spell.Modifiers.clear(p);
+				// The risen dead fight for you, capped against the sun.
+				com.omnispell.spell.Spell risen = new com.omnispell.spell.Spell();
+				risen.type = "conjuration";
+				risen.tier = 2;
+				risen.words.addAll(java.util.List.of("base:Death", "command:Summon", "intention:Malice"));
+				risen.code.type = "summon";
+				risen.code.primaryValue = 12;
+				risen.code.modifiers.add("summoned_creature:12:4:Risen_Thrall");
+				risen.plan = new com.omnispell.spell.Spell.Plan();
+				risen.plan.version = 9;
+				risen.plan.form = "creature";
+				risen.plan.body = "undead";
+				check(com.omnispell.spell.Conjuring.spawn(new com.omnispell.spell.Cast(p, WandItem.create("oak", "flint"), risen), "Risen Thrall", 12, 4), "the dead are raised");
+				var thralls = p.level().getEntitiesOfClass(net.minecraft.world.entity.monster.zombie.Zombie.class, p.getBoundingBox().inflate(8), com.omnispell.spell.Conjuring::isConjured);
+				check(!thralls.isEmpty() && thralls.get(0).getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).is(Items.LEATHER_HELMET), "a risen corpse fights for you, capped against the sun (" + thralls.size() + ")");
+				check(com.omnispell.spell.Conjuring.describe(risen, "Risen Thrall").contains("risen corpse"), "and the book calls it a risen corpse");
+				for (var t : thralls) t.discard();
+				p.teleportTo(p.level(), cHome[0].x, cHome[0].y, cHome[0].z, java.util.Set.of(), 0f, 0f, true);
 			});
 			context.waitTicks(3);
 			// Things named by attribute words can be conjured: a hearth that draws foes in, and the rest.
