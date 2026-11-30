@@ -4189,6 +4189,9 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				castArs(p, arsSpell("orbit", "none", "none"));
 				check(com.omnispell.spell.Deliveries.orbiting(p), "orbs circle you");
 				arsFoes[1] = stillFoe(arsLevel, arsHome, -10, 9);
+				// A mob with no AI cannot be moved at all, so this one keeps its AI and is slowed to a standstill instead.
+				arsFoes[1].setNoAi(false);
+				arsFoes[1].addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.SLOWNESS, 600, 9));
 				p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.FEET, new Vec3(arsHome.getX() - 7.5, arsHome.getY(), arsHome.getZ() + 9.5));
 				var arsWell = arsSpell("field", "pull", "none");
 				castArs(p, arsWell);
