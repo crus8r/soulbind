@@ -27,6 +27,15 @@ public abstract class InventoryMixin {
 	private void soulbind$stash(CallbackInfo ci) {
 		Inventory self = (Inventory) (Object) this;
 		soulbind$kept.clear();
+		// Something held on the cursor in a screen is not in a slot: a soul-bound one goes back into a free slot first, so it is kept like the rest.
+		ItemStack carried = self.player.containerMenu.getCarried();
+		if (!carried.isEmpty() && SoulBind.hasSoulBind(carried)) {
+			int free = self.getFreeSlot();
+			if (free >= 0) {
+				self.setItem(free, carried);
+				self.player.containerMenu.setCarried(ItemStack.EMPTY);
+			}
+		}
 		for (int i = 0; i < self.getContainerSize(); i++) {
 			ItemStack stack = self.getItem(i);
 			boolean attire = com.omnispell.item.Attire.isAttire(stack);

@@ -4534,6 +4534,15 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				com.omnispell.spell.Spell ex = PlayerStore.get(p).pending;
 				check(ex != null && "hearth".equals(ex.toggle) && ex.description.contains("draws hostile creatures"), "as an exploration spell it kindles a fire that draws foes in (" + (ex == null ? "nothing" : ex.description) + ")");
 				PlayerStore.get(p).pending = null;
+				// Shadow + Sever cuts a way through the dark to where you look; Earth + Sever still bores a tunnel.
+				com.omnispell.spell.SpellCrafting.craft(p, "exploration", java.util.List.of("base:Shadow", "command:Sever"));
+				com.omnispell.spell.Spell shadowCut = PlayerStore.get(p).pending;
+				PlayerStore.get(p).pending = null;
+				com.omnispell.spell.SpellCrafting.craft(p, "exploration", java.util.List.of("base:Earth", "command:Sever"));
+				com.omnispell.spell.Spell earthCut = PlayerStore.get(p).pending;
+				PlayerStore.get(p).pending = null;
+				check(shadowCut != null && "teleport".equals(shadowCut.toggle) && earthCut != null && "carve".equals(earthCut.toggle),
+						"Shadow + Sever steps you through the dark, Earth + Sever bores a tunnel (" + (shadowCut == null ? "nothing" : shadowCut.toggle) + ", " + (earthCut == null ? "nothing" : earthCut.toggle) + ")");
 				// A line of a base word with a drawing command is a grapple; in malice, a tether.
 				com.omnispell.spell.SpellCrafting.craft(p, "exploration", java.util.List.of("base:Silk", "command:Attract"));
 				com.omnispell.spell.Spell silkLine = PlayerStore.get(p).pending;
@@ -4990,6 +4999,17 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				saved.getInventory().setItem(24, plainBundle);
 				saved.giveExperienceLevels(10);
 				deathAt[0] = saved.position();
+				// Soul-bound bundles that are not in a slot when you die: one held on the cursor, one put away in a chest.
+				ItemStack onCursor = com.soulbind.SoulBind.createBundle(s.registryAccess(), 2, 0);
+				onCursor.set(DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Carried Bundle"));
+				saved.containerMenu.setCarried(onCursor);
+				BlockPos chestAt = saved.blockPosition().offset(2, 0, 0);
+				saved.level().setBlockAndUpdate(chestAt, Blocks.CHEST.defaultBlockState());
+				if (saved.level().getBlockEntity(chestAt) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest) {
+					ItemStack stored = com.soulbind.SoulBind.createBundle(s.registryAccess(), 2, 0);
+					stored.set(DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Stored Bundle"));
+					chest.setItem(0, stored);
+				}
 			});
 			server.runCommand("kill @a");
 			context.waitForScreen(net.minecraft.client.gui.screens.DeathScreen.class);
@@ -4998,6 +5018,15 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			context.waitTicks(40);
 			server.runOnServer(s -> {
 				ServerPlayer p = player(s);
+				int carriedBack = 0, storedBack = 0;
+				for (int i = 0; i < p.getInventory().getContainerSize(); i++) {
+					String name = p.getInventory().getItem(i).getHoverName().getString();
+					if (name.equals("Carried Bundle")) carriedBack++;
+					if (name.equals("Stored Bundle")) storedBack++;
+				}
+				check(storedBack == 0, "a soul-bound bundle put away in a chest does not come back with you");
+				check(carriedBack == 1, "a soul-bound bundle held on the cursor when you die is kept like the rest (" + carriedBack + ")");
+				for (int i = 0; i < p.getInventory().getContainerSize(); i++) if (p.getInventory().getItem(i).getHoverName().getString().equals("Carried Bundle")) p.getInventory().setItem(i, ItemStack.EMPTY);
 				int bundles = 0;
 				for (int i = 0; i < p.getInventory().getContainerSize(); i++) {
 					ItemStack stack = p.getInventory().getItem(i);

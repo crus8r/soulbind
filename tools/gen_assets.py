@@ -1123,26 +1123,6 @@ def warden_heart(x, y):
 late_tex('warden_heart', warden_heart, 'item')
 flat_item('warden_heart', ['warden_heart'])
 write(os.path.join(ASSETS, 'items', 'warden_heart.json'), {'model': {'type': 'minecraft:model', 'model': 'omnispell:item/warden_heart'}})
-def ravager_horn(x, y):
-    # a thick ridged horn sweeping from its root at the bottom left, out and up to a pale tip at the top right
-    import math
-    best = None
-    for i in range(61):
-        t = i / 60.0
-        a = math.pi * (1.05 - 0.75 * t)                # the sweep of the curve
-        cx = 8.5 + 6.2 * math.cos(a) * (1 - 0.15 * t)
-        cy = 12.5 - 9.5 * math.sin(a * 0.9) * t - 1.5 * t
-        w = 2.9 - 2.4 * t
-        d = ((x + 0.5 - cx) ** 2 + (y + 0.5 - cy) ** 2) ** 0.5 - w
-        if best is None or d < best[0]: best = (d, t)
-    d, t = best
-    if d > 0: return (0, 0, 0, 0)
-    if d > -0.8: return (38, 28, 22, 255)
-    base = mix((92, 72, 56), (232, 220, 186), t)
-    return base if int(t * 10) % 2 else mix((70, 54, 42), (205, 192, 160), t)
-late_tex('ravager_horn', ravager_horn, 'item')
-flat_item('ravager_horn', ['ravager_horn'])
-write(os.path.join(ASSETS, 'items', 'ravager_horn.json'), {'model': {'type': 'minecraft:model', 'model': 'omnispell:item/ravager_horn'}})
 for name in ('mythwood_leaves', 'mythwood_planks'):
     write(os.path.join(ASSETS, 'models', 'block', name + '.json'), {'parent': 'minecraft:block/cube_all', 'textures': {'all': f'omnispell:block/{name}'}})
     write(os.path.join(ASSETS, 'blockstates', name + '.json'), {'variants': {'': {'model': f'omnispell:block/{name}'}}})
@@ -1167,7 +1147,6 @@ write(os.path.join(ASSETS, 'models', 'block', 'razza_exit.json'), {'parent': 'mi
 write(os.path.join(ASSETS, 'blockstates', 'razza_exit.json'), {'variants': {'': {'model': 'omnispell:block/razza_exit'}}})
 lang.update({
     'item.omnispell.warden_heart': "Warden's Heart",
-    'item.omnispell.ravager_horn': "Ravager Horn",
     'block.omnispell.mythwood_log': 'Mythwood Log', 'block.omnispell.mythwood_planks': 'Mythwood Planks', 'block.omnispell.mythwood_leaves': 'Mythwood Leaves',
     'block.omnispell.wand_bench': "Wandwright's Bench", 'block.omnispell.summoned_waypoint': 'Summoned Waypoint', 'block.omnispell.razza_exit': "Razza's Exit",
 })
@@ -1180,12 +1159,15 @@ cores = re.findall(r'core\("(\w+)", "([^"]+)", 0x([0-9A-Fa-f]+), (\d)', java)
 assert len(woods) >= 10 and len(cores) >= 10, (len(woods), len(cores))
 recipe_dir = os.path.join(DATA, 'recipe')
 OMNI_WOODS = {'mythwood'}       # woods whose planks are Omnispell's own
-OMNI_CORES = {'warden_heart', 'ravager_horn'}   # cores that are Omnispell's own items
+CORE_MODS = {'warden_heart': 'omnispell', 'ravager_horn': 'takesapillage'}   # cores that are not the game's own items
 for wood, wood_label, wood_color in woods:
     for core, core_label, core_color, _ in cores:
+        mod = CORE_MODS.get(core, 'minecraft')
         write(os.path.join(recipe_dir, f'wand_{wood}_{core}.json'), {
+            # a core from another mod only has its wands while that mod is installed
+            **({'fabric:load_conditions': [{'condition': 'fabric:all_mods_loaded', 'values': [mod]}]} if mod not in ('minecraft', 'omnispell') else {}),
             'type': 'minecraft:crafting_shaped', 'category': 'equipment',
-            'key': {'W': (f'omnispell:{wood}_planks' if wood in OMNI_WOODS else f'minecraft:{wood}_planks'), 'C': (f'omnispell:{core}' if core in OMNI_CORES else f'minecraft:{core}')},
+            'key': {'W': (f'omnispell:{wood}_planks' if wood in OMNI_WOODS else f'minecraft:{wood}_planks'), 'C': f'{mod}:{core}'},
             'pattern': ['W', 'C', 'W'],
             'result': {'id': 'omnispell:wand', 'components': {
                 'minecraft:custom_data': {'omni_wood': wood, 'omni_core': core},

@@ -287,6 +287,8 @@ public final class SpellCrafting {
 		if (intention == null && command != null && Terraform.effectFor(commandName, command, "wild") != null) {
 			// No intention: the command let loose, for its own sake.
 			String wild = Terraform.effectFor(commandName, command, "wild");
+			// Shadow and the void cut a way through space, not through stone: a step to where you look, not a tunnel.
+			if ("carve".equals(wild) && ("shadow".equals(base) || "void".equals(base))) wild = "teleport";
 			spell.toggle = wild;
 			spell.effect = Terraform.effectName(wild);
 			spell.description = Terraform.describe(wild, spell);

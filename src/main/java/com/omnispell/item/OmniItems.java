@@ -67,7 +67,6 @@ public final class OmniItems {
 	public static final Block MYTHWOOD_PLANKS = registerBlock("mythwood_planks", Block::new,
 			BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(2.5f, 3.0f).sound(SoundType.CHERRY_WOOD));
 	public static final Item MYTHWOOD_PLANKS_ITEM = register("mythwood_planks", p -> new BlockItem(MYTHWOOD_PLANKS, p), new Item.Properties().useBlockDescriptionPrefix());
-	public static final Item RAVAGER_HORN = register("ravager_horn", Item::new, new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.UNCOMMON));
 	public static final Item WARDEN_HEART = register("warden_heart", Item::new, new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC).fireResistant());
 	public static final Block WAND_BENCH = registerBlock("wand_bench", com.omnispell.block.WandBenchBlock::new,
 			BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(3.5f, 1200.0f).sound(SoundType.AMETHYST).requiresCorrectToolForDrops());
@@ -168,7 +167,6 @@ public final class OmniItems {
 					output.accept(new net.minecraft.world.item.ItemStack(MYTHWOOD_PLANKS_ITEM));
 					output.accept(new net.minecraft.world.item.ItemStack(MYTHWOOD_LEAVES_ITEM));
 					output.accept(new net.minecraft.world.item.ItemStack(WARDEN_HEART));
-					output.accept(new net.minecraft.world.item.ItemStack(RAVAGER_HORN));
 					output.accept(new net.minecraft.world.item.ItemStack(WAND_BENCH_ITEM));
 					output.accept(new net.minecraft.world.item.ItemStack(RUNIC_BOOKSHELF_ITEM));
 					output.accept(new net.minecraft.world.item.ItemStack(FAE_DUST));

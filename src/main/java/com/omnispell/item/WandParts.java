@@ -203,21 +203,20 @@ public final class WandParts {
 		return CORES.getOrDefault(id, CORES.get("flint"));
 	}
 
-	/** Cores that are Omnispell's own items rather than the game's. */
-	public static final java.util.Set<String> OMNI_CORES = java.util.Set.of("warden_heart", "ravager_horn");
+	/** Cores that are not the game's own items: Omnispell's, and It Takes a Pillage's ravager horn. */
+	public static final java.util.Map<String, String> CORE_MODS = java.util.Map.of("warden_heart", com.omnispell.Omnispell.MOD_ID, "ravager_horn", "takesapillage");
 
 	/** The core an item makes, or null: its own path for the game's items, and Omnispell's own cores by name. */
 	public static String coreIdOf(net.minecraft.world.item.ItemStack stack) {
 		if (stack == null || stack.isEmpty()) return null;
 		var key = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem());
 		if (!CORES.containsKey(key.getPath())) return null;
-		boolean omni = OMNI_CORES.contains(key.getPath());
-		return key.getNamespace().equals(omni ? com.omnispell.Omnispell.MOD_ID : "minecraft") ? key.getPath() : null;
+		return key.getNamespace().equals(CORE_MODS.getOrDefault(key.getPath(), "minecraft")) ? key.getPath() : null;
 	}
 
 	/** The item a core is made from. */
 	public static net.minecraft.world.item.ItemStack coreItem(String coreId) {
-		String ns = OMNI_CORES.contains(coreId) ? com.omnispell.Omnispell.MOD_ID : "minecraft";
+		String ns = CORE_MODS.getOrDefault(coreId, "minecraft");
 		return new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.fromNamespaceAndPath(ns, coreId)));
 	}
 
