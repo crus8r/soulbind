@@ -4736,7 +4736,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				z.discard();
 				held.discard();
 				com.omnispell.spell.Zones.clear();
-				// A decoy: a false you is left where you stood.
+				// A decoy: a statue of you is left where you stood (of wool, for silk).
 				ServerPlayer p = player(s);
 				for (com.omnispell.player.ManaPool pool : com.omnispell.player.ManaPool.values()) PlayerStore.get(p).mana[pool.ordinal()] = com.omnispell.player.Mana.max(p, pool);
 				com.omnispell.spell.Spell husk = new com.omnispell.spell.Spell();
@@ -4745,8 +4745,8 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				husk.readGenerated(WordBank.GSON.fromJson("{\"tier\":2,\"description\":\"You slip out of a silk husk of yourself.\",\"effect_code\":{\"type\":\"buff\",\"primary_value\":20,\"duration\":3},\"minecraft\":{\"form\":\"stride\",\"extras\":[\"decoy\"],\"version\":8}}", com.google.gson.JsonObject.class));
 				Vec3 stood = p.position();
 				com.omnispell.spell.CombatEffects.cast(new com.omnispell.spell.Cast(p, WandItem.create("oak", "flint"), husk));
-				var stands = p.level().getEntitiesOfClass(net.minecraft.world.entity.decoration.ArmorStand.class, new net.minecraft.world.phys.AABB(stood, stood).inflate(2), e -> e.hasCustomName());
-				check(!stands.isEmpty() && com.omnispell.spell.Defenses.describe(husk).contains("false you"), "a decoy extra leaves a false you where you stood");
+				var stands = p.level().getEntitiesOfClass(net.minecraft.world.entity.decoration.Mannequin.class, new net.minecraft.world.phys.AABB(stood, stood).inflate(2), e -> e.hasCustomName());
+				check(!stands.isEmpty() && com.omnispell.spell.Defenses.describe(husk).contains("statue of you"), "a decoy extra leaves a statue of you where you stood");
 				for (var st : stands) st.discard();
 				p.removeAllEffects();
 			});
