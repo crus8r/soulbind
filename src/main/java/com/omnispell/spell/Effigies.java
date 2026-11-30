@@ -88,8 +88,8 @@ public final class Effigies {
 		};
 	}
 
-	/** Silk takes the colour of a colour word. */
-	private static DyeColor dye(Spell spell) {
+	/** Silk takes the colour of a colour word (a statue, and the wool that silk builds with). */
+	static DyeColor dye(Spell spell) {
 		for (String id : spell.words) {
 			switch (id) {
 				case "attribute:Red" -> { return DyeColor.RED; }

@@ -4340,14 +4340,101 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				p.teleportTo(stLevel, cHome[0].x, cHome[0].y, cHome[0].z, java.util.Set.of(), 0f, 0f, true);
 			});
 			context.waitTicks(3);
+			// ---- Structures are built of the spell's own stuff: silk weaves wool in its colour, quenched lava is obsidian, metal raises iron.
+			server.runOnServer(s -> {
+				ServerPlayer p = player(s);
+				p.teleportTo(p.level(), cHome[0].x + 140, cHome[0].y, cHome[0].z - 140, java.util.Set.of(), 180f, 0f, true);
+			});
+			context.waitTicks(20);
+			server.runOnServer(s -> {
+				ServerPlayer p = player(s);
+				ServerLevel mLevel = p.level();
+				BlockPos mAt = p.blockPosition();
+				for (BlockPos pos : BlockPos.betweenClosed(mAt.offset(-4, -1, -12), mAt.offset(30, -1, 4))) mLevel.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+				for (BlockPos pos : BlockPos.betweenClosed(mAt.offset(-4, 0, -12), mAt.offset(30, 10, 4))) mLevel.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+				// the metal bridge's stretch is a gap, so its deck has room to be laid
+				for (BlockPos pos : BlockPos.betweenClosed(mAt.offset(20, -3, -24), mAt.offset(28, -3, 2))) mLevel.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+				for (BlockPos pos : BlockPos.betweenClosed(mAt.offset(20, -2, -24), mAt.offset(28, 6, 2))) mLevel.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+				mLevel.setBlockAndUpdate(mAt.offset(24, -1, 0), Blocks.STONE.defaultBlockState());
+				com.omnispell.spell.Masonry.lifeOverride = 60;
+				// Silk + Green: a wall of green wool.
+				com.omnispell.spell.Spell silkWall = new com.omnispell.spell.Spell();
+				silkWall.type = "conjuration";
+				silkWall.tier = 2;
+				silkWall.code.element = "nature";
+				silkWall.words.addAll(java.util.List.of("base:Silk", "command:Summon", "intention:Warding", "attribute:Wall", "attribute:Green"));
+				check(com.omnispell.spell.Conjuring.spawn(new com.omnispell.spell.Cast(p, WandItem.create("oak", "flint"), silkWall), "Wall", 8, 20), "a silk wall is raised");
+				int wool = 0, mossy = 0;
+				for (BlockPos pos : BlockPos.betweenClosed(mAt.offset(-4, 0, -6), mAt.offset(4, 8, -1))) {
+					if (mLevel.getBlockState(pos).is(Blocks.WOOL.pick(net.minecraft.world.item.DyeColor.GREEN))) wool++;
+					if (mLevel.getBlockState(pos).is(Blocks.MOSSY_STONE_BRICKS)) mossy++;
+				}
+				check(wool >= 20 && mossy == 0, "silk builds with green wool, not mossy stone (" + wool + " wool, " + mossy + " mossy)");
+				check(com.omnispell.spell.Masonry.describe(silkWall).contains("built of green wool"), "and its book says green wool: " + com.omnispell.spell.Masonry.describe(silkWall));
+				// Lava + Freeze: lava quenched, so obsidian.
+				p.teleportTo(mLevel, mAt.getX() + 10.5, mAt.getY(), mAt.getZ() + 0.5, java.util.Set.of(), 180f, 0f, true);
+				com.omnispell.spell.Spell quenched = new com.omnispell.spell.Spell();
+				quenched.type = "conjuration";
+				quenched.tier = 2;
+				quenched.code.element = "fire";
+				quenched.words.addAll(java.util.List.of("base:Lava", "command:Freeze", "intention:Warding", "attribute:Wall"));
+				check(com.omnispell.spell.Conjuring.spawn(new com.omnispell.spell.Cast(p, WandItem.create("oak", "flint"), quenched), "Wall", 8, 20), "a quenched-lava wall is raised");
+				int obsidian = 0;
+				for (BlockPos pos : BlockPos.betweenClosed(mAt.offset(6, 0, -6), mAt.offset(14, 8, -1))) if (mLevel.getBlockState(pos).is(Blocks.OBSIDIAN)) obsidian++;
+				check(obsidian >= 20 && com.omnispell.spell.Masonry.describe(quenched).contains("built of obsidian"), "lava that Freeze quenches builds obsidian (" + obsidian + ")");
+				// Metal: an iron bridge, its railings of bars joined up as if laid by hand.
+				p.teleportTo(mLevel, mAt.getX() + 24.5, mAt.getY(), mAt.getZ() + 0.5, java.util.Set.of(), 180f, 0f, true);
+				com.omnispell.spell.Spell ironBridge = new com.omnispell.spell.Spell();
+				ironBridge.type = "conjuration";
+				ironBridge.tier = 1;
+				ironBridge.code.element = "stone";
+				ironBridge.words.addAll(java.util.List.of("base:Metal", "command:Summon", "intention:Creation", "attribute:Bridge")); // Warding would roof it over
+				check(com.omnispell.spell.Conjuring.spawn(new com.omnispell.spell.Cast(p, WandItem.create("oak", "flint"), ironBridge), "Bridge", 8, 20), "a metal bridge is raised");
+				int ironDeck = 0, bars = 0, joined = 0;
+				for (BlockPos pos : BlockPos.betweenClosed(mAt.offset(20, -2, -24), mAt.offset(28, 3, -1))) {
+					var st = mLevel.getBlockState(pos);
+					if (st.is(Blocks.IRON_BLOCK)) ironDeck++;
+					if (st.is(Blocks.IRON_BARS)) {
+						bars++;
+						if (st.getValue(net.minecraft.world.level.block.CrossCollisionBlock.NORTH) && st.getValue(net.minecraft.world.level.block.CrossCollisionBlock.SOUTH)) joined++;
+					}
+				}
+				check(ironDeck >= 20 && bars >= 10 && joined >= bars / 2, "metal builds an iron bridge with railings of bars, joined up (" + ironDeck + " iron, " + bars + " bars, " + joined + " joined)");
+				// It is no mine of iron: no piston shifts it, and blown up it simply goes.
+				BlockPos standing = mAt.offset(24, -1, -2);
+				check(mLevel.getBlockState(standing).is(Blocks.IRON_BLOCK) && !net.minecraft.world.level.block.piston.PistonBaseBlock.isPushable(mLevel.getBlockState(standing), mLevel, standing, net.minecraft.core.Direction.NORTH, true, net.minecraft.core.Direction.NORTH),
+						"no piston can shift conjured masonry");
+				int blasted = 0;
+				mLevel.explode(null, mAt.getX() + 24.5, mAt.getY() - 0.5, mAt.getZ() - 12.5, 3f, net.minecraft.world.level.Level.ExplosionInteraction.TNT);
+				for (BlockPos pos : BlockPos.betweenClosed(mAt.offset(22, -1, -15), mAt.offset(26, -1, -10))) if (mLevel.getBlockState(pos).isAir()) blasted++;
+				var loot = mLevel.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(net.minecraft.world.phys.Vec3.atCenterOf(mAt.offset(16, -6, -28)), net.minecraft.world.phys.Vec3.atCenterOf(mAt.offset(32, 8, 4))),
+						it -> it.getItem().is(Items.IRON_BLOCK) || it.getItem().is(Items.IRON_BARS) || it.getItem().is(Items.LANTERN));
+				check(blasted > 0 && loot.isEmpty(), "blown up, the iron bridge drops nothing (" + blasted + " blocks blasted, " + loot.size() + " dropped)");
+				com.omnispell.spell.Masonry.lifeOverride = 0;
+				// Other stuff, as the book names it.
+				String[][] stuffs = {{"base:Earth", "deepslate brick"}, {"base:Sand", "sandstone"}, {"base:Wood", "oak"}, {"base:Silk", "white wool"}, {"base:Fire", "nether brick"}, {"base:Light", "quartz"}};
+				for (String[] st : stuffs) {
+					com.omnispell.spell.Spell sp = new com.omnispell.spell.Spell();
+					sp.type = "conjuration";
+					sp.words.add(st[0]);
+					sp.code.element = com.omnispell.spell.AttackForms.element(sp);
+					check(st[1].equals(com.omnispell.spell.Masonry.materialName(sp)), st[0] + " builds with " + st[1] + " (" + com.omnispell.spell.Masonry.materialName(sp) + ")");
+				}
+				p.teleportTo(mLevel, cHome[0].x, cHome[0].y, cHome[0].z, java.util.Set.of(), 0f, 0f, true);
+			});
+			context.waitTicks(3);
 			// Things named by attribute words can be conjured: a hearth that draws foes in, and the rest.
 			net.minecraft.world.entity.Mob[] lured = new net.minecraft.world.entity.Mob[1];
 			double[] luredFrom = new double[1];
 			BlockPos[] hearthSpot = new BlockPos[1];
 			server.runOnServer(s -> {
 				ServerPlayer p = player(s);
+				p.teleportTo(p.level(), cHome[0].x + 80, cHome[0].y, cHome[0].z + 80, java.util.Set.of(), 0f, 0f, true);
+			});
+			context.waitTicks(20); // a moment for the place to load: a zombie spawned as you arrive may never be there at all
+			server.runOnServer(s -> {
+				ServerPlayer p = player(s);
 				ServerLevel lv = p.level();
-				p.teleportTo(lv, cHome[0].x + 80, cHome[0].y, cHome[0].z + 80, java.util.Set.of(), 0f, 0f, true);
 				BlockPos hAt = p.blockPosition();
 				for (BlockPos pos : BlockPos.betweenClosed(hAt.offset(-20, -1, -20), hAt.offset(20, -1, 20))) lv.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
 				for (BlockPos pos : BlockPos.betweenClosed(hAt.offset(-20, 0, -20), hAt.offset(20, 8, 20))) lv.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());

@@ -19,7 +19,9 @@
 		"SoulboundTableMixin",
 		"SoulboundLootMixin",
 		"DragonEggMixin",
-		"MannequinAccessor"
+		"MannequinAccessor",
+		"ConjuredBlastMixin",
+		"ConjuredPistonMixin"
 	],
 	"client": [
 		"DarkSightMixin",

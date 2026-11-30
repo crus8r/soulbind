@@ -22,9 +22,10 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Conjured masonry: what a conjuration with Bridge, Wall or Tower raises. Unlike the plain
- * mounds of an environment spell, it is real dressed stone in the element's own kind (stone
- * bricks, nether bricks, prismarine, quartz, blackstone, purpur...), with rails, battlements
- * and lanterns. It does not last: after a while it turns to coloured glass, so you can see it
+ * mounds of an environment spell, it is real building stuff: the spell's own where it has one
+ * (wool from silk, iron from metal, obsidian from quenched lava...), otherwise dressed stone in
+ * the element's own kind (stone bricks, nether bricks, prismarine, quartz, blackstone,
+ * purpur...), with rails, battlements and lanterns. It does not last: after a while it turns to coloured glass, so you can see it
  * going, then comes apart and is gone. Breaking it gives nothing.
  */
 public final class Masonry {
@@ -126,6 +127,77 @@ public final class Masonry {
 	}
 
 	private record Palette(BlockState deck, BlockState rail, BlockState light, Block glass) {
+	}
+
+	/**
+	 * What a structure is built of: the spell's own stuff where it has one, the same stuff a statue of you would be
+	 * (wool from silk in its colour, iron from metal, deepslate from earth, sandstone, mud brick, obsidian, bone...),
+	 * and obsidian from lava that Freeze quenches; otherwise its element's dressed stone.
+	 */
+	private static Palette palette(Spell spell) {
+		String stuff = material(spell);
+		if (stuff == null) return palette(AttackForms.element(spell));
+		return switch (stuff) {
+			case "wool" -> {
+				DyeColor c = Effigies.dye(spell);
+				BlockState wool = Blocks.WOOL.pick(c).defaultBlockState();
+				yield new Palette(wool, wool, Blocks.LANTERN.defaultBlockState(), Blocks.STAINED_GLASS.pick(c));
+			}
+			case "deepslate" -> new Palette(Blocks.DEEPSLATE_BRICKS.defaultBlockState(), Blocks.DEEPSLATE_BRICK_WALL.defaultBlockState(), Blocks.LANTERN.defaultBlockState(), Blocks.STAINED_GLASS.pick(DyeColor.GRAY));
+			case "iron" -> new Palette(Blocks.IRON_BLOCK.defaultBlockState(), Blocks.IRON_BARS.defaultBlockState(), Blocks.LANTERN.defaultBlockState(), Blocks.STAINED_GLASS.pick(DyeColor.LIGHT_GRAY));
+			case "wood" -> new Palette(Blocks.OAK_PLANKS.defaultBlockState(), Blocks.OAK_FENCE.defaultBlockState(), Blocks.LANTERN.defaultBlockState(), Blocks.STAINED_GLASS.pick(DyeColor.BROWN));
+			case "thorn" -> new Palette(Blocks.DARK_OAK_PLANKS.defaultBlockState(), Blocks.DARK_OAK_FENCE.defaultBlockState(), Blocks.LANTERN.defaultBlockState(), Blocks.STAINED_GLASS.pick(DyeColor.BROWN));
+			case "moss" -> palette("nature");
+			case "sandstone" -> new Palette(Blocks.CUT_SANDSTONE.defaultBlockState(), Blocks.SANDSTONE_WALL.defaultBlockState(), Blocks.LANTERN.defaultBlockState(), Blocks.STAINED_GLASS.pick(DyeColor.YELLOW));
+			case "mud" -> new Palette(Blocks.MUD_BRICKS.defaultBlockState(), Blocks.MUD_BRICK_WALL.defaultBlockState(), Blocks.LANTERN.defaultBlockState(), Blocks.STAINED_GLASS.pick(DyeColor.BROWN));
+			case "crystal" -> new Palette(Blocks.AMETHYST_BLOCK.defaultBlockState(), Blocks.CALCITE.defaultBlockState(), Blocks.LANTERN.defaultBlockState(), Blocks.STAINED_GLASS.pick(DyeColor.PURPLE));
+			case "obsidian" -> new Palette(Blocks.OBSIDIAN.defaultBlockState(), Blocks.POLISHED_BLACKSTONE_WALL.defaultBlockState(), Blocks.SOUL_LANTERN.defaultBlockState(), Blocks.STAINED_GLASS.pick(DyeColor.BLACK));
+			case "amber" -> new Palette(Blocks.HONEYCOMB_BLOCK.defaultBlockState(), Blocks.HONEYCOMB_BLOCK.defaultBlockState(), Blocks.LANTERN.defaultBlockState(), Blocks.STAINED_GLASS.pick(DyeColor.ORANGE));
+			case "ice" -> palette("ice");
+			case "snow" -> new Palette(Blocks.SNOW_BLOCK.defaultBlockState(), Blocks.PACKED_ICE.defaultBlockState(), Blocks.SEA_LANTERN.defaultBlockState(), Blocks.STAINED_GLASS.pick(DyeColor.WHITE));
+			case "bone" -> new Palette(Blocks.BONE_BLOCK.defaultBlockState(), Blocks.BONE_BLOCK.defaultBlockState(), Blocks.SOUL_LANTERN.defaultBlockState(), Blocks.STAINED_GLASS.pick(DyeColor.WHITE));
+			case "rot" -> new Palette(Blocks.MOSSY_COBBLESTONE.defaultBlockState(), Blocks.MOSSY_COBBLESTONE_WALL.defaultBlockState(), Blocks.SOUL_LANTERN.defaultBlockState(), Blocks.STAINED_GLASS.pick(DyeColor.LIME));
+			default -> palette(AttackForms.element(spell));
+		};
+	}
+
+	/** The stuff a structure from these words is built of, or null for its element's own stone. */
+	public static String material(Spell spell) {
+		if (spell.words.contains("base:Lava") && spell.words.contains("command:Freeze")) return "obsidian"; // lava, quenched
+		String kind = Effigies.kind(spell);
+		return kind.equals("likeness") ? null : kind;
+	}
+
+	/** What the book says a structure is built of: "green wool", "obsidian", "nether brick". */
+	public static String materialName(Spell spell) {
+		String stuff = material(spell);
+		if (stuff == null) return switch (AttackForms.element(spell)) {
+			case "fire" -> "nether brick";
+			case "ice" -> "packed ice";
+			case "water" -> "prismarine";
+			case "light" -> "quartz";
+			case "shadow" -> "blackstone";
+			case "void" -> "purpur";
+			case "blood" -> "red nether brick";
+			case "nature" -> "mossy stone brick";
+			case "wind" -> "calcite";
+			case "storm" -> "deepslate tile";
+			case "arcane" -> "amethyst";
+			default -> "stone brick";
+		};
+		return switch (stuff) {
+			case "wool" -> Effigies.dye(spell).getSerializedName().replace('_', ' ') + " wool";
+			case "deepslate" -> "deepslate brick";
+			case "wood" -> "oak";
+			case "thorn" -> "dark oak";
+			case "moss" -> "mossy stone brick";
+			case "mud" -> "mud brick";
+			case "crystal" -> "amethyst";
+			case "amber" -> "honeycomb";
+			case "ice" -> "packed ice";
+			case "rot" -> "mossy cobblestone";
+			default -> stuff; // iron, sandstone, obsidian, snow, bone
+		};
 	}
 
 	private static Palette palette(String element) {
@@ -590,7 +662,7 @@ public final class Masonry {
 		if (what.equals("trail")) return Trails.describe(spell);
 		int secs = (int) (seconds(spell) * (spell.hasCharge("Duratus") ? 1.6 : 1.0));
 		String kind = switch (what) {
-			case "bridge" -> bridgeToggles(spell).contains("gated") ? "a covered bridge across the way you face, walled, roofed and windowed, with a gate at each end that you can open and hostile creatures cannot" : "a dressed-stone bridge, railed and lit, across the way you face";
+			case "bridge" -> bridgeToggles(spell).contains("gated") ? "a covered bridge across the way you face, walled, roofed and windowed, with a gate at each end that you can open and hostile creatures cannot" : "a railed, lit bridge across the way you face";
 			case "wall" -> "a battlemented wall in front of you";
 			case "cage" -> "a barred cage around the creature you look at, which is crushed and smothered inside it for as long as it holds";
 			case "shelter" -> "a domed shelter over you, with a doorway of hardened air the way you face: crouch to pass through it; hostile creatures can only wade through slowly";
@@ -598,7 +670,7 @@ public final class Masonry {
 			case "gate" -> "a gatehouse wall in front of you, its gateway of hardened air: crouch to pass through it; hostile creatures can only wade through slowly";
 			case "alcove" -> "a roofed alcove around you, where you and your friends mend " + (1 + spell.tier / 2) + " health a second";
 			case "cloud" -> "a cloud high above you, and carries you and your friends up onto it; hostile creatures cannot follow, and you drift down gently when it goes";
-			case "box" -> Zones.malicious(spell) ? "a sealed box of stone around the creature you look at, shutting it in for as long as it holds" : "a sealed box of stone around you, shutting everything out";
+			case "box" -> Zones.malicious(spell) ? "a sealed box around the creature you look at, shutting it in for as long as it holds" : "a sealed box around you, shutting everything out";
 			case "shieldwall" -> "a curved shield-wall in front of you that stops blows and arrows from that side";
 			case "canopy" -> "a canopy over you; you and your friends beneath it cannot be seen";
 			case "blades" -> Zones.malicious(spell)
@@ -606,7 +678,7 @@ public final class Masonry {
 					: "a ring of blades thrusting up around you; hostile creatures that cross it are cut and slowed";
 			default -> "a tower under your feet that lifts you to its battlements";
 		};
-		String text = ("cage".equals(what) || "box".equals(what) ? "It closes " : "cloud".equals(what) ? "It gathers " : "It raises ") + kind + ", built in its element's own stone. It stands about " + secs + " seconds: near the end it turns to glass, so you can see it going, and then it is gone.";
+		String text = ("cage".equals(what) || "box".equals(what) ? "It closes " : "cloud".equals(what) ? "It gathers " : "It raises ") + kind + ", built of " + materialName(spell) + ". It stands about " + secs + " seconds: near the end it turns to glass, so you can see it going, and then it is gone.";
 		if ("bridge".equals(what)) text += BridgeWork.describe(spell, bridgeToggles(spell));
 		return text;
 	}
@@ -640,7 +712,7 @@ public final class Masonry {
 		Spell spell = cast.spell;
 		if (what == null) return false;
 		if (what.equals("trail")) return Trails.lay(cast);
-		Palette pal = palette(AttackForms.element(spell));
+		Palette pal = palette(spell);
 		boolean big = spell.hasCharge("Maxima");
 		int tier = Math.max(1, Math.min(5, spell.tier));
 		Builder b = new Builder(level, p);
@@ -736,13 +808,6 @@ public final class Masonry {
 					} else if (roof) b.set(pos, pal.deck);
 					else if (wallX && wallZ) b.set(pos, pal.deck); // corner posts
 					else if (wallX || wallZ) b.set(pos, bars);
-				}
-				// the bars join up into a proper cage
-				for (Stone st : b.stones) {
-					if (!st.now.is(Blocks.IRON_BARS)) continue;
-					BlockState joined = Block.updateFromNeighbourShapes(st.now, level, st.pos);
-					level.setBlock(st.pos, joined, 2);
-					st.now = joined;
 				}
 				target.setDeltaMovement(0, Math.min(0, target.getDeltaMovement().y), 0);
 				target.syncVelocity = true;
@@ -930,6 +995,13 @@ public final class Masonry {
 			}
 		}
 		if (b.stones.isEmpty()) return cast.fail("There is no room here to build.");
+		// walls, fences and bars join up with their neighbours, as if laid by hand: a cage's bars, a bridge's railings
+		for (Stone st : b.stones) {
+			if (!(st.now.getBlock() instanceof net.minecraft.world.level.block.WallBlock) && !(st.now.getBlock() instanceof net.minecraft.world.level.block.CrossCollisionBlock)) continue;
+			BlockState joined = Block.updateFromNeighbourShapes(st.now, level, st.pos);
+			level.setBlock(st.pos, joined, 2);
+			st.now = joined;
+		}
 		level.playSound(null, p.blockPosition(), SoundEvents.STONE_PLACE, SoundSource.PLAYERS, 1.2f, 0.7f);
 		level.playSound(null, p.blockPosition(), SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 0.8f, 1.2f);
 		for (Stone s : b.stones) {
