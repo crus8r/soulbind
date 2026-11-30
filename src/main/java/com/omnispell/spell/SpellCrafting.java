@@ -122,10 +122,26 @@ public final class SpellCrafting {
 		spell.name = Spell.incantation(wordIds);
 
 		if (typeId.equals("exploration")) {
+			// The exploration table gives the spell its tier, element and look, and a reading to fall back on.
 			fillExploration(spell);
 			shapeByBase(spell);
 			shapeByAttribute(spell);
-			finish(player, spell, true);
+			boolean commanded = wordIds.stream().anyMatch(id -> id.startsWith("command:"));
+			if (!commanded) { // a base word alone is a cantrip: nothing to read
+				finish(player, spell, true);
+				return;
+			}
+			// The Oracle reads the words, as it does every other kind of spell.
+			BUSY.add(player.getUUID());
+			tell(player, true, "The Oracle considers your words...");
+			MinecraftServer explorer = player.level().getServer();
+			UUID explorerId = player.getUUID();
+			SpellGenerator.planExploration(spell, player.getName().getString()).whenComplete((planned, error) -> explorer.execute(() -> {
+				BUSY.remove(explorerId);
+				ServerPlayer online = explorer.getPlayerList().getPlayer(explorerId);
+				if (online == null) return;
+				finish(online, spell, error == null && Boolean.TRUE.equals(planned));
+			}));
 			return;
 		}
 
@@ -152,7 +168,7 @@ public final class SpellCrafting {
 	 * spell made then is worked out again by today's laws. Everything else about it stays.
 	 */
 	static void rederiveLoose(Spell spell) {
-		if (spell == null || !spell.isExploration() || spell.words == null) return;
+		if (spell == null || !spell.isExploration() || spell.words == null || spell.planDecides()) return; // the Oracle's reading stands
 		boolean command = false;
 		for (String id : spell.words) {
 			if (id.startsWith("intention:")) return;
@@ -185,6 +201,7 @@ public final class SpellCrafting {
 	 * you look at is dragged to you instead (a block still hauls you). An attribute word still has the last say.
 	 */
 	static void shapeByBase(Spell spell) {
+		if (spell.planDecides()) return; // the Oracle's reading stands
 		String line = null, command = null, intention = null;
 		for (String id : spell.words) {
 			if (LINES.containsKey(id)) line = LINES.get(id);

@@ -212,6 +212,37 @@ public final class Spell {
 	}
 
 	/** Reads the generator's reply ({ tier, description, effect, effect_code, visual_manifest, school, is_dark_magic }). */
+	/**
+	 * The Oracle's reading of an exploration spell: its picture of the spell, and which of the game's exploration
+	 * effects it is. The game's own account of that effect follows the picture. The tier, element and look the
+	 * spell already has from its words stay. False (and nothing changed) if it names no effect the game has.
+	 */
+	public boolean readExploration(JsonObject json) {
+		if (json == null) return false;
+		JsonObject mc = objectOf(json, "minecraft");
+		String chosen = mc == null ? null : stringOf(mc, "form", null);
+		if (chosen == null || !ExploreEffects.knows(chosen.toLowerCase(java.util.Locale.ROOT))) return false;
+		plan = new Plan();
+		plan.form = chosen.toLowerCase(java.util.Locale.ROOT);
+		plan.mana = stringOf(mc, "mana", null);
+		plan.color = stringOf(mc, "color", null);
+		plan.concept = stringOf(json, "concept", null);
+		try {
+			plan.version = mc.has("version") ? mc.get("version").getAsInt() : 9;
+		} catch (RuntimeException e) {
+			plan.version = 9;
+		}
+		plan.rev = stringOf(mc, "rev", stringOf(json, "rev", null));
+		oracle = stringOf(json, "picture", "").trim();
+		toggle = plan.form;
+		fizzle = false;
+		siphon = false;
+		effect = Terraform.effectName(toggle);
+		String really = ExploreEffects.account(this);
+		description = oracle.isEmpty() ? really : oracle + " " + really;
+		return true;
+	}
+
 	public void readGenerated(JsonObject json) {
 		tier = clamp(intOf(json, "tier", tier), 1, 5);
 		description = stringOf(json, "description", description);

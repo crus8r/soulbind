@@ -4543,6 +4543,42 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				PlayerStore.get(p).pending = null;
 				check(shadowCut != null && "teleport".equals(shadowCut.toggle) && earthCut != null && "carve".equals(earthCut.toggle),
 						"Shadow + Sever steps you through the dark, Earth + Sever bores a tunnel (" + (shadowCut == null ? "nothing" : shadowCut.toggle) + ", " + (earthCut == null ? "nothing" : earthCut.toggle) + ")");
+				// Exploration spells are read by the Oracle like every other kind: it picks one of the game's own effects.
+				String[] askedType = new String[1];
+				SpellGenerator.oracle = body -> {
+					askedType[0] = body.get("spellType").getAsString();
+					String w = body.getAsJsonArray("words").get(0).getAsJsonObject().get("english").getAsString();
+					String effect = w.equals("Void") ? "blackout" : w.equals("Earth") ? "made_up" : "teleport";
+					return CompletableFuture.completedFuture(WordBank.GSON.fromJson("{\"spell\":{\"picture\":\"You slice through the dark and step out where you look.\","
+							+ "\"minecraft\":{\"form\":\"" + effect + "\",\"version\":9,\"rev\":\"9.9\"}}}", JsonObject.class));
+				};
+				com.omnispell.spell.SpellCrafting.craft(p, "exploration", java.util.List.of("base:Shadow", "command:Sever", "intention:Transportation"));
+				com.omnispell.spell.Spell oracleCut = PlayerStore.get(p).pending;
+				PlayerStore.get(p).pending = null;
+				check("exploration".equals(askedType[0]) && oracleCut != null && "teleport".equals(oracleCut.toggle) && oracleCut.planDecides()
+						&& oracleCut.description.startsWith("You slice through the dark") && oracleCut.description.contains("Carries you instantly to where you look"),
+						"the Oracle reads an exploration spell: its picture, then the game's account of the effect it chose (" + (oracleCut == null ? "nothing" : oracleCut.description) + ")");
+				com.omnispell.spell.SpellCrafting.refresh(oracleCut);
+				check("teleport".equals(oracleCut.toggle), "and the old table does not undo its choice when the book is opened");
+				// Its choice stands over the old table's rare pairings: Void + Summon + Malice was always a black hole.
+				com.omnispell.spell.SpellCrafting.craft(p, "exploration", java.util.List.of("base:Void", "command:Summon", "intention:Malice"));
+				com.omnispell.spell.Spell darkened = PlayerStore.get(p).pending;
+				PlayerStore.get(p).pending = null;
+				check(darkened != null && "blackout".equals(darkened.toggle), "the Oracle's choice stands over the table's black hole (" + (darkened == null ? "nothing" : darkened.toggle) + ")");
+				com.omnispell.spell.ExploreEffects.cast(new com.omnispell.spell.Cast(p, WandItem.create("oak", "flint"), darkened));
+				check("blackout".equals(darkened.toggle), "and casting it does not turn it back into a black hole");
+				// An effect the game has not got: the table's reading stands.
+				java.util.List<String> earthCutWords = java.util.List.of("base:Earth", "command:Sever", "intention:Malice");
+				java.util.List<com.omnispell.spell.Spell> earthCutKept = new java.util.ArrayList<>(PlayerStore.get(p).spells.stream().filter(x -> x.id.equals(com.omnispell.spell.Spell.idFor("exploration", earthCutWords, null))).toList());
+				PlayerStore.get(p).spells.removeAll(earthCutKept); // made again here, then put back as it was
+				com.omnispell.spell.SpellCrafting.craft(p, "exploration", earthCutWords);
+				com.omnispell.spell.Spell fellBack = PlayerStore.get(p).pending;
+				PlayerStore.get(p).pending = null;
+				PlayerStore.get(p).spells.addAll(earthCutKept);
+				check(fellBack != null && !fellBack.planDecides() && com.omnispell.spell.ExploreEffects.knows(fellBack.toggle), "an effect the game has not got falls back to the table's reading (" + (fellBack == null ? "nothing" : fellBack.toggle) + ")");
+				check(com.omnispell.spell.ExploreEffects.knows("geyser") && com.omnispell.spell.ExploreEffects.knows("quicksand") && com.omnispell.spell.ExploreEffects.knows("tripwire")
+						&& com.omnispell.spell.ExploreEffects.knows("carve") && !com.omnispell.spell.ExploreEffects.knows("made_up"), "the game knows its great workings, rifts, mines and land-shaping as exploration effects");
+				SpellGenerator.oracle = OmnispellClientTest::fakeGenerator;
 				// A line of a base word with a drawing command is a grapple; in malice, a tether.
 				com.omnispell.spell.SpellCrafting.craft(p, "exploration", java.util.List.of("base:Silk", "command:Attract"));
 				com.omnispell.spell.Spell silkLine = PlayerStore.get(p).pending;

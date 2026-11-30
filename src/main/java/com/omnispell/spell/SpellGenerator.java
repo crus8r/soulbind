@@ -125,6 +125,34 @@ public final class SpellGenerator {
 		});
 	}
 
+	/**
+	 * An exploration spell, read by the Oracle like every other kind: it picks one of the game's own exploration
+	 * effects for the words. Completes with true if the Oracle (or its reply kept here) answered with an effect the
+	 * game has; with false the spell keeps the reading it was given from the exploration table.
+	 */
+	public static CompletableFuture<Boolean> planExploration(Spell spell, String discoverer) {
+		Path planned = cacheFile("oracle", spell.id);
+		if (!Omnispell.CONFIG.useGenerator || !Omnispell.CONFIG.useOracle) return CompletableFuture.completedFuture(readExploration(spell, planned));
+		return oracle.apply(request(spell, discoverer)).thenApply(json -> {
+			JsonObject generated = json.getAsJsonObject("spell");
+			if (!spell.readExploration(generated)) throw new IllegalStateException("the Oracle named no effect the game has");
+			save(planned, generated);
+			return true;
+		}).exceptionally(error -> {
+			Omnispell.LOG.warn("The Minecraft Oracle could not plan exploration spell {} ({})", spell.id, error.getMessage());
+			return readExploration(spell, planned);
+		});
+	}
+
+	private static boolean readExploration(Spell spell, Path file) {
+		try {
+			if (Files.exists(file)) return spell.readExploration(WordBank.GSON.fromJson(Files.readString(file), JsonObject.class));
+		} catch (Exception e) {
+			Omnispell.LOG.warn("Could not read saved spell {}", file, e);
+		}
+		return false;
+	}
+
 	private static final java.util.Set<String> SHARED = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
 	/**

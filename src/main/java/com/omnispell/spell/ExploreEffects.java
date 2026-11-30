@@ -78,6 +78,26 @@ public final class ExploreEffects {
 		return Effigies.raise(p, at, ticks, radius, spell, tier);
 	}
 
+	/** The effects this switch casts itself; the rest belong to Terraform, Rifts, Mines and Wonders. */
+	private static final java.util.Set<String> OWN = java.util.Set.of("projectile", "beam", "area_damage", "shrapnel", "eruption", "detonate", "disintegrate",
+			"force_field", "barrier_wall", "armor", "deflect", "heal", "anchor", "ward_element", "construct_weapon", "invisibility", "fade", "camouflage", "silent_step",
+			"smoke_screen", "blackout", "decoy", "mirage", "phantom", "teleport", "phase", "dash", "leap", "bridge", "grapple", "tether", "current", "mount",
+			"reveal", "scout", "true_sight", "track", "push", "stun", "charm", "restraint", "entangle", "trap", "golem", "guardian", "polymorph", "transmute");
+
+	/** Is this an exploration effect the game can cast? */
+	public static boolean knows(String toggle) {
+		return toggle != null && (OWN.contains(toggle) || Terraform.handles(toggle) || Rifts.handles(toggle) || Mines.handles(toggle) || Wonders.handles(toggle));
+	}
+
+	/** The game's own account of what an exploration spell's effect does, at its tier. */
+	public static String account(Spell spell) {
+		String t = spell.toggle == null ? "" : spell.toggle;
+		if (Rifts.handles(t)) return Rifts.describe(t, spell.tier);
+		if (Mines.handles(t)) return Mines.describe(t, spell);
+		if (Wonders.handles(t)) return Wonders.describe(t, spell.tier);
+		return Terraform.describe(t, spell);
+	}
+
 	public static boolean cast(Cast c) {
 		Spell spell = c.spell;
 		ServerPlayer p = c.player;
@@ -103,12 +123,12 @@ public final class ExploreEffects {
 			return true;
 		}
 
-		// Spells saved before the pulling and sinking effects existed take them up too.
-		String rift = Rifts.forEntry(Rifts.entryId(spell));
+		// Spells saved before the pulling and sinking effects existed take them up too (not one the Oracle read: its choice stands).
+		String rift = spell.planDecides() ? null : Rifts.forEntry(Rifts.entryId(spell));
 		if (rift != null && !Rifts.handles(spell.toggle) && !Terraform.handles(spell.toggle)) spell.toggle = rift;
 		if (Rifts.handles(spell.toggle)) return Rifts.cast(c, spell.toggle);
 		if (Mines.handles(spell.toggle)) return Mines.cast(c, spell.toggle);
-		String wonder = Wonders.primary(Rifts.entryId(spell));
+		String wonder = spell.planDecides() ? null : Wonders.primary(Rifts.entryId(spell));
 		if (wonder != null && !Wonders.handles(spell.toggle)) spell.toggle = wonder;
 		if (Wonders.handles(spell.toggle)) return Wonders.cast(c, spell.toggle);
 		// Spells saved before the land-shaping effects existed are read the new way too.

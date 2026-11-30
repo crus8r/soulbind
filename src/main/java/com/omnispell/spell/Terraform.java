@@ -386,7 +386,24 @@ public final class Terraform {
 			java.util.Map.entry("mount", "Calls a steed for a while."),
 			java.util.Map.entry("dash", "A burst of speed forward."),
 			java.util.Map.entry("polymorph", "Turns the creature you look at into something harmless for a while."),
-			java.util.Map.entry("leap", "A great leap forward, and a soft landing."));
+			java.util.Map.entry("leap", "A great leap forward, and a soft landing."),
+			java.util.Map.entry("projectile", "Looses a shot of its element at what you look at."),
+			java.util.Map.entry("beam", "A beam of its element that strikes everything along it."),
+			java.util.Map.entry("area_damage", "A burst of its element where you look, striking everything around it."),
+			java.util.Map.entry("shrapnel", "A cone of shards of its element in front of you."),
+			java.util.Map.entry("eruption", "The ground erupts where you look, striking and tossing what stands there."),
+			java.util.Map.entry("detonate", "A blast where you look, striking everything near it."),
+			java.util.Map.entry("disintegrate", "Takes apart the solid matter you look at, block by block."),
+			java.util.Map.entry("force_field", "Wraps you in a force field that turns blows aside, paid for in Barrier."),
+			java.util.Map.entry("barrier_wall", "Raises a barrier across the way you face."),
+			java.util.Map.entry("armor", "Hardens you against harm for a while."),
+			java.util.Map.entry("deflect", "Turns aside what is shot at you for a while."),
+			java.util.Map.entry("heal", "Mends you over time, paid for in Restoration."),
+			java.util.Map.entry("ward_element", "Wards you against its own element for a while."),
+			java.util.Map.entry("construct_weapon", "Makes you stronger in a fight for a while."),
+			java.util.Map.entry("charm", "Charms the creature you look at to your side for a while."),
+			java.util.Map.entry("restraint", "Holds the creature you look at fast."),
+			java.util.Map.entry("entangle", "Binds the creature you look at where it stands."));
 
 	/** Every element leaves its own mark on whatever an environment spell touches. */
 	public static String mark(String element) {

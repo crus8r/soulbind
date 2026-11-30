@@ -154,7 +154,7 @@ public final class Wonders {
 
 	/** Runs the extras after a spell's own effect. */
 	public static void afterCast(Cast c) {
-		if (c.spell.fizzle) return;
+		if (c.spell.fizzle || c.spell.planDecides()) return; // a spell the Oracle read is the one thing it chose
 		for (String extra : extras(c.spell)) {
 			try {
 				cast(c, extra);

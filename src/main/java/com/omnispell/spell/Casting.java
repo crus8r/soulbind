@@ -257,6 +257,10 @@ public final class Casting {
 				case "sky_beam" -> 12;
 				case "vacuum", "quicksand" -> 15;
 				case "black_hole" -> 30;
+				// the great workings, when the Oracle makes one the spell itself
+				case "geyser", "ice_spikes", "bloodletting", "tendrils", "chain_lightning", "solar_flare" -> 7;
+				case "tidal_wave", "blizzard", "earthquake", "inferno" -> 9;
+				case "meteor" -> 12;
 				default -> 3;
 			};
 			// Stronger spells cost a little more; Maxima more again, Minima less.
