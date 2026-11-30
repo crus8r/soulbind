@@ -45,8 +45,8 @@ public final class Deliveries {
 		return switch (delivery == null ? "" : delivery) {
 			case "touch" -> 1.25;
 			case "volley" -> 0.65;
-			case "orbit" -> 0.3;
-			case "field" -> 0.35;
+			case "orbit" -> 0.25;
+			case "field" -> 0.25;
 			default -> 1.0;
 		};
 	}
@@ -63,7 +63,7 @@ public final class Deliveries {
 	}
 
 	public static int fieldSeconds(Spell spell) {
-		return (int) Math.round((4 + Math.max(1, Math.min(5, spell.tier))) * (spell.hasCharge("Duratus") ? 1.6 : 1.0));
+		return (int) Math.round((3 + Math.max(1, Math.min(5, spell.tier))) * (spell.hasCharge("Duratus") ? 1.6 : 1.0));
 	}
 
 	public static int runeSeconds(Spell spell) {
@@ -314,6 +314,7 @@ public final class Deliveries {
 		ORBITS.removeIf(o -> o.cast.player.getUUID().equals(p.getUUID()));
 		int orbs = cast.spell.hasCharge("Sparsus") ? 5 : 3;
 		ORBITS.add(new Orbit(cast, Tasks.now() + orbitSeconds(cast.spell) * 20L, orbs));
+		cast.cooldownFactor = 1.25; // what lingers takes longer to gather again
 		cast.level.playSound(null, p.blockPosition(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 0.9f, 1.4f);
 		return true;
 	}
@@ -334,6 +335,7 @@ public final class Deliveries {
 		}
 		Fx.play(cast.level, cast.spell.visual, Targeting.hand(p), at.add(0, 0.5, 0));
 		FIELDS.add(new Field(cast, cast.level, at, fieldRadius(cast.spell), Tasks.now() + fieldSeconds(cast.spell) * 20L));
+		cast.cooldownFactor = 1.5; // a field strikes again and again, so it takes longer to gather again
 		cast.level.playSound(null, BlockPos.containing(at), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.7f, 1.6f);
 		return true;
 	}
