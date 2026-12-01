@@ -1153,6 +1153,15 @@ public class OmnispellClientTest implements FabricClientGameTest {
 						double withGoldTrim = com.omnispell.player.Mana.max(p, com.omnispell.player.ManaPool.BARRIER);
 						check(Math.abs(crit - 2.0) < 1e-6 && Math.abs((goldOnly - bareMax) - 15.0) < 0.2 && Math.abs((withGoldTrim - goldOnly) - (3.0 + 7.5)) < 0.2,
 								"a trim gives half its material: gold armour with a diamond trim, crit " + crit + "; an iron helmet with a gold trim, +" + String.format("%.1f", withGoldTrim - goldOnly) + "% Barrier (3 iron + 7.5 gold trim)");
+						// The wizard's attire takes trims too, with the same half share.
+						ItemStack robe = new ItemStack(OmniItems.WIZARD_ROBE);
+						p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, ItemStack.EMPTY);
+						p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, robe);
+						double robeOnly = com.omnispell.player.Mana.max(p, com.omnispell.player.ManaPool.BARRIER);
+						robe.set(net.minecraft.core.component.DataComponents.TRIM, new net.minecraft.world.item.equipment.trim.ArmorTrim(trims.getOrThrow(net.minecraft.world.item.equipment.trim.TrimMaterials.GOLD), pattern));
+						double robeTrimmed = com.omnispell.player.Mana.max(p, com.omnispell.player.ManaPool.BARRIER);
+						check(robe.is(net.minecraft.tags.ItemTags.TRIMMABLE_ARMOR) && new ItemStack(OmniItems.WIZARD_HAT).is(net.minecraft.tags.ItemTags.TRIMMABLE_ARMOR)
+								&& Math.abs((robeTrimmed - robeOnly) - 7.5) < 0.2, "the wizard's robe and hat take trims, a gold trim adding +" + String.format("%.1f", robeTrimmed - robeOnly) + "% Barrier");
 						for (int a = 0; a < 4; a++) p.setItemSlot(armorSlots[a], keptArmor[a]);
 					}
 					// The echo shard: six words, cooldowns a tenth shorter, and shadow spells a fifth harder, however the Oracle labelled them.
@@ -4026,6 +4035,24 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				}
 				check(Math.abs(com.omnispell.spell.Casting.boltCost(com.omnispell.item.WandParts.core("warden_heart")) - 5.0 / 3.0) < 1e-9
 						&& com.omnispell.spell.Casting.boltCost(com.omnispell.item.WandParts.core("flint")) == 5.0, "the Warden's heart's sonic bolt costs a third of the Force");
+				// The Warden's heart: a hard knockback on every hit, and blindness three times in ten.
+				{
+					ServerLevel wLevel = p.level();
+					var struck = EntityTypes.COW.create(wLevel, EntitySpawnReason.COMMAND);
+					struck.snapTo(p.getX() + 3, p.getY(), p.getZ(), 0f, 0f);
+					wLevel.addFreshEntity(struck);
+					int blinded = 0;
+					double thrown = 0;
+					for (int t = 0; t < 60; t++) {
+						struck.setDeltaMovement(Vec3.ZERO);
+						struck.removeAllEffects();
+						com.omnispell.item.CoreAbilities.wardenHit(p, struck);
+						thrown = Math.max(thrown, struck.getDeltaMovement().horizontalDistance());
+						if (struck.hasEffect(MobEffects.BLINDNESS)) blinded++;
+					}
+					check(thrown > 0.9 && blinded >= 6 && blinded <= 32, "a Warden's heart hit throws back hard (" + String.format("%.2f", thrown) + ") and blinds about three times in ten (" + blinded + " of 60)");
+					struck.discard();
+				}
 				int preciousOdd = 0;
 				for (String precious : com.omnispell.block.WandBenchBlock.PRECIOUS) if (com.omnispell.block.WandBenchBlock.salvage(precious) < 1f || !com.omnispell.item.WandParts.CORES.containsKey(precious)) preciousOdd++;
 				check(preciousOdd == 0 && com.omnispell.block.WandBenchBlock.salvage("blaze_rod") == 0.6f, "the rarest cores always come back from the bench, the rest 60% of the time");

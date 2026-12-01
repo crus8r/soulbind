@@ -132,7 +132,7 @@ public final class Guide {
 		materials.add("Iron: +3% to every reserve, and shields and healing are 5% stronger.");
 		materials.add("Diamond: no mana, but a 4% better chance for a spell to strike twice as hard.");
 		materials.add("Netherite: no mana, but spells hit 5% harder.");
-		materials.add("TRIMS: a trimmed piece also gives half of what its trim's material gives as armour. Gold trim: +7.5% to every reserve and mana refills 4% faster. Copper: +3% and 5% faster. Iron: +1.5% and shields and healing 2.5% stronger. Diamond: a 2% better chance to strike twice as hard. Netherite: spells hit 2.5% harder. Emerald: shields and healing 3% stronger. Lapis: spells ready 2% sooner. Redstone: mana refills 4% faster. Amethyst: +5% to every reserve. Quartz: spells hit 2% harder. Resin: +3% to every reserve.");
+		materials.add("TRIMS (on any armour, the wizard's hat, robe and boots too): a trimmed piece also gives half of what its trim's material gives as armour. Gold trim: +7.5% to every reserve and mana refills 4% faster. Copper: +3% and 5% faster. Iron: +1.5% and shields and healing 2.5% stronger. Diamond: a 2% better chance to strike twice as hard. Netherite: spells hit 2.5% harder. Emerald: shields and healing 3% stronger. Lapis: spells ready 2% sooner. Redstone: mana refills 4% faster. Amethyst: +5% to every reserve. Quartz: spells hit 2% harder. Resin: +3% to every reserve.");
 		materials.add("WAND BASES (planks of a wood, or bones, end rods or lightning rods)");
 		for (WandParts.Wood wood : WandParts.WOODS.values()) {
 			StringBuilder sb = new StringBuilder(wood.label + ":");

@@ -97,6 +97,7 @@ public final class Casting {
 		if (target != null) {
 			target.hurtServer(level, level.damageSources().indirectMagic(player, player), damage);
 			if (core.has("egg")) DragonEgg.breath(player, target.position()); // the Dragon Egg's breath follows the bolt too
+			if (sonic) com.omnispell.item.CoreAbilities.wardenHit(player, target); // and the Warden's heart throws back and blinds
 		}
 	}
 

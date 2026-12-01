@@ -122,6 +122,9 @@ public final class CoreAbilities {
 			case "wither" -> target.addEffect(new MobEffectInstance(MobEffects.WITHER, 80, 1), player);
 			case "wither_rose" -> target.addEffect(new MobEffectInstance(MobEffects.WITHER, 100, 0), player);
 			case "glow" -> target.addEffect(new MobEffectInstance(MobEffects.GLOWING, 120, 0), player);
+			case "warden" -> {
+				if (first) wardenHit(player, target);
+			}
 			case "egg" -> {
 				if (first) com.omnispell.spell.DragonEgg.breath(player, target.position()); // a small cloud of dragon's breath where it struck
 			}
@@ -155,6 +158,18 @@ public final class CoreAbilities {
 			default -> {
 			}
 		}
+	}
+
+	/** The Warden's heart behind a hit: the blow throws its target back hard, and three times in ten leaves it blind. */
+	public static void wardenHit(ServerPlayer player, LivingEntity target) {
+		if (!target.isAlive()) return;
+		Vec3 away = target.position().subtract(player.position()).multiply(1, 0, 1);
+		if (away.lengthSqr() < 0.0001) away = player.getLookAngle().multiply(1, 0, 1);
+		double hold = 1.0 - Math.min(1.0, target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE)); // a heavy thing budges less
+		away = away.normalize().scale(1.3 * hold);
+		target.push(away.x, 0.4 * hold, away.z);
+		target.syncVelocity = true;
+		if (player.getRandom().nextFloat() < 0.3f) target.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 60, 0), player);
 	}
 
 	/** Something the player held a wand against died. */
