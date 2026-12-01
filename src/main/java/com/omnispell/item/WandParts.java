@@ -232,7 +232,7 @@ public final class WandParts {
 		core("dragon_head", "Dragon Head", 0x2B1F33, 7, "The dragon's strength. All spells hit much harder, and Force runs deep.").damage(22).mana(F, 30);
 		core("beacon", "Beacon", 0x8FF5EA, 7, "A beacon's light in your hand: Haste and Speed while you hold it, every reserve runs deeper, and light spells gain power. It holds two more cores, set at a Wandwright's Bench, and carries all their powers.").element("light").mana(B, 15).mana(R, 15).mana(S, 15).mana(P, 15).mana(F, 15).ability("beacon");
 		core("dragon_egg", "Dragon Egg", 0x2A1238, 7, "The dragon's egg. Never lost when you die. Every reserve runs a tenth deeper, and sneak + right-click a block summons a waypoint: tie it to a colour, or open a portal to another realm.").mana(B, 10).mana(R, 10).mana(S, 10).mana(P, 10).mana(F, 10).ability("egg");
-		core("warden_heart", "Warden's Heart", 0x0F4050, 7, "The Warden's heart. Its ward does not break: held up, it stops every blow outright for almost nothing (a boss's power, a blast or a sonic boom still gets a quarter through), and you drift down while you hold it in the air. Its bolt is a sonic blast twice as strong. A high chance to strike twice as hard.").crit(20).ability("warden");
+		core("warden_heart", "Warden's Heart", 0x0F4050, 7, "The Warden's heart. Its ward does not break: held up, it stops every blow outright for almost nothing (a boss's power, a blast or a sonic boom still gets a quarter through), and you drift down while you hold it in the air. Its bolt is a sonic blast twice as strong, for a third of the Force. A high chance to strike twice as hard.").crit(20).ability("warden");
 	}
 
 	private WandParts() {

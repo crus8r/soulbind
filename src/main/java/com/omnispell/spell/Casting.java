@@ -41,6 +41,11 @@ public final class Casting {
 	/** Force mana per bolt: a full starting reserve is twelve bolts, then about one every ten seconds. */
 	public static final double BOLT_COST = 5.0;
 
+	/** What the wand's plain bolt costs in Force: the Warden's heart's sonic bolt costs a third as much. */
+	public static double boltCost(com.omnispell.item.WandParts.Core core) {
+		return core != null && core.has("warden") ? BOLT_COST / 3.0 : BOLT_COST;
+	}
+
 	/**
 	 * Left-click with a wand: cast the selected spell if it is ready. If the slot is
 	 * empty or the spell is still cooling, the wand throws a plain arcane bolt
@@ -62,12 +67,13 @@ public final class Casting {
 		}
 		if (BOLT_READY.getOrDefault(player.getUUID(), 0L) > now) return;
 		// The bolt is a convenience, not a free weapon: each one is paid for from the Force reserve.
-		if (!player.getAbilities().instabuild && com.omnispell.player.Mana.available(player, com.omnispell.player.ManaPool.FORCE) < BOLT_COST) {
+		double boltCost = boltCost(WandItem.effectiveCore(wand));
+		if (!player.getAbilities().instabuild && com.omnispell.player.Mana.available(player, com.omnispell.player.ManaPool.FORCE) < boltCost) {
 			player.sendOverlayMessage(Component.literal("Not enough Force mana for a bolt.").withStyle(ChatFormatting.GRAY));
 			BOLT_READY.put(player.getUUID(), now + 12);
 			return;
 		}
-		if (!player.getAbilities().instabuild) com.omnispell.player.Mana.spend(player, com.omnispell.player.ManaPool.FORCE, BOLT_COST);
+		if (!player.getAbilities().instabuild) com.omnispell.player.Mana.spend(player, com.omnispell.player.ManaPool.FORCE, boltCost);
 		BOLT_READY.put(player.getUUID(), now + 12);
 		ServerLevel level = player.level();
 		com.omnispell.item.WandParts.Core core = WandItem.effectiveCore(wand);

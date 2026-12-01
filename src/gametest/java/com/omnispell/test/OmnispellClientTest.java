@@ -4024,6 +4024,8 @@ public class OmnispellClientTest implements FabricClientGameTest {
 							"a dropped Warden's Heart and beacon wand are fireproof and kept; a blaze rod and a flint wand are not (" + heartSafe + ", " + wandSafe + ", " + rod.isAlive() + ")");
 					for (var dropped : java.util.List.of(heart, beaconWand, rod, plainWand)) dropped.discard();
 				}
+				check(Math.abs(com.omnispell.spell.Casting.boltCost(com.omnispell.item.WandParts.core("warden_heart")) - 5.0 / 3.0) < 1e-9
+						&& com.omnispell.spell.Casting.boltCost(com.omnispell.item.WandParts.core("flint")) == 5.0, "the Warden's heart's sonic bolt costs a third of the Force");
 				int preciousOdd = 0;
 				for (String precious : com.omnispell.block.WandBenchBlock.PRECIOUS) if (com.omnispell.block.WandBenchBlock.salvage(precious) < 1f || !com.omnispell.item.WandParts.CORES.containsKey(precious)) preciousOdd++;
 				check(preciousOdd == 0 && com.omnispell.block.WandBenchBlock.salvage("blaze_rod") == 0.6f, "the rarest cores always come back from the bench, the rest 60% of the time");
