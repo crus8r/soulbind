@@ -119,7 +119,7 @@ public final class Guide {
 		wands.add("THE WANDWRIGHT'S BENCH");
 		wands.add("Recipe: three amethyst shards along the top; obsidian, a smithing table, obsidian in the middle; three obsidian along the bottom.");
 		wands.add("A beacon wand has two sockets for more cores. Hold the wand, a core in your other hand, and use the bench: the core is set in and the wand gains all it does (its reserves, its strength, its powers). With both sockets full, the core set first comes back to you whole. Use the bench with your other hand empty to take the last core out.");
-		wands.add("Sneak and use the bench twice to take any wand apart. Each of its cores comes back 60% of the time; the wood and the rest are lost.");
+		wands.add("Sneak and use the bench twice to take any wand apart. Each of its cores comes back 60% of the time, and the rarest always do (Beacon, Warden's Heart, Nether Star, Dragon Egg, Dragon Head, Conduit, Heavy Core, Enchanted Apple, Heart of the Sea, Netherite, Wither Skull, Totem); the wood and the rest are lost.");
 		s.put("Wands", wands);
 		List<String> materials = new ArrayList<>();
 		materials.add("Every number here is exact, and it is what the game does. Four worn pieces of the same material give four times as much.");

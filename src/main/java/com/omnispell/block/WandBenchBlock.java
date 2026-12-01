@@ -28,11 +28,20 @@ import net.minecraft.world.phys.BlockHitResult;
 /**
  * The Wandwright's Bench. With a beacon-cored wand in hand: a core in your other hand is set into one of its two
  * sockets (if both are full, the one set first comes back to you whole); an empty other hand takes the last one
- * out. Sneak and use it twice to take any wand apart: each of its cores comes back with a 60% chance, the rest
- * of the wand is lost.
+ * out. Sneak and use it twice to take any wand apart: each of its cores comes back with a 60% chance (the
+ * irreplaceable ones always), the rest of the wand is lost.
  */
 public class WandBenchBlock extends Block {
 	public static final float SALVAGE = 0.6f;
+
+	/** Cores too rare to lose to the bench (boss hearts, the beacon, the egg and their like): they always come back. */
+	public static final java.util.Set<String> PRECIOUS = java.util.Set.of("beacon", "warden_heart", "nether_star", "dragon_egg", "dragon_head", "conduit",
+			"heavy_core", "enchanted_golden_apple", "heart_of_the_sea", "netherite_ingot", "wither_skeleton_skull", "totem_of_undying");
+
+	/** The chance a core comes back when its wand is taken apart. */
+	public static float salvage(String coreId) {
+		return PRECIOUS.contains(coreId) ? 1f : SALVAGE;
+	}
 	private static final Map<UUID, Long> ARMED = new HashMap<>();
 
 	public WandBenchBlock(Properties properties) {
@@ -110,7 +119,7 @@ public class WandBenchBlock extends Block {
 		Long armed = ARMED.get(player.getUUID());
 		if (armed == null || now - armed > 100) {
 			ARMED.put(player.getUUID(), now);
-			say(player, "Sneak and use the bench again to take this wand apart. Each core comes back 60% of the time; the rest is lost.", false);
+			say(player, "Sneak and use the bench again to take this wand apart. Each core comes back 60% of the time (the rarest always); the rest is lost.", false);
 			return;
 		}
 		ARMED.remove(player.getUUID());
@@ -120,7 +129,7 @@ public class WandBenchBlock extends Block {
 		player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
 		StringBuilder kept = new StringBuilder(), lost = new StringBuilder();
 		for (String id : cores) {
-			boolean back = player.getAbilities().instabuild || player.getRandom().nextFloat() < SALVAGE;
+			boolean back = player.getAbilities().instabuild || player.getRandom().nextFloat() < salvage(id);
 			if (back) give(player, WandParts.coreItem(id));
 			StringBuilder to = back ? kept : lost;
 			if (!to.isEmpty()) to.append(", ");

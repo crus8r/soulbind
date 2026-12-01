@@ -4009,6 +4009,9 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				com.omnispell.block.WandBenchBlock.use(p, bench);
 				p.setShiftKeyDown(false);
 				check(!WandItem.isWand(p.getMainHandItem()), "the second takes the wand apart (" + p.getMainHandItem() + ")");
+				int preciousOdd = 0;
+				for (String precious : com.omnispell.block.WandBenchBlock.PRECIOUS) if (com.omnispell.block.WandBenchBlock.salvage(precious) < 1f || !com.omnispell.item.WandParts.CORES.containsKey(precious)) preciousOdd++;
+				check(preciousOdd == 0 && com.omnispell.block.WandBenchBlock.salvage("blaze_rod") == 0.6f, "the rarest cores always come back from the bench, the rest 60% of the time");
 				lv.setBlockAndUpdate(bench, Blocks.AIR.defaultBlockState());
 				// Summoning a waypoint with the egg: 3 Phase; taking it back returns it; the egg then waits.
 				p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, WandItem.create("oak", "dragon_egg"));
