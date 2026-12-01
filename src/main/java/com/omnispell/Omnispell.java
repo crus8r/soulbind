@@ -265,6 +265,7 @@ public class Omnispell implements ModInitializer {
 			com.omnispell.world.Arcanist.onEntityLoad(entity, level);
 			com.omnispell.world.MagicMobs.onEntityLoad(entity, level);
 			com.omnispell.world.MagicMobs.onArrow(entity);
+			com.omnispell.item.Keepsakes.onEntityLoad(entity); // boss wands and the rarest cores never burn or despawn on the ground
 		});
 		net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.MOB_CONVERSION.register((previous, converted, params) -> com.omnispell.world.MagicMobs.onConversion(previous, converted));
 		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {

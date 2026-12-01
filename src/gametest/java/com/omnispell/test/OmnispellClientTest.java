@@ -4009,6 +4009,21 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				com.omnispell.block.WandBenchBlock.use(p, bench);
 				p.setShiftKeyDown(false);
 				check(!WandItem.isWand(p.getMainHandItem()), "the second takes the wand apart (" + p.getMainHandItem() + ")");
+				// Dropped, a boss wand and the rarest cores never burn or despawn; an everyday core does as it always did.
+				{
+					ServerLevel keepLevel = p.level();
+					var heart = new net.minecraft.world.entity.item.ItemEntity(keepLevel, p.getX() + 2, p.getY() + 1, p.getZ(), new ItemStack(OmniItems.WARDEN_HEART));
+					var beaconWand = new net.minecraft.world.entity.item.ItemEntity(keepLevel, p.getX() + 2, p.getY() + 1, p.getZ() + 1, WandItem.create("oak", "beacon"));
+					var rod = new net.minecraft.world.entity.item.ItemEntity(keepLevel, p.getX() + 2, p.getY() + 1, p.getZ() + 2, new ItemStack(Items.BLAZE_ROD));
+					var plainWand = new net.minecraft.world.entity.item.ItemEntity(keepLevel, p.getX() + 2, p.getY() + 1, p.getZ() + 3, WandItem.create("oak", "flint"));
+					for (var dropped : java.util.List.of(heart, beaconWand, rod, plainWand)) keepLevel.addFreshEntity(dropped);
+					boolean heartSafe = !heart.hurtServer(keepLevel, keepLevel.damageSources().lava(), 100f) && heart.isAlive() && heart.isPermanentlyInvulnerable();
+					boolean wandSafe = !beaconWand.hurtServer(keepLevel, keepLevel.damageSources().inFire(), 100f) && beaconWand.isAlive();
+					rod.hurtServer(keepLevel, keepLevel.damageSources().lava(), 100f);
+					check(heartSafe && wandSafe && !rod.isAlive() && !plainWand.isPermanentlyInvulnerable(),
+							"a dropped Warden's Heart and beacon wand are fireproof and kept; a blaze rod and a flint wand are not (" + heartSafe + ", " + wandSafe + ", " + rod.isAlive() + ")");
+					for (var dropped : java.util.List.of(heart, beaconWand, rod, plainWand)) dropped.discard();
+				}
 				int preciousOdd = 0;
 				for (String precious : com.omnispell.block.WandBenchBlock.PRECIOUS) if (com.omnispell.block.WandBenchBlock.salvage(precious) < 1f || !com.omnispell.item.WandParts.CORES.containsKey(precious)) preciousOdd++;
 				check(preciousOdd == 0 && com.omnispell.block.WandBenchBlock.salvage("blaze_rod") == 0.6f, "the rarest cores always come back from the bench, the rest 60% of the time");
