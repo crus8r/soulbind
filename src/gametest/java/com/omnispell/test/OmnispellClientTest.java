@@ -4116,6 +4116,37 @@ public class OmnispellClientTest implements FabricClientGameTest {
 					}
 				}
 				check(razzaDef != null, "and Razza waits at its centre");
+				// There is only ever one Razza: a second is sent away, coming back calls no other, and he keeps his wounds.
+				{
+					var first = com.omnispell.boss.Bosses.spawn(prison, new Vec3(0.5, com.omnispell.realm.RazzaRealm.FLOOR_Y + 1, 0.5), razzaDef);
+					var second = com.omnispell.boss.Bosses.spawn(prison, new Vec3(3.5, com.omnispell.realm.RazzaRealm.FLOOR_Y + 1, 0.5), razzaDef);
+					com.omnispell.realm.RazzaRealm.tick(s);
+					int razzas = 0;
+					net.minecraft.world.entity.LivingEntity survivor = null;
+					for (var e : prison.getAllEntities()) {
+						com.omnispell.boss.BossDef def = com.omnispell.boss.Bosses.defOf(e);
+						if (def != null && def.id.equals("razza") && e.isAlive()) {
+							razzas++;
+							survivor = (net.minecraft.world.entity.LivingEntity) e;
+						}
+					}
+					check(razzas == 1 && first != null && second != null, "of two Razzas, one is sent away (" + razzas + " left)");
+					survivor.setHealth(100f);
+					com.omnispell.realm.RazzaRealm.enter(p, prison, landed);
+					int razzasAfter = 0;
+					for (var e : prison.getAllEntities()) {
+						com.omnispell.boss.BossDef def = com.omnispell.boss.Bosses.defOf(e);
+						if (def != null && def.id.equals("razza") && e.isAlive()) razzasAfter++;
+					}
+					check(razzasAfter == 1 && survivor.isAlive() && survivor.getHealth() == 100f, "coming back calls no second Razza, and he keeps his wounds (" + razzasAfter + ", " + survivor.getHealth() + ")");
+					float max = survivor.getMaxHealth();
+					long razzaIdle = com.omnispell.realm.RazzaRealm.IDLE, mend = com.omnispell.realm.RazzaRealm.MEND;
+					check(com.omnispell.realm.RazzaRealm.mended(100f, max, razzaIdle) == 100f
+							&& Math.abs(com.omnispell.realm.RazzaRealm.mended(100f, max, razzaIdle + mend / 2) - Math.min(max, 100f + max / 2)) < 0.01f
+							&& com.omnispell.realm.RazzaRealm.mended(100f, max, razzaIdle + mend * 3) == max,
+							"left alone five minutes, he begins to mend, and is whole ten minutes later");
+					survivor.discard();
+				}
 				prison.setBlockAndUpdate(new BlockPos(9, com.omnispell.realm.RazzaRealm.FLOOR_Y + 2, 9), Blocks.AIR.defaultBlockState());
 				com.omnispell.realm.RazzaRealm.build(prison);
 				check(prison.getBlockState(new BlockPos(9, com.omnispell.realm.RazzaRealm.FLOOR_Y + 2, 9)).is(OmniItems.MYTHWOOD_LOG), "the mythwood grows back");

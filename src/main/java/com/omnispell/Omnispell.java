@@ -258,6 +258,7 @@ public class Omnispell implements ModInitializer {
 		});
 		ServerLivingEntityEvents.AFTER_DEATH.register(com.omnispell.boss.Bosses::onDeath);
 		ServerLivingEntityEvents.AFTER_DEATH.register(com.omnispell.realm.Realms::onDeath);
+		ServerLivingEntityEvents.AFTER_DEATH.register(com.omnispell.realm.RazzaRealm::onDeath);
 		ServerLivingEntityEvents.AFTER_DEATH.register(com.omnispell.familiar.Familiars::onDeath);
 		ServerLivingEntityEvents.AFTER_DEATH.register(com.omnispell.world.MagicMobs::onDeath);
 		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
@@ -281,6 +282,7 @@ public class Omnispell implements ModInitializer {
 			com.omnispell.spell.Zones.clear();
 			com.omnispell.spell.Deliveries.clear();
 			com.omnispell.spell.DragonEgg.clear();
+			com.omnispell.realm.RazzaRealm.clear();
 			com.omnispell.spell.Afflictions.clear();
 			com.omnispell.spell.Effigies.clear();
 			com.omnispell.spell.Auras.clear();
@@ -321,6 +323,7 @@ public class Omnispell implements ModInitializer {
 				for (ServerPlayer player : server.getPlayerList().getPlayers()) Mana.wandUpkeep(player);
 			}
 			if (tick % 20 == 0) {
+				com.omnispell.realm.RazzaRealm.tick(server);
 				for (ServerPlayer player : server.getPlayerList().getPlayers()) {
 					Mana.regenerate(player);
 					com.omnispell.boss.BossAltarBlock.wakeNear(player);

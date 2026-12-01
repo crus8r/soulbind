@@ -29,6 +29,11 @@ import net.minecraft.world.phys.Vec3;
  * mythwood grows. A Dragon Egg wand's waypoint opens the way; Razza waits at the centre whenever he is not
  * already loose; the exit sends you back where you came from. The mythwood trees grow back each time
  * someone arrives.
+ *
+ * There is only ever one Razza. The world remembers which he is (in omnispell-razza.json), so coming back before
+ * he has loaded never calls a second, and any other that turns up is sent away. He keeps the wounds you gave him;
+ * once no one has been in his prison for five minutes he begins to mend (to full over ten more), and the prison's
+ * floor, rim and pillars are made whole again.
  */
 public final class RazzaRealm {
 	private RazzaRealm() {
@@ -40,6 +45,116 @@ public final class RazzaRealm {
 	public static final BlockPos ARRIVAL = new BlockPos(0, FLOOR_Y + 1, 13);
 	public static final BlockPos EXIT = new BlockPos(0, FLOOR_Y + 1, 16);
 	private static final int[][] TREES = {{9, 9}, {-9, 9}, {9, -9}, {-9, -9}, {13, 0}, {-13, 0}};
+
+	/** No one in the prison this long, and Razza and his domain begin to mend. */
+	public static final long IDLE = 5 * 60 * 20;
+	/** From then, how long until he is whole. */
+	public static final long MEND = 10 * 60 * 20;
+
+	/** What the world remembers of Razza: which he is, and when someone was last in his prison (overworld time). */
+	static final class Record {
+		String uuid;
+		long lastPresence;
+	}
+
+	private static Record record;
+
+	private static java.nio.file.Path file(net.minecraft.server.MinecraftServer server) {
+		return server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT).resolve("omnispell-razza.json");
+	}
+
+	static Record record(net.minecraft.server.MinecraftServer server) {
+		if (record == null) {
+			try {
+				java.nio.file.Path f = file(server);
+				record = java.nio.file.Files.exists(f) ? new com.google.gson.Gson().fromJson(java.nio.file.Files.readString(f), Record.class) : null;
+			} catch (Exception e) {
+				Omnispell.LOG.warn("Could not read Razza's record", e);
+			}
+			if (record == null) record = new Record();
+		}
+		return record;
+	}
+
+	private static void save(net.minecraft.server.MinecraftServer server) {
+		try {
+			java.nio.file.Files.writeString(file(server), new com.google.gson.Gson().toJson(record(server)));
+		} catch (Exception e) {
+			Omnispell.LOG.warn("Could not save Razza's record", e);
+		}
+	}
+
+	/** Forget the cached record when the world closes (a different world may open next). */
+	public static void clear() {
+		record = null;
+	}
+
+	private static java.util.UUID known(net.minecraft.server.MinecraftServer server) {
+		String id = record(server).uuid;
+		try {
+			return id == null ? null : java.util.UUID.fromString(id);
+		} catch (IllegalArgumentException e) {
+			return null;
+		}
+	}
+
+	private static void remember(net.minecraft.server.MinecraftServer server, Entity razza) {
+		record(server).uuid = razza == null ? null : razza.getUUID().toString();
+		save(server);
+	}
+
+	/** How long the prison has stood empty (0 if someone is there or no one ever came). */
+	public static long idle(net.minecraft.server.MinecraftServer server) {
+		long last = record(server).lastPresence;
+		return last <= 0 ? 0 : Math.max(0, server.overworld().getGameTime() - last);
+	}
+
+	/** Razza mends after the prison has stood empty a while: nothing for five minutes, then to full over ten. */
+	public static float mended(float health, float max, long idle) {
+		if (idle <= IDLE) return health;
+		return Math.min(max, health + max * (float) Math.min(1.0, (idle - IDLE) / (double) MEND));
+	}
+
+	private static boolean isRazza(Entity e) {
+		BossDef def = Bosses.defOf(e);
+		return def != null && def.id.equals("razza");
+	}
+
+	private static void call(ServerLevel realm) {
+		Entity razza = Bosses.spawn(realm, new Vec3(0.5, FLOOR_Y + 1, 0.5), BossDef.ALL.get("razza"));
+		if (razza == null) return;
+		remember(realm.getServer(), razza);
+		for (ServerPlayer p : realm.players()) p.sendSystemMessage(Component.literal("Razza, the Unbound, turns to face you.").withStyle(ChatFormatting.DARK_PURPLE));
+	}
+
+	/** Razza is slain: the next to come finds a new one waiting. */
+	public static void onDeath(net.minecraft.world.entity.LivingEntity entity, net.minecraft.world.damagesource.DamageSource source) {
+		if (!is(entity.level()) || !isRazza(entity)) return;
+		var server = entity.level().getServer();
+		if (entity.getUUID().equals(known(server))) remember(server, null);
+	}
+
+	/** Once a second: while someone is in the prison, note it, and send away any Razza that is not the one. */
+	public static void tick(net.minecraft.server.MinecraftServer server) {
+		ServerLevel realm = server.getLevel(KEY);
+		if (realm == null || realm.players().isEmpty()) return;
+		Record r = record(server);
+		long now = server.overworld().getGameTime();
+		boolean minute = now - r.lastPresence >= 1200;
+		r.lastPresence = now;
+		java.util.UUID one = known(server);
+		Entity kept = one == null ? null : realm.getEntity(one);
+		for (Entity e : realm.getAllEntities()) {
+			if (!isRazza(e) || !e.isAlive()) continue;
+			if (kept == null || !kept.isAlive()) { // no Razza on record here: this one is him
+				kept = e;
+				remember(server, e);
+				continue;
+			}
+			if (e != kept) e.discard(); // a second Razza: there is only ever one
+		}
+		if (minute) save(server);
+	}
 
 	public static boolean is(Level level) {
 		return level.dimension() == KEY;
@@ -53,31 +168,54 @@ public final class RazzaRealm {
 			return;
 		}
 		if (!is(from)) PlayerStore.get(player).razzaReturn = from.dimension().identifier() + " " + returnTo.getX() + " " + (returnTo.getY() + 1) + " " + returnTo.getZ();
-		build(realm);
+		var server = from.getServer();
+		long idle = idle(server);
+		boolean empty = realm.players().isEmpty();
+		build(realm, empty && idle > IDLE); // left alone long enough, the prison is made whole again
 		player.teleportTo(realm, ARRIVAL.getX() + 0.5, ARRIVAL.getY(), ARRIVAL.getZ() + 0.5, java.util.Set.of(), 180f, 0f, true);
 		player.setPortalCooldown();
 		player.fallDistance = 0;
 		realm.sendParticles(ParticleTypes.REVERSE_PORTAL, ARRIVAL.getX() + 0.5, ARRIVAL.getY() + 1, ARRIVAL.getZ() + 0.5, 50, 0.4, 0.8, 0.4, 0.05);
 		realm.playSound(null, ARRIVAL, SoundEvents.PORTAL_TRAVEL, SoundSource.AMBIENT, 0.3f, 0.7f);
-		if (!razzaHere(realm)) {
-			Bosses.spawn(realm, new Vec3(0.5, FLOOR_Y + 1, 0.5), BossDef.ALL.get("razza"));
-			for (ServerPlayer p : realm.players()) p.sendSystemMessage(Component.literal("Razza, the Unbound, turns to face you.").withStyle(ChatFormatting.DARK_PURPLE));
+		record(server).lastPresence = server.overworld().getGameTime();
+		save(server);
+		java.util.UUID one = known(server);
+		if (one == null) {
+			// No Razza on record: one already here (from before the world kept a record) is him; otherwise call him.
+			Entity found = null;
+			for (Entity e : realm.getAllEntities()) if (isRazza(e) && e.isAlive()) found = e;
+			if (found != null) remember(server, found);
+			else call(realm);
+		} else {
+			// He is on record: his part of the prison may not have loaded yet, so wait for him rather than call another.
+			long away = empty ? idle : 0;
+			awaitRazza(realm, one, away, 0);
 		}
 		player.sendOverlayMessage(Component.literal("Razza's Prison").withStyle(ChatFormatting.DARK_PURPLE));
 	}
 
-	private static boolean razzaHere(ServerLevel realm) {
-		for (Entity e : realm.getAllEntities()) {
-			BossDef def = Bosses.defOf(e);
-			if (def != null && def.id.equals("razza") && e.isAlive()) return true;
+	/** Look for the Razza on record for up to five seconds; he mends for the time the prison stood empty. If he never appears, call him anew. */
+	private static void awaitRazza(ServerLevel realm, java.util.UUID one, long idle, int waited) {
+		Entity e = realm.getEntity(one);
+		if (e instanceof net.minecraft.world.entity.LivingEntity razza && razza.isAlive()) {
+			razza.setHealth(mended(razza.getHealth(), razza.getMaxHealth(), idle));
+			return;
 		}
-		return false;
+		if (waited >= 100) {
+			if (one.equals(known(realm.getServer()))) call(realm);
+			return;
+		}
+		com.omnispell.spell.Tasks.later(10, () -> awaitRazza(realm, one, idle, waited + 10));
 	}
 
-	/** Raises the chamber the first time; after that, only grows back the trees. */
+	/** Raises the chamber the first time; after that, only grows back the trees, unless it is to be made whole again. */
 	public static void build(ServerLevel realm) {
+		build(realm, false);
+	}
+
+	public static void build(ServerLevel realm, boolean restore) {
 		for (int cx = -2; cx <= 1; cx++) for (int cz = -2; cz <= 1; cz++) realm.getChunk(cx, cz);
-		if (!realm.getBlockState(new BlockPos(0, FLOOR_Y, 0)).is(Blocks.CHISELED_POLISHED_BLACKSTONE)) {
+		if (restore || !realm.getBlockState(new BlockPos(0, FLOOR_Y, 0)).is(Blocks.CHISELED_POLISHED_BLACKSTONE)) {
 			BlockState floor = Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState();
 			for (int x = -RADIUS; x <= RADIUS; x++) {
 				for (int z = -RADIUS; z <= RADIUS; z++) {
