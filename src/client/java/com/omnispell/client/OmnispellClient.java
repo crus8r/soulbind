@@ -30,11 +30,14 @@ public class OmnispellClient implements ClientModInitializer {
 	/** How soon a second click makes a double-click, in ticks. */
 	private static final int DOUBLE_CLICK = 5;
 
-	/** Does a click with this wand wait for a possible second? Only a Dragon Egg wand, and only while its double-click is on. */
-	private static boolean eggDouble(net.minecraft.world.entity.player.Player player, boolean sneaking) {
+	private static boolean eggWand(net.minecraft.world.entity.player.Player player) {
 		net.minecraft.world.item.ItemStack wand = player.getMainHandItem();
-		if (!WandItem.isWand(wand) || !WandItem.effectiveCore(wand).has("egg")) return false;
-		return sneaking ? ClientSettings.get().eggBlink : ClientSettings.get().eggDig;
+		return WandItem.isWand(wand) && WandItem.effectiveCore(wand).has("egg");
+	}
+
+	/** Does a click with this wand wait for a possible second? Only a sneaking click on a Dragon Egg wand, and only while its bite is on: a plain click casts at once. */
+	private static boolean eggDouble(net.minecraft.world.entity.player.Player player, boolean sneaking) {
+		return sneaking && eggWand(player) && ClientSettings.get().eggDig;
 	}
 
 	@Override
@@ -76,10 +79,10 @@ public class OmnispellClient implements ClientModInitializer {
 				boolean sneaking = player.isShiftKeyDown();
 				int single = sneaking ? -2 : -1;
 				if (eggDouble(player, sneaking)) {
-					// A Dragon Egg wand: two clicks close together bite (or, sneaking, blink) instead of doing a click's work twice.
+					// A Dragon Egg wand: two sneaking clicks close together bite instead of switching spells twice.
 					if (pendingClick == single && ClientState.clientTick - pendingAt <= DOUBLE_CLICK) {
 						pendingClick = 0;
-						ClientPlayNetworking.send(new OmniNet.CastSpell(sneaking ? -5 : -4));
+						ClientPlayNetworking.send(new OmniNet.CastSpell(-4));
 					} else {
 						if (pendingClick != 0) ClientPlayNetworking.send(new OmniNet.CastSpell(pendingClick));
 						pendingClick = single;
@@ -95,6 +98,13 @@ public class OmnispellClient implements ClientModInitializer {
 				player.swing(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, true);
 			}
 			return true;
+		});
+		// Right-click with a Dragon Egg wand (not sneaking): a blink where you look, while the ward rises as ever.
+		net.fabricmc.fabric.api.event.player.UseItemCallback.EVENT.register((player, world, hand) -> {
+			if (world.isClientSide() && hand == net.minecraft.world.InteractionHand.MAIN_HAND && !player.isShiftKeyDown() && eggWand(player) && ClientSettings.get().eggBlink) {
+				ClientPlayNetworking.send(new OmniNet.CastSpell(-5));
+			}
+			return net.minecraft.world.InteractionResult.PASS;
 		});
 		// Armor shows its charm slots, and what is set in them.
 		net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> {

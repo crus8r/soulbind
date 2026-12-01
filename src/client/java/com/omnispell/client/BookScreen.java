@@ -845,15 +845,15 @@ public class BookScreen extends Screen {
 			g.text(font(), "Dragon Egg:", digX - font().width("Dragon Egg:") - 5, wy - 18, 0xFF9C8AC8, false);
 			if (over(digX, wy - 20, digW, 12)) {
 				tooltip = new ArrayList<>();
-				tooltip.add(Component.literal("On: double-click with a Dragon Egg wand to bite through the plain blocks where you look (" + com.omnispell.spell.DragonEgg.DIG_COST + " Phase)."));
-				tooltip.add(Component.literal("Ores and special blocks stay; harder stone, fewer blocks. A click then waits a moment to see if a second follows.").withStyle(net.minecraft.ChatFormatting.GRAY));
-				tooltip.add(Component.literal("Off: a click does what it always does, at once.").withStyle(net.minecraft.ChatFormatting.GRAY));
+				tooltip.add(Component.literal("On: sneak and double-click with a Dragon Egg wand to bite through the plain blocks where you look (" + com.omnispell.spell.DragonEgg.DIG_COST + " Phase)."));
+				tooltip.add(Component.literal("Ores and special blocks stay; harder stone, fewer blocks. A sneaking click then waits a moment to see if a second follows.").withStyle(net.minecraft.ChatFormatting.GRAY));
+				tooltip.add(Component.literal("Off: a sneaking click switches spells at once.").withStyle(net.minecraft.ChatFormatting.GRAY));
 			}
 			if (over(blinkX, wy - 20, blinkW, 12)) {
 				tooltip = new ArrayList<>();
-				tooltip.add(Component.literal("On: sneak and double-click with a Dragon Egg wand to blink up to " + (int) com.omnispell.spell.DragonEgg.BLINK_REACH + " blocks where you look ("
+				tooltip.add(Component.literal("On: right-click with a Dragon Egg wand to blink up to " + (int) com.omnispell.spell.DragonEgg.BLINK_REACH + " blocks where you look ("
 						+ com.omnispell.spell.DragonEgg.BLINK_COST + " Phase, " + com.omnispell.spell.DragonEgg.BLINK_COOLDOWN / 20 + "s to recharge)."));
-				tooltip.add(Component.literal("Off: sneak-clicking switches spells, at once.").withStyle(net.minecraft.ChatFormatting.GRAY));
+				tooltip.add(Component.literal("Holding right-click still raises the ward. Off: right-click only raises the ward.").withStyle(net.minecraft.ChatFormatting.GRAY));
 			}
 		}
 		if (over(eggX, wy - 2, eggW, 12)) {

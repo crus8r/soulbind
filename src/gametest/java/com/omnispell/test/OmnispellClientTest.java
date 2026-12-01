@@ -4656,7 +4656,22 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				boolean blinked = com.omnispell.spell.DragonEgg.blink(p, eggWand);
 				double moved = p.position().distanceTo(blinkFrom);
 				check(blinked && moved > 5 && moved <= com.omnispell.spell.DragonEgg.BLINK_REACH + 0.5 && !com.omnispell.spell.DragonEgg.blink(p, eggWand),
-						"sneak and double-click blinks you " + String.format("%.1f", moved) + " blocks where you look, then the egg must gather itself");
+						"right-click blinks you " + String.format("%.1f", moved) + " blocks where you look, then the egg must gather itself");
+				// Looking a little down at the ground ahead (as you do walking), it still carries you forward, over a step.
+				p.teleportTo(eLevel, eggHome[0].x, eggHome[0].y, eggHome[0].z, java.util.Set.of(), 180f, 20f, true);
+				p.setYRot(180f);
+				p.setXRot(20f);
+				eLevel.setBlockAndUpdate(eAt.offset(0, 0, -4), Blocks.STONE.defaultBlockState());
+				eLevel.setBlockAndUpdate(eAt.offset(0, 0, -5), Blocks.STONE.defaultBlockState());
+				com.omnispell.spell.DragonEgg.clear();
+				PlayerStore.get(p).mana[com.omnispell.player.ManaPool.PHASE.ordinal()] = com.omnispell.player.Mana.max(p, com.omnispell.player.ManaPool.PHASE);
+				Vec3 lookingDown = p.position();
+				boolean walked = com.omnispell.spell.DragonEgg.blink(p, eggWand);
+				double ahead = lookingDown.z - p.getZ();
+				check(walked && ahead > 5, "looking a little down, the blink still carries you forward over the ground (" + String.format("%.1f", ahead) + " blocks)");
+				eLevel.setBlockAndUpdate(eAt.offset(0, 0, -4), Blocks.AIR.defaultBlockState());
+				eLevel.setBlockAndUpdate(eAt.offset(0, 0, -5), Blocks.AIR.defaultBlockState());
+				p.setXRot(0f);
 				p.teleportTo(eLevel, eggHome[0].x, eggHome[0].y, eggHome[0].z, java.util.Set.of(), 180f, 0f, true);
 				// The breath: it burns a zombie, never a player.
 				var z = EntityTypes.ZOMBIE.create(eLevel, EntitySpawnReason.COMMAND);
