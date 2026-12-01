@@ -525,6 +525,49 @@ public final class Terraform {
 	 * Steps the player up to this many blocks the way they look, to the furthest spot with room to stand that
 	 * they can see, never across the door of a sealed lair. Returns null if it worked, or why it did not.
 	 */
+	/**
+	 * The Dragon Egg's bite: takes out the plain blocks around where you look, within reach, nearest first, and drops
+	 * nothing. Ores, block entities, Omnispell's own blocks, spawners and a sealed lair's walls stay. Each block costs
+	 * its hardness (at most 12) from the budget, so harder stone goes fewer at a time. Returns how many were taken,
+	 * or -1 (having said why) when there is nothing in reach.
+	 */
+	public static int bite(ServerPlayer p, double reach, double budget) {
+		ServerLevel level = p.level();
+		BlockHitResult hit = Targeting.block(p, reach);
+		if (hit.getType() == HitResult.Type.MISS) {
+			p.sendOverlayMessage(net.minecraft.network.chat.Component.literal("Nothing in reach to bite."));
+			return -1;
+		}
+		Vec3 at = hit.getLocation();
+		BlockPos centre = hit.getBlockPos();
+		Lairs.Guard guard = new Lairs.Guard(level);
+		java.util.List<BlockPos> around = new java.util.ArrayList<>();
+		for (BlockPos pos : BlockPos.betweenClosed(centre.offset(-2, -2, -2), centre.offset(2, 2, 2))) {
+			if (Vec3.atCenterOf(pos).distanceToSqr(at) <= 1.9 * 1.9) around.add(pos.immutable());
+		}
+		around.sort(java.util.Comparator.comparingDouble(pos -> Vec3.atCenterOf(pos).distanceToSqr(at)));
+		int taken = 0;
+		for (BlockPos pos : around) {
+			BlockState state = level.getBlockState(pos);
+			if (!removable(level, pos, state, 5) || guard.tierNeeded(pos) > 5) continue;
+			double cost = Math.max(0.3, Math.min(12, state.getDestroySpeed(level, pos)));
+			if (cost > budget) {
+				if (taken > 0) break;
+				if (budget < 12) continue; // only a first, full bite takes even one of the hardest
+			}
+			budget -= cost;
+			if (Masonry.isConjured(pos)) Masonry.breakBlock(level, pos);
+			else level.destroyBlock(pos, false);
+			taken++;
+			if (budget <= 0) break;
+		}
+		if (taken > 0) {
+			level.sendParticles(net.minecraft.core.particles.PowerParticleOption.create(net.minecraft.core.particles.ParticleTypes.DRAGON_BREATH, 1f), at.x, at.y, at.z, 24, 0.8, 0.8, 0.8, 0.02);
+			level.playSound(null, centre, SoundEvents.ENDER_DRAGON_FLAP, SoundSource.PLAYERS, 0.7f, 1.3f);
+		}
+		return taken;
+	}
+
 	public static String blink(ServerPlayer p, ServerLevel level, double max) {
 		Vec3 look = p.getLookAngle();
 		Vec3 best = null;

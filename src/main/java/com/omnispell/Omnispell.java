@@ -87,6 +87,14 @@ public class Omnispell implements ModInitializer {
 			ServerPlayer player = context.player();
 			ItemStack wand = WandItem.heldWand(player);
 			if (wand.isEmpty()) return;
+			if (payload.slot() == -4) {
+				com.omnispell.spell.DragonEgg.dig(player, wand); // a Dragon Egg wand, double-clicked
+				return;
+			}
+			if (payload.slot() == -5) {
+				com.omnispell.spell.DragonEgg.blink(player, wand); // sneaking, double-clicked
+				return;
+			}
 			if (payload.slot() == -3) {
 				com.omnispell.player.AirWalk.toggle(player);
 				return;
@@ -272,6 +280,7 @@ public class Omnispell implements ModInitializer {
 			com.omnispell.spell.Trails.clear();
 			com.omnispell.spell.Zones.clear();
 			com.omnispell.spell.Deliveries.clear();
+			com.omnispell.spell.DragonEgg.clear();
 			com.omnispell.spell.Afflictions.clear();
 			com.omnispell.spell.Effigies.clear();
 			com.omnispell.spell.Auras.clear();
@@ -295,6 +304,7 @@ public class Omnispell implements ModInitializer {
 			com.omnispell.spell.Trails.tick(server);
 			com.omnispell.spell.Zones.tick(server);
 			com.omnispell.spell.Deliveries.tick(server);
+			com.omnispell.spell.DragonEgg.tick(server);
 			com.omnispell.spell.Afflictions.tick(server);
 			com.omnispell.spell.Auras.tick(server);
 			com.omnispell.spell.Hex.tick(server);

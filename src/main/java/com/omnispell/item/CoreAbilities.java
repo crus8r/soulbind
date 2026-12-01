@@ -122,6 +122,9 @@ public final class CoreAbilities {
 			case "wither" -> target.addEffect(new MobEffectInstance(MobEffects.WITHER, 80, 1), player);
 			case "wither_rose" -> target.addEffect(new MobEffectInstance(MobEffects.WITHER, 100, 0), player);
 			case "glow" -> target.addEffect(new MobEffectInstance(MobEffects.GLOWING, 120, 0), player);
+			case "egg" -> {
+				if (first) com.omnispell.spell.DragonEgg.breath(player, target.position()); // a small cloud of dragon's breath where it struck
+			}
 			case "fermented" -> target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 80, 0), player);
 			case "puffer" -> target.addEffect(new MobEffectInstance(MobEffects.POISON, 80, 0), player);
 			case "slime" -> target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 40, 1), player);

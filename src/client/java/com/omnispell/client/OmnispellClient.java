@@ -24,6 +24,18 @@ public class OmnispellClient implements ClientModInitializer {
 
 	private static boolean sprintWasDown;
 	private static int sprintTicks = 100;
+	/** A Dragon Egg wand's click waiting a moment to see if a second follows (-1 plain, -2 sneaking; 0 none). */
+	private static int pendingClick;
+	private static long pendingAt;
+	/** How soon a second click makes a double-click, in ticks. */
+	private static final int DOUBLE_CLICK = 5;
+
+	/** Does a click with this wand wait for a possible second? Only a Dragon Egg wand, and only while its double-click is on. */
+	private static boolean eggDouble(net.minecraft.world.entity.player.Player player, boolean sneaking) {
+		net.minecraft.world.item.ItemStack wand = player.getMainHandItem();
+		if (!WandItem.isWand(wand) || !WandItem.effectiveCore(wand).has("egg")) return false;
+		return sneaking ? ClientSettings.get().eggBlink : ClientSettings.get().eggDig;
+	}
 
 	@Override
 	public void onInitializeClient() {
@@ -51,12 +63,35 @@ public class OmnispellClient implements ClientModInitializer {
 				}
 			}
 			sprintWasDown = down;
+			// A lone click on a Dragon Egg wand, once no second has followed: it does what a click always does.
+			if (pendingClick != 0 && ClientState.clientTick - pendingAt > DOUBLE_CLICK) {
+				ClientPlayNetworking.send(new OmniNet.CastSpell(pendingClick));
+				pendingClick = 0;
+			}
 		});
 		// Left-click with a wand in the main hand casts the selected spell (sneak: next slot) instead of punching.
 		net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback.EVENT.register((client, player, clickCount) -> {
 			if (!WandItem.isWand(player.getMainHandItem())) return false;
 			if (clickCount > 0) {
-				ClientPlayNetworking.send(new OmniNet.CastSpell(player.isShiftKeyDown() ? -2 : -1));
+				boolean sneaking = player.isShiftKeyDown();
+				int single = sneaking ? -2 : -1;
+				if (eggDouble(player, sneaking)) {
+					// A Dragon Egg wand: two clicks close together bite (or, sneaking, blink) instead of doing a click's work twice.
+					if (pendingClick == single && ClientState.clientTick - pendingAt <= DOUBLE_CLICK) {
+						pendingClick = 0;
+						ClientPlayNetworking.send(new OmniNet.CastSpell(sneaking ? -5 : -4));
+					} else {
+						if (pendingClick != 0) ClientPlayNetworking.send(new OmniNet.CastSpell(pendingClick));
+						pendingClick = single;
+						pendingAt = ClientState.clientTick;
+					}
+				} else {
+					if (pendingClick != 0) {
+						ClientPlayNetworking.send(new OmniNet.CastSpell(pendingClick));
+						pendingClick = 0;
+					}
+					ClientPlayNetworking.send(new OmniNet.CastSpell(single));
+				}
 				player.swing(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, true);
 			}
 			return true;

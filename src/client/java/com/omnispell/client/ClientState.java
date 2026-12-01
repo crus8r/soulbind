@@ -95,6 +95,18 @@ public final class ClientState {
 
 	public static long clientTick;
 
+	/** Does this player carry a Dragon Egg wand (in hand, hotbar or pack)? */
+	public static boolean hasEggWand() {
+		var player = net.minecraft.client.Minecraft.getInstance().player;
+		if (player == null) return false;
+		var inv = player.getInventory();
+		for (int i = 0; i < inv.getContainerSize(); i++) {
+			var stack = inv.getItem(i);
+			if (com.omnispell.item.WandItem.isWand(stack) && com.omnispell.item.WandItem.effectiveCore(stack).has("egg")) return true;
+		}
+		return false;
+	}
+
 	private ClientState() {
 	}
 

@@ -17,6 +17,9 @@ public final class ClientSettings {
 	public boolean showCoords = true;
 	/** Dark sight: how much of the Night Vision look you always have, 0 (off) to 1 (full). */
 	public float darkSight = 0.3f;
+	/** A Dragon Egg wand: double-click bites through blocks; sneak and double-click blinks. */
+	public boolean eggDig = true;
+	public boolean eggBlink = true;
 
 	private static ClientSettings instance;
 

@@ -94,7 +94,10 @@ public final class Casting {
 			}
 			level.playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_HIT, SoundSource.PLAYERS, 0.7f, 1.6f);
 		}
-		if (target != null) target.hurtServer(level, level.damageSources().indirectMagic(player, player), damage);
+		if (target != null) {
+			target.hurtServer(level, level.damageSources().indirectMagic(player, player), damage);
+			if (core.has("egg")) DragonEgg.breath(player, target.position()); // the Dragon Egg's breath follows the bolt too
+		}
 	}
 
 	public static void cast(ServerPlayer player, ItemStack wand, int slot) {

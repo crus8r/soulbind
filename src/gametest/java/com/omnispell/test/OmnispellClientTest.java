@@ -4544,6 +4544,82 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				p.teleportTo(mLevel, cHome[0].x, cHome[0].y, cHome[0].z, java.util.Set.of(), 0f, 0f, true);
 			});
 			context.waitTicks(3);
+			// ---- The Dragon Egg's own workings: breath on every attack, a bite through plain blocks, a blink.
+			Vec3[] eggHome = new Vec3[1];
+			net.minecraft.world.entity.monster.zombie.Zombie[] breathed = new net.minecraft.world.entity.monster.zombie.Zombie[1];
+			float[] breathedFrom = new float[1];
+			server.runOnServer(s -> {
+				ServerPlayer p = player(s);
+				p.teleportTo(p.level(), cHome[0].x - 140, cHome[0].y, cHome[0].z + 140, java.util.Set.of(), 180f, 0f, true);
+			});
+			context.waitTicks(20);
+			server.runOnServer(s -> {
+				ServerPlayer p = player(s);
+				ServerLevel eLevel = p.level();
+				BlockPos eAt = p.blockPosition();
+				eggHome[0] = p.position();
+				for (BlockPos pos : BlockPos.betweenClosed(eAt.offset(-6, -1, -12), eAt.offset(6, -1, 6))) eLevel.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+				for (BlockPos pos : BlockPos.betweenClosed(eAt.offset(-6, 0, -12), eAt.offset(6, 6, 6))) eLevel.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+				ItemStack eggWand = WandItem.create("oak", "dragon_egg");
+				ItemStack keptHand = p.getMainHandItem().copy();
+				p.getInventory().setItem(p.getInventory().getSelectedSlot(), eggWand);
+				// A wall of stone three blocks ahead, with a diamond ore in its face.
+				for (BlockPos pos : BlockPos.betweenClosed(eAt.offset(-2, 0, -4), eAt.offset(2, 4, -3))) eLevel.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+				eLevel.setBlockAndUpdate(eAt.offset(0, 1, -3), Blocks.DIAMOND_ORE.defaultBlockState());
+				p.snapTo(eAt.getX() + 0.5, eAt.getY(), eAt.getZ() + 0.5, 180f, 0f);
+				p.setYRot(180f);
+				p.setXRot(0f);
+				com.omnispell.spell.DragonEgg.clear();
+				PlayerStore.get(p).mana[com.omnispell.player.ManaPool.PHASE.ordinal()] = com.omnispell.player.Mana.max(p, com.omnispell.player.ManaPool.PHASE);
+				boolean bit = com.omnispell.spell.DragonEgg.dig(p, eggWand);
+				int stoneLeft = 0;
+				for (BlockPos pos : BlockPos.betweenClosed(eAt.offset(-2, 0, -4), eAt.offset(2, 4, -3))) if (eLevel.getBlockState(pos).is(Blocks.STONE)) stoneLeft++;
+				int drops = eLevel.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(eAt).inflate(8), e -> true).size();
+				check(bit && stoneLeft < 49 && stoneLeft >= 49 - 14 && eLevel.getBlockState(eAt.offset(0, 1, -3)).is(Blocks.DIAMOND_ORE) && drops == 0,
+						"a Dragon Egg wand's bite takes the stone where you look (" + (49 - stoneLeft) + " blocks), leaves the diamond ore, and drops nothing");
+				check(!com.omnispell.spell.DragonEgg.dig(p, eggWand), "and must wait a moment before it bites again");
+				// Deepslate: fewer at a time. Obsidian: one.
+				for (BlockPos pos : BlockPos.betweenClosed(eAt.offset(-2, 0, -4), eAt.offset(2, 4, -3))) eLevel.setBlockAndUpdate(pos, Blocks.DEEPSLATE.defaultBlockState());
+				com.omnispell.spell.DragonEgg.clear();
+				com.omnispell.spell.DragonEgg.dig(p, eggWand);
+				int slateGone = 0;
+				for (BlockPos pos : BlockPos.betweenClosed(eAt.offset(-2, 0, -4), eAt.offset(2, 4, -3))) if (!eLevel.getBlockState(pos).is(Blocks.DEEPSLATE)) slateGone++;
+				for (BlockPos pos : BlockPos.betweenClosed(eAt.offset(-2, 0, -4), eAt.offset(2, 4, -3))) eLevel.setBlockAndUpdate(pos, Blocks.OBSIDIAN.defaultBlockState());
+				com.omnispell.spell.DragonEgg.clear();
+				com.omnispell.spell.DragonEgg.dig(p, eggWand);
+				int obsidianGone = 0;
+				for (BlockPos pos : BlockPos.betweenClosed(eAt.offset(-2, 0, -4), eAt.offset(2, 4, -3))) if (!eLevel.getBlockState(pos).is(Blocks.OBSIDIAN)) obsidianGone++;
+				check(slateGone >= 3 && slateGone <= 7 && obsidianGone == 1, "harder stone goes fewer at a time: " + slateGone + " deepslate, " + obsidianGone + " obsidian");
+				for (BlockPos pos : BlockPos.betweenClosed(eAt.offset(-2, 0, -4), eAt.offset(2, 4, -3))) eLevel.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+				// The blink: a short way where you look, then a wait.
+				com.omnispell.spell.DragonEgg.clear();
+				PlayerStore.get(p).mana[com.omnispell.player.ManaPool.PHASE.ordinal()] = com.omnispell.player.Mana.max(p, com.omnispell.player.ManaPool.PHASE);
+				Vec3 blinkFrom = p.position();
+				boolean blinked = com.omnispell.spell.DragonEgg.blink(p, eggWand);
+				double moved = p.position().distanceTo(blinkFrom);
+				check(blinked && moved > 5 && moved <= com.omnispell.spell.DragonEgg.BLINK_REACH + 0.5 && !com.omnispell.spell.DragonEgg.blink(p, eggWand),
+						"sneak and double-click blinks you " + String.format("%.1f", moved) + " blocks where you look, then the egg must gather itself");
+				p.teleportTo(eLevel, eggHome[0].x, eggHome[0].y, eggHome[0].z, java.util.Set.of(), 180f, 0f, true);
+				// The breath: it burns a zombie, never a player.
+				var z = EntityTypes.ZOMBIE.create(eLevel, EntitySpawnReason.COMMAND);
+				z.snapTo(eAt.getX() + 0.5, eAt.getY(), eAt.getZ() - 5.5, 0f, 0f);
+				z.setNoAi(true);
+				z.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.FIRE_RESISTANCE, 2000, 0));
+				eLevel.addFreshEntity(z);
+				breathed[0] = z;
+				breathedFrom[0] = z.getHealth();
+				com.omnispell.item.CoreAbilities.onStrike(p, z, 1f, false, true);
+				check(!com.omnispell.spell.DragonEgg.burns(p, p) && com.omnispell.spell.DragonEgg.burns(p, z), "the dragon's breath burns creatures, never a player");
+				p.getInventory().setItem(p.getInventory().getSelectedSlot(), keptHand);
+			});
+			context.waitTicks(32);
+			server.runOnServer(s -> {
+				check(breathed[0].getHealth() < breathedFrom[0] - 2, "an Egg wand's attack leaves dragon's breath that burns the zombie in it (" + breathedFrom[0] + " -> " + breathed[0].getHealth() + ")");
+				breathed[0].discard();
+				ServerPlayer p = player(s);
+				p.teleportTo(p.level(), cHome[0].x, cHome[0].y, cHome[0].z, java.util.Set.of(), 0f, 0f, true);
+			});
+			context.waitTicks(3);
 			// Things named by attribute words can be conjured: a hearth that draws foes in, and the rest.
 			net.minecraft.world.entity.Mob[] lured = new net.minecraft.world.entity.Mob[1];
 			double[] luredFrom = new double[1];
