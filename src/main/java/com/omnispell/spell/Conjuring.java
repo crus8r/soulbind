@@ -314,6 +314,9 @@ public final class Conjuring {
 		final java.util.Set<String> traits = new java.util.HashSet<>();
 		boolean ended;
 		int boltReady = 20;
+		/** A ritual's guard: where it keeps to, and how far it will go from there. Null for every other creature. */
+		Vec3 home;
+		double leash;
 		/** A flying creature's weapon gift (see gift()), or "". */
 		String gift = "";
 
@@ -655,6 +658,7 @@ public final class Conjuring {
 	}
 
 	private static LivingEntity pickFoe(ServerPlayer owner, Active a) {
+		if (a.home != null) return guardFoe(owner, a);
 		if (a.foe != null && hostileTo(owner, a.foe) && a.foe.distanceToSqr(a.mob) < 28 * 28) return a.foe;
 		for (LivingEntity c : new LivingEntity[]{owner.getLastHurtByMob(), owner.getLastHurtMob(), a.mob.getLastHurtByMob()}) {
 			if (hostileTo(owner, c) && c.distanceToSqr(a.mob) < 24 * 24) return c;
@@ -669,6 +673,65 @@ public final class Conjuring {
 			}
 		}
 		return nearest;
+	}
+
+	/** A guard keeps to its post: it fights only what comes near what it guards. */
+	private static LivingEntity guardFoe(ServerPlayer owner, Active a) {
+		double reach = a.leash + 6;
+		if (a.foe != null && hostileTo(owner, a.foe) && a.foe.position().distanceTo(a.home) < reach) return a.foe;
+		LivingEntity nearest = null;
+		double best = Double.MAX_VALUE;
+		for (LivingEntity e : a.mob.level().getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(a.home, a.home).inflate(reach, 8, reach),
+				x -> x instanceof net.minecraft.world.entity.monster.Enemy || (x instanceof Mob m && m.getTarget() == owner))) {
+			if (!hostileTo(owner, e) || e.position().distanceTo(a.home) > reach) continue;
+			double d = e.distanceToSqr(a.mob);
+			if (d < best) {
+				best = d;
+				nearest = e;
+			}
+		}
+		return nearest;
+	}
+
+	/** A body by any of the names it answers to (cat, panther, wolf, archer, golem...), or null. */
+	public static Body bodyByName(String name) {
+		return name == null ? null : BODIES.get(name.toLowerCase(Locale.ROOT).trim());
+	}
+
+	/**
+	 * A ritual's creature: made as a conjuration of the {@code look} spell would make it, but where the ritual puts it,
+	 * {@code size} and {@code might} times its usual size and strength, and, given a {@code home}, kept near it.
+	 */
+	public static Mob ritualCreature(ServerPlayer player, Spell look, String bodyKey, String name, Vec3 at, int ticks, Vec3 home, double leash, double size, double might, boolean guard) {
+		Body body = bodyKey == null ? null : BODIES.get(bodyKey);
+		if (body == null) body = BODIES.get("spirit");
+		Cast cast = new Cast(player, com.omnispell.item.WandItem.heldWand(player), look);
+		double turns = ticks / (double) Math.max(1, com.omnispell.Omnispell.CONFIG.turnsToTicks(1));
+		double damage = look.code.primaryValue > 0 ? look.code.primaryValue : 30;
+		Active a = spawnBody(cast, name, damage, turns, 0, 1, body);
+		if (a == null) return null;
+		Mob mob = a.mob;
+		mob.snapTo(at.x, at.y + (body.flies ? 1.2 : 0), at.z, player.getYRot(), 0);
+		if (size != 1.0) {
+			var scale = mob.getAttribute(Attributes.SCALE);
+			if (scale != null) scale.setBaseValue(scale.getBaseValue() * size);
+		}
+		if (might != 1.0) {
+			var health = mob.getAttribute(Attributes.MAX_HEALTH);
+			if (health != null) {
+				health.setBaseValue(health.getBaseValue() * might);
+				mob.setHealth(mob.getMaxHealth());
+			}
+			a.bite *= (float) Math.sqrt(might);
+		}
+		a.home = home;
+		a.leash = leash;
+		if (guard) {
+			a.traits.add("guard");
+			a.traits.add("taunt");
+		}
+		a.foe = null;
+		return mob;
 	}
 
 	/** Every tick: move, bite, cast. */
@@ -754,6 +817,10 @@ public final class Conjuring {
 						bolt(a, foe);
 					}
 				}
+			} else if (a.home != null) {
+				// a guard walks its round about what it guards
+				double turn = (mob.getUUID().getLeastSignificantBits() & 0xFFFF) / 65536.0 * Math.PI * 2 + mob.tickCount * 0.004;
+				goal = a.home.add(Math.cos(turn) * a.leash * 0.6, a.body.flies ? 2.5 : 0, Math.sin(turn) * a.leash * 0.6);
 			} else {
 				Vec3 side = owner.getLookAngle().multiply(1, 0, 1);
 				side = side.lengthSqr() < 0.01 ? new Vec3(1, 0, 0) : side.normalize();

@@ -181,6 +181,7 @@ public final class Wonders {
 
 	/** Self-centred spells (envelop, pulse) happen around the caster; the rest where they look. */
 	private static Vec3 center(Cast c) {
+		if (Targeting.aim() != null) return Targeting.point(c.player, 16); // a ritual chose the place
 		String id = Rifts.entryId(c.spell);
 		if (id != null && (id.contains("-envelop-") || id.contains("-pulse-"))) return c.player.position();
 		return Targeting.point(c.player, Math.max(16, c.range));

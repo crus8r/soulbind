@@ -52,6 +52,7 @@ public final class Casting {
 	 * instead, so a wizard always has something to hit with.
 	 */
 	public static void primary(ServerPlayer player, ItemStack wand) {
+		if (RitualCast.channelling(player)) return; // the wand is busy with a ritual
 		// A wand made into a weapon strikes in melee until its enchantment fades.
 		if (Weapons.imbued(player)) {
 			Weapons.swing(player, wand);
@@ -105,6 +106,14 @@ public final class Casting {
 		Spell spell = WandItem.spell(wand, slot);
 		if (spell == null) {
 			player.sendOverlayMessage(Component.literal("No spell in slot " + (slot + 1) + ". Open your book to equip one."));
+			return;
+		}
+		if (RitualCast.channelling(player)) {
+			player.sendOverlayMessage(Component.literal("You are channelling a ritual.").withStyle(ChatFormatting.GRAY));
+			return;
+		}
+		if (spell.isRitual()) {
+			RitualCast.begin(player, wand, spell);
 			return;
 		}
 		if (spell.isExploration()) {
@@ -173,6 +182,7 @@ public final class Casting {
 	/** The reserve a spell mostly draws on. Shown as a coloured pip on its square. Null for spells that only have a cooldown. */
 	public static com.omnispell.player.ManaPool poolOf(Spell spell) {
 		if (spell == null || spell.type == null) return null;
+		if (spell.isRitual()) return Ritual.pool(spell);
 		if (spell.isExploration()) {
 			return switch (spell.toggle == null ? "" : spell.toggle) {
 				case "invisibility", "fade", "camouflage", "silent_step", "teleport", "phase" -> com.omnispell.player.ManaPool.PHASE;
@@ -409,6 +419,19 @@ public final class Casting {
 
 	public static void forget(ServerPlayer player) {
 		COOLDOWNS.remove(player.getUUID());
+	}
+
+	/** Ticks until a spell can be cast again; 0 if it is ready. */
+	public static long cooldownLeft(ServerPlayer player, String spellId) {
+		Map<String, Cooldown> cooldowns = COOLDOWNS.get(player.getUUID());
+		Cooldown cd = cooldowns == null ? null : cooldowns.get(spellId);
+		return cd == null ? 0 : Math.max(0, cd.ready - Tasks.now());
+	}
+
+	/** Starts a spell's cooldown: a ritual sets its own, measured in minutes. */
+	public static void putCooldown(ServerPlayer player, String spellId, long ticks) {
+		long now = Tasks.now();
+		COOLDOWNS.computeIfAbsent(player.getUUID(), k -> new HashMap<>()).put(spellId, new Cooldown(now, now + ticks));
 	}
 
 	/** Core of a wand, for things outside a cast that want its bonuses. */

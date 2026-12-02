@@ -144,6 +144,82 @@ public final class SpellGenerator {
 		});
 	}
 
+	/**
+	 * A ritual, read by the Oracle as one great spell: its working from the first part, and what each later part adds.
+	 * Completes with true if the Oracle (or its reply kept here) gave a plan the game can play; with false the ritual
+	 * keeps the game's own reading.
+	 */
+	public static CompletableFuture<Boolean> planRitual(Spell spell, String discoverer) {
+		Path planned = cacheFile("oracle", spell.id);
+		if (!Omnispell.CONFIG.useGenerator || !Omnispell.CONFIG.useOracle) return CompletableFuture.completedFuture(readRitual(spell, planned));
+		return oracle.apply(ritualRequest(spell, discoverer)).thenApply(json -> {
+			JsonObject generated = json.getAsJsonObject("spell");
+			if (!Ritual.readPlan(spell, generated)) throw new IllegalStateException("the Oracle named no working the game has");
+			save(planned, generated);
+			return true;
+		}).exceptionally(error -> {
+			Omnispell.LOG.warn("The Minecraft Oracle could not plan ritual {} ({})", spell.id, error.getMessage());
+			return readRitual(spell, planned);
+		});
+	}
+
+	private static boolean readRitual(Spell spell, Path file) {
+		try {
+			if (Files.exists(file)) return Ritual.readPlan(spell, WordBank.GSON.fromJson(Files.readString(file), JsonObject.class));
+		} catch (Exception e) {
+			Omnispell.LOG.warn("Could not read saved ritual {}", file, e);
+		}
+		return false;
+	}
+
+	/** What the Oracle is told of a ritual: its kind, and each part in order, as words or as the book spell it is. */
+	static JsonObject ritualRequest(Spell spell, String discoverer) {
+		JsonObject body = new JsonObject();
+		body.addProperty("spellType", "ritual");
+		body.addProperty("ritualKind", spell.ritualKind);
+		body.addProperty("spellName", spell.name);
+		body.addProperty("ritualId", spell.id);
+		JsonArray parts = new JsonArray();
+		for (int i = 0; i < spell.parts.size(); i++) {
+			Spell.RitualPart part = spell.parts.get(i);
+			JsonObject p = new JsonObject();
+			p.addProperty("index", i + 1);
+			p.addProperty("label", part.label);
+			JsonArray words = new JsonArray();
+			for (String id : part.words) {
+				Word word = WordBank.word(id);
+				if (word == null) continue;
+				JsonObject w = new JsonObject();
+				w.addProperty("english", word.english);
+				w.addProperty("spelling", word.spelling);
+				w.addProperty("type", word.type);
+				if (word.tier != null) w.addProperty("tier", word.tier);
+				if (word.category != null) w.addProperty("category", word.category);
+				words.add(w);
+			}
+			p.add("words", words);
+			if (part.spell != null) {
+				JsonObject book = new JsonObject();
+				book.addProperty("type", part.spell.type);
+				book.addProperty("name", part.spell.label());
+				String described = part.spell.oracle != null && !part.spell.oracle.isBlank() ? part.spell.oracle : part.spell.description;
+				book.addProperty("description", described == null ? "" : described.length() > 400 ? described.substring(0, 400) : described);
+				if (part.spell.effect != null) book.addProperty("effect", part.spell.effect);
+				String creature = Ritual.partCreature(part);
+				if (creature != null) book.addProperty("creature", creature);
+				String building = Ritual.partStructure(part);
+				if (building != null) book.addProperty("building", building);
+				p.add("book", book);
+			}
+			String element = Ritual.partElement(part);
+			if (element != null) p.addProperty("element", element);
+			parts.add(p);
+		}
+		body.add("parts", parts);
+		if (discoverer != null) body.addProperty("discovererName", discoverer);
+		return body;
+	}
+
 	private static boolean readExploration(Spell spell, Path file) {
 		try {
 			if (Files.exists(file)) return spell.readExploration(WordBank.GSON.fromJson(Files.readString(file), JsonObject.class));

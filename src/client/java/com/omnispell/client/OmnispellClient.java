@@ -51,6 +51,7 @@ public class OmnispellClient implements ClientModInitializer {
 		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> ClientState.forgetCreatures());
 		VeinLayer.register();
 		ElementLayer.register();
+		RitualArmorLayer.register();
 		// Double-tap sprint while in the air with a wand: walk on air.
 		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			if (client.player == null) return;
@@ -154,6 +155,7 @@ public class OmnispellClient implements ClientModInitializer {
 			if (payload.percent() <= 0) ClientState.corruptionLevels.remove(payload.entityId());
 			else ClientState.corruptionLevels.put(payload.entityId(), payload.percent());
 		});
+		ClientPlayNetworking.registerGlobalReceiver(OmniNet.RitualArmor.TYPE, (payload, context) -> RitualArmorLayer.put(payload.entityId(), payload.look(), payload.color(), payload.ticks()));
 		ClientPlayNetworking.registerGlobalReceiver(OmniNet.ConjureTint.TYPE, (payload, context) -> {
 			int c = payload.color();
 			int r = (c >> 16 & 255), g = (c >> 8 & 255), b = (c & 255);

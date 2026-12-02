@@ -112,6 +112,10 @@ public class Omnispell implements ModInitializer {
 			Casting.cast(player, wand, slot);
 		});
 		ServerPlayNetworking.registerGlobalReceiver(OmniNet.CraftSpell.TYPE, (payload, context) -> {
+			if (payload.spellType().startsWith("ritual:")) { // a ritual's parts come one to a line
+				com.omnispell.spell.Ritual.craft(context.player(), payload.spellType().substring(7), payload.words());
+				return;
+			}
 			List<String> words = payload.words().isEmpty() ? List.of() : Arrays.asList(payload.words().split(","));
 			SpellCrafting.craft(context.player(), payload.spellType(), words, payload.target().isEmpty() ? null : payload.target());
 		});
@@ -225,6 +229,7 @@ public class Omnispell implements ModInitializer {
 			PlayerStore.save(player);
 			PlayerStore.syncState(player);
 			PlayerStore.syncVitals(player);
+			com.omnispell.spell.RitualWorks.showArmorTo(player); // armor of light already worn by others
 		});
 		ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
 			com.omnispell.player.Reliquary.respawned(newPlayer);
@@ -255,6 +260,8 @@ public class Omnispell implements ModInitializer {
 			com.omnispell.boss.Bosses.afterDamage(entity, source, damageTaken);
 			com.omnispell.world.MagicMobs.afterDamage(entity, source, damageTaken);
 			if (entity instanceof ServerPlayer hurt) com.omnispell.item.CoreAbilities.afterHurt(hurt, source, damageTaken);
+			com.omnispell.spell.RitualCast.afterHurt(entity, damageTaken);
+			com.omnispell.spell.RitualWorks.afterHurt(entity, source, damageTaken);
 		});
 		ServerLivingEntityEvents.AFTER_DEATH.register(com.omnispell.boss.Bosses::onDeath);
 		ServerLivingEntityEvents.AFTER_DEATH.register(com.omnispell.realm.Realms::onDeath);
@@ -281,6 +288,7 @@ public class Omnispell implements ModInitializer {
 		net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.MOB_CONVERSION.register((previous, converted, params) -> com.omnispell.world.MagicMobs.onConversion(previous, converted));
 		ServerLifecycleEvents.SERVER_STARTING.register(com.omnispell.world.ThreatScale::started);
 		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
+			com.omnispell.spell.RitualCast.clear(); // what rituals raised goes back as it was before the world is saved
 			com.omnispell.spell.Trails.clear();
 			com.omnispell.spell.Zones.clear();
 			com.omnispell.spell.Deliveries.clear();
@@ -307,6 +315,8 @@ public class Omnispell implements ModInitializer {
 			com.omnispell.item.Attire.tick(server);
 			int tick = server.getTickCount();
 			com.omnispell.spell.Conjuring.tick(server);
+			com.omnispell.spell.RitualCast.tick(server);
+			com.omnispell.spell.RitualBuild.tickGates();
 			com.omnispell.spell.Trails.tick(server);
 			com.omnispell.spell.Zones.tick(server);
 			com.omnispell.spell.Deliveries.tick(server);

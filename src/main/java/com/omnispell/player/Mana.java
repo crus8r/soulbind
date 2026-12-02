@@ -116,7 +116,9 @@ public final class Mana {
 		}
 		percent += 10 * onWand(player, RESERVOIR);
 		percent += com.omnispell.charm.Charms.manaPercent(player);
-		return Math.round(pool.baseMax * (1.0 + percent / 100.0) * 10.0) / 10.0;
+		double max = pool.baseMax * (1.0 + percent / 100.0);
+		max *= com.omnispell.spell.RitualCast.poolFactor(player, pool); // halved while a ritual drawing on it stands
+		return Math.round(max * 10.0) / 10.0;
 	}
 
 	/** How fast reserves refill, as a multiplier. */

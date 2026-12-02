@@ -23,7 +23,33 @@ public final class Targeting {
 		return player.getEyePosition().add(player.getLookAngle().scale(0.6)).add(0, -0.25, 0);
 	}
 
+	/**
+	 * Where a ritual points a spell: while set (on this thread), "what the caster looks at" is this place instead, so
+	 * any spell's own effect can be laid down anywhere a ritual chooses. Never set by an ordinary cast.
+	 */
+	private static final ThreadLocal<Vec3> AIM = new ThreadLocal<>();
+
+	public static <T> T aimedAt(Vec3 at, java.util.function.Supplier<T> work) {
+		Vec3 was = AIM.get();
+		AIM.set(at);
+		try {
+			return work.get();
+		} finally {
+			if (was == null) AIM.remove();
+			else AIM.set(was);
+		}
+	}
+
+	public static Vec3 aim() {
+		return AIM.get();
+	}
+
 	public static BlockHitResult block(ServerPlayer player, double range) {
+		Vec3 aim = AIM.get();
+		if (aim != null) {
+			// the ground under the place the ritual chose
+			return player.level().clip(new ClipContext(aim.add(0, 6, 0), aim.add(0, -24, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+		}
 		Vec3 from = player.getEyePosition();
 		Vec3 to = from.add(player.getLookAngle().scale(range));
 		return player.level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
@@ -31,6 +57,15 @@ public final class Targeting {
 
 	/** The living thing in the caster's sights, not hidden behind a wall. Null if none. */
 	public static LivingEntity entity(ServerPlayer player, double range) {
+		Vec3 aim = AIM.get();
+		if (aim != null) {
+			// the living thing nearest the place the ritual chose, if one stands there
+			LivingEntity near = null;
+			for (Entity e : player.level().getEntities(player, new AABB(aim, aim).inflate(3), x -> x instanceof LivingEntity l && l.isAlive() && !x.isSpectator())) {
+				if (near == null || e.distanceToSqr(aim) < near.distanceToSqr(aim)) near = (LivingEntity) e;
+			}
+			return near;
+		}
 		Vec3 from = player.getEyePosition();
 		Vec3 look = player.getLookAngle();
 		BlockHitResult wall = block(player, range);

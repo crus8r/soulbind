@@ -51,6 +51,40 @@ public class BookScreen extends Screen {
 	private Runnable moveMenu;
 	private boolean renaming;
 	private static String guideSection = "Getting started";
+
+	// The ritual being put together on the Craft tab: its kind and its two to four parts.
+	private static final String[] RITUAL_KINDS = {"attack", "defense", "conjuration", "exploration"};
+	private static final String[] PART_SLOTS = {"base", "command", "intention", "attribute", "charge"};
+	private static String ritualKind = "attack";
+
+	/** One part of a ritual: words chosen slot by slot, or a spell from the book. */
+	private static final class RPart {
+		final Map<String, List<String>> words = new java.util.LinkedHashMap<>();
+		String book;          // a spell's id, when the part is a spell from the book
+		boolean bookMode;     // choosing from the book rather than words
+		String folder;        // the folder being looked through (null: the main list)
+		boolean allFolders;   // showing every folder to choose from
+
+		boolean empty() {
+			return book == null && ids().isEmpty();
+		}
+
+		List<String> ids() {
+			List<String> out = new ArrayList<>();
+			for (String t : PART_SLOTS) out.addAll(words.getOrDefault(t, List.of()));
+			return out;
+		}
+
+		void clear() {
+			words.clear();
+			book = null;
+			bookMode = false;
+		}
+	}
+
+	private static final List<RPart> rparts = new ArrayList<>(List.of(new RPart(), new RPart()));
+	private static int rActive = 0;
+	private static String rSub = "base";
 	private static String loreSection = "Enchantments";
 
 	private record Region(int x, int y, int w, int h, Runnable action, Runnable alt) {
@@ -347,7 +381,7 @@ public class BookScreen extends Screen {
 		search.setY(py + 48);
 		int x = px + 8, y = py + 30;
 		int i = 0;
-		int chipW = (pw - 16 - 6 * 2) / 7;
+		int chipW = (pw - 16 - 7 * 2) / 8;
 		for (WordBank.SpellType type : WordBank.spellTypes()) {
 			boolean unlocked = ClientState.spellTypes.contains(type.id);
 			String name = switch (type.id) {
@@ -370,6 +404,24 @@ public class BookScreen extends Screen {
 				if (!unlocked) tooltip.add(Component.literal("Locked. Find the treatise.").withStyle(net.minecraft.ChatFormatting.RED));
 			}
 			i++;
+		}
+		boolean ritualsOpen = false;
+		for (String k : RITUAL_KINDS) ritualsOpen |= ClientState.spellTypes.contains(k);
+		int rx = x + i * (chipW + 2);
+		button(g, rx, y, chipW, 14, "Ritual", ritualsOpen, craftType.equals("ritual"), () -> {
+			craftType = "ritual";
+			listScroll = 0;
+			addMenu = false;
+		});
+		if (over(rx, y, chipW, 14)) {
+			tooltip = new ArrayList<>();
+			tooltip.add(Component.literal("Rituals"));
+			tooltip.add(Component.literal("Two to four parts read as one great spell: the first is the working, each after it adds to it.").withStyle(net.minecraft.ChatFormatting.GRAY));
+			tooltip.add(Component.literal("A part is words of its own, or a spell from your book. Channelled, not cast; a wizard's hat, robe or boots must be worn.").withStyle(net.minecraft.ChatFormatting.GRAY));
+		}
+		if (craftType.equals("ritual")) {
+			ritual(g);
+			return;
 		}
 
 		// Formula slots, left column
@@ -521,6 +573,285 @@ public class BookScreen extends Screen {
 		if (list.isEmpty()) g.centeredText(font(), query.isEmpty() ? "No " + wordType + " words left to use." : "No match.", lx + lw / 2, top + 30, DIM);
 	}
 
+	private static boolean inBook(Spell spell) {
+		return spell != null && !spell.isRitual();
+	}
+
+	private static Spell bookSpell(String id) {
+		for (Spell spell : ClientState.spells) if (spell.id.equals(id)) return spell;
+		return null;
+	}
+
+	private static String partText(RPart part) {
+		if (part.book != null) {
+			Spell spell = bookSpell(part.book);
+			return "\u2726 " + (spell == null ? "(forgotten spell)" : spell.label());
+		}
+		List<String> ids = part.ids();
+		return ids.isEmpty() ? "" : Spell.incantation(ids);
+	}
+
+	/** The ritual screen: its kind, its parts on the left, and on the right the words or book spells for the part in hand. */
+	private void ritual(GuiGraphicsExtractor g) {
+		int sx = px + 8, sw = 150;
+		// the kind of ritual
+		int kw = (sw - 6) / 4;
+		for (int k = 0; k < RITUAL_KINDS.length; k++) {
+			String kind = RITUAL_KINDS[k];
+			boolean known = ClientState.spellTypes.contains(kind);
+			String name = switch (kind) {
+				case "conjuration" -> "Conjure";
+				case "exploration" -> "Explore";
+				default -> Character.toUpperCase(kind.charAt(0)) + kind.substring(1);
+			};
+			int bx = sx + k * (kw + 2);
+			button(g, bx, py + 48, kw, 12, name, known, ritualKind.equals(kind), () -> ritualKind = kind);
+			if (over(bx, py + 48, kw, 12)) {
+				tooltip = new ArrayList<>();
+				tooltip.add(Component.literal(switch (kind) {
+					case "attack" -> "Attack rituals: storms, meteors, black holes, armies. They scar the land they strike.";
+					case "defense" -> "Defense rituals: armor of light for you and your friends, sanctuaries, wards, guardians.";
+					case "conjuration" -> "Conjuration rituals: armies, titans, keeps and towers that stand 5 to 20 minutes.";
+					default -> "Exploration rituals: houses, towers, bridges, tunnels and groves that stay for good.";
+				}));
+				if (!known) tooltip.add(Component.literal("Locked. Find the treatise.").withStyle(net.minecraft.ChatFormatting.RED));
+			}
+		}
+		// the parts
+		int top = py + 64, rh = 17;
+		rActive = Math.max(0, Math.min(rActive, rparts.size() - 1));
+		for (int n = 0; n < rparts.size(); n++) {
+			int index = n;
+			RPart part = rparts.get(n);
+			int by = top + n * (rh + 3);
+			boolean active = n == rActive;
+			g.fill(sx, by, sx + sw, by + rh, active ? 0xFF1C2744 : INSET);
+			g.outline(sx, by, sw, rh, active ? ACCENT : LINE);
+			g.text(font(), (n + 1) + "", sx + 4, by + 5, n == 0 ? GOLD : DIM, false);
+			String text = partText(part);
+			if (text.isEmpty()) g.text(font(), n == 0 ? "the working" : "adds to it", sx + 14, by + 5, 0xFF505870, false);
+			else g.text(font(), fit(text, sw - 30), sx + 14, by + 5, part.book != null ? GOLD : 0xFFFFFFFF, false);
+			hit(sx, by, sw - 14, rh, () -> {
+				rActive = index;
+				listScroll = 0;
+				if (rparts.get(index).book == null && rparts.get(index).ids().isEmpty()) rSub = "base";
+			});
+			g.text(font(), "×", sx + sw - 10, by + 5, over(sx + sw - 14, by, 14, rh) ? BAD : DIM, false);
+			hit(sx + sw - 14, by, 14, rh, () -> {
+				RPart p = rparts.get(index);
+				if (!p.empty() || p.bookMode) p.clear();
+				else if (rparts.size() > 2) {
+					rparts.remove(index);
+					rActive = Math.max(0, Math.min(rActive, rparts.size() - 1));
+				}
+			});
+		}
+		int addY = top + rparts.size() * (rh + 3);
+		if (rparts.size() < 4) {
+			button(g, sx, addY, 18, 14, "+", true, false, () -> {
+				rparts.add(new RPart());
+				rActive = rparts.size() - 1;
+				rSub = "base";
+				listScroll = 0;
+			});
+			g.text(font(), "add a part (up to 4)", sx + 24, addY + 3, DIM, false);
+		}
+		// the name, the cost and the craft button
+		int by = py + ph - 62;
+		g.fill(sx, by, sx + sw, by + 30, INSET);
+		g.outline(sx, by, sw, 30, LINE);
+		g.centeredText(font(), "RITUAL", sx + sw / 2, by + 3, DIM);
+		List<String> names = new ArrayList<>();
+		boolean ready = rparts.size() >= 2 && ClientState.spellTypes.contains(ritualKind);
+		for (RPart part : rparts) {
+			if (part.empty()) ready = false;
+			else names.add(partText(part).replace("\u2726 ", ""));
+		}
+		g.centeredText(font(), fit(names.isEmpty() ? "…" : String.join(" · ", names), sw - 6), sx + sw / 2, by + 16, ACCENT);
+		int cost = com.omnispell.spell.Ritual.essence(rparts.size());
+		g.text(font(), (rparts.size() * 3) + "s channel", sx, by + 36, DIM, false);
+		button(g, sx + 62, by + 33, sw - 62, 16, "CRAFT  ✦ " + cost, ready, false, () -> {
+			List<String> lines = new ArrayList<>();
+			for (RPart part : rparts) lines.add(part.book != null ? "@" + part.book : String.join(",", part.ids()));
+			ClientPlayNetworking.send(new OmniNet.CraftSpell("ritual:" + ritualKind, String.join("\n", lines), ""));
+			ClientState.say(true, "...");
+		});
+		if (over(sx + 62, by + 33, sw - 62, 16)) {
+			tooltip = new ArrayList<>();
+			tooltip.add(Component.literal("Craft a ritual of " + rparts.size() + " parts for " + cost + " essence"));
+			tooltip.add(Component.literal("Channelled " + rparts.size() * 3 + " seconds, a part every three. It takes a great share of one reserve, and comes again in minutes.").withStyle(net.minecraft.ChatFormatting.GRAY));
+			tooltip.add(Component.literal("Order matters: the first part is the working; each after it counts for less.").withStyle(net.minecraft.ChatFormatting.GRAY));
+		}
+
+		// the right column: what the part in hand is made of
+		RPart part = rparts.get(rActive);
+		int lx = px + 166, lw = pw - 174, listTop = py + 82, bottom = py + ph - 28;
+		g.fill(lx, listTop - 2, lx + lw, bottom, INSET);
+		String query = search.getValue().trim().toLowerCase();
+		if (part.bookMode) {
+			g.text(font(), "Part " + (rActive + 1) + " · a spell from your book", lx, py + 51, GOLD, false);
+			// the folders: the main list, the first few, and + for the rest
+			List<String> folders = new ArrayList<>();
+			folders.add(null);
+			for (var f : ClientState.folders) folders.add(f.name);
+			int fx = lx, fy = py + 64;
+			int shown = Math.min(folders.size(), 4);
+			for (int f = 0; f < shown; f++) {
+				String name = folders.get(f);
+				String label = name == null ? "Main" : name;
+				int w = Math.min(70, font().width(label) + 8);
+				button(g, fx, fy, w, 12, fit(label, w - 4), true, java.util.Objects.equals(part.folder, name) && !part.allFolders, () -> {
+					part.folder = name;
+					part.allFolders = false;
+					listScroll = 0;
+				});
+				fx += w + 2;
+			}
+			if (folders.size() > shown) button(g, fx, fy, 14, 12, "+", true, part.allFolders, () -> {
+				part.allFolders = !part.allFolders;
+				listScroll = 0;
+			});
+			button(g, lx + lw - 40, fy, 40, 12, "Words", true, false, () -> {
+				part.bookMode = false;
+				part.book = null;
+				listScroll = 0;
+			});
+			int lh = 12, rows = (bottom - listTop) / lh;
+			if (part.allFolders) {
+				int at = 0;
+				for (int f = listScroll; f < folders.size() && at < rows; f++, at++) {
+					String name = folders.get(f);
+					int cy = listTop + at * lh;
+					boolean hover = over(lx + 2, cy - 1, lw - 4, lh);
+					if (hover) g.fill(lx + 2, cy - 1, lx + lw - 2, cy + lh - 1, 0xFF222C4A);
+					g.text(font(), "▸ " + (name == null ? "Main" : name), lx + 4, cy, hover ? 0xFFFFFFFF : TEXT, false);
+					hit(lx + 2, cy - 1, lw - 4, lh, () -> {
+						part.folder = name;
+						part.allFolders = false;
+						listScroll = 0;
+					});
+				}
+				return;
+			}
+			List<Spell> list = new ArrayList<>();
+			for (Spell spell : ClientState.spells) {
+				if (!inBook(spell) || !java.util.Objects.equals(spell.folder, part.folder)) continue;
+				if (!query.isEmpty() && !spell.label().toLowerCase().contains(query) && !spell.name.toLowerCase().contains(query)) continue;
+				list.add(spell);
+			}
+			int maxScroll = Math.max(0, list.size() - rows);
+			listScroll = Math.max(0, Math.min(listScroll, maxScroll));
+			for (int n = listScroll; n < list.size() && n < listScroll + rows; n++) {
+				Spell spell = list.get(n);
+				int cy = listTop + (n - listScroll) * lh;
+				boolean hover = over(lx + 2, cy - 1, lw - 4, lh);
+				boolean chosen = spell.id.equals(part.book);
+				if (hover || chosen) g.fill(lx + 2, cy - 1, lx + lw - 2, cy + lh - 1, chosen ? 0xFF2A3A20 : 0xFF222C4A);
+				String kind = WordBank.spellType(spell.type) == null ? spell.type : WordBank.spellType(spell.type).name.replace(" Spells", "");
+				g.text(font(), fit(spell.label(), lw - 70), lx + 4, cy, SpellLook.tierColor(spell.tier), false);
+				g.text(font(), kind, lx + lw - 4 - font().width(kind), cy, DIM, false);
+				if (hover) {
+					tooltip = new ArrayList<>();
+					tooltip.add(Component.literal(spell.label()));
+					if (spell.description != null) for (String line : wrapPlain(spell.description, 220)) tooltip.add(Component.literal(line).withStyle(net.minecraft.ChatFormatting.GRAY));
+				}
+				hit(lx + 2, cy - 1, lw - 4, lh, () -> {
+					part.book = spell.id;
+					part.words.clear();
+					for (int k = 0; k < rparts.size(); k++) if (rparts.get(k).empty() && !rparts.get(k).bookMode) {
+						rActive = k;
+						rSub = "base";
+						break;
+					}
+					listScroll = 0;
+				});
+			}
+			if (list.isEmpty()) g.centeredText(font(), "No spells here.", lx + lw / 2, listTop + 30, DIM);
+			return;
+		}
+		// words: a tab for each slot, showing what is chosen
+		g.text(font(), "Part " + (rActive + 1) + (rActive == 0 ? " · the working" : " · adds to it"), lx, py + 51, rActive == 0 ? GOLD : DIM, false);
+		int tw = lw / PART_SLOTS.length;
+		for (int t = 0; t < PART_SLOTS.length; t++) {
+			String type = PART_SLOTS[t];
+			List<String> chosen = part.words.getOrDefault(type, List.of());
+			String label = chosen.isEmpty() ? switch (type) {
+				case "command" -> "Cmd";
+				case "intention" -> "Intent";
+				case "attribute" -> "Attr";
+				default -> label(type);
+			} : WordBank.word(chosen.get(0)) == null ? "?" : WordBank.word(chosen.get(0)).spelling + (chosen.size() > 1 ? "+" : "");
+			int bx = lx + t * tw;
+			boolean active = type.equals(rSub);
+			g.fill(bx, py + 64, bx + tw - 2, py + 76, active ? 0xFF1C2744 : INSET);
+			g.outline(bx, py + 64, tw - 2, 12, active ? typeColor(type) : LINE);
+			g.centeredText(font(), fit(label, tw - 6), bx + tw / 2 - 1, py + 66, chosen.isEmpty() ? DIM : typeColor(type));
+			hit(bx, py + 64, tw - 2, 12, () -> {
+				rSub = type;
+				listScroll = 0;
+			}, () -> part.words.remove(type));
+		}
+		List<Word> fits = new ArrayList<>();
+		for (Word word : WordBank.allOfType(rSub)) {
+			if (!ClientState.words.contains(word.id) || part.ids().contains(word.id)) continue;
+			if (!query.isEmpty() && !word.english.toLowerCase().contains(query) && !word.spelling.toLowerCase().contains(query)) continue;
+			fits.add(word);
+		}
+		fits.sort((a, b) -> a.spelling.compareToIgnoreCase(b.spelling));
+		int cols = 2, cw = lw / cols, lh = 12;
+		int offset = rSub.equals("base") ? 1 : 0; // the base slot's first choice: a spell from the book instead
+		int rows = (bottom - listTop) / lh;
+		int maxScroll = Math.max(0, (fits.size() + offset + cols - 1) / cols - rows);
+		listScroll = Math.max(0, Math.min(listScroll, maxScroll));
+		for (int n = listScroll * cols; n < fits.size() + offset && n < (listScroll + rows) * cols; n++) {
+			int cx = lx + 4 + (n % cols) * cw;
+			int cy = listTop + (n / cols - listScroll) * lh;
+			boolean hover = over(cx - 2, cy - 1, cw - 2, lh);
+			if (hover) g.fill(cx - 2, cy - 1, cx + cw - 4, cy + lh - 1, 0xFF222C4A);
+			if (offset == 1 && n == 0) {
+				g.text(font(), "✦ Spellbook…", cx, cy, hover ? 0xFFFFFFFF : GOLD, false);
+				if (hover) {
+					tooltip = new ArrayList<>();
+					tooltip.add(Component.literal("Use a spell from your book as this part"));
+				}
+				hit(cx - 2, cy - 1, cw - 2, lh, () -> {
+					part.words.clear();
+					part.bookMode = true;
+					part.allFolders = false;
+					listScroll = 0;
+				});
+				continue;
+			}
+			Word word = fits.get(n - offset);
+			g.text(font(), word.spelling, cx, cy, hover ? 0xFFFFFFFF : typeColor(rSub), false);
+			g.text(font(), fit(word.shortName(), cw - font().width(word.spelling) - 12), cx + font().width(word.spelling) + 5, cy, DIM, false);
+			if (hover) tooltip = wordTooltip(word);
+			hit(cx - 2, cy - 1, cw - 2, lh, () -> {
+				List<String> list = part.words.computeIfAbsent(rSub, k -> new ArrayList<>());
+				int max = rSub.equals("attribute") ? 2 : 1;
+				if (list.size() >= max) list.remove(list.size() - 1);
+				list.add(word.id);
+				listScroll = 0;
+				search.setValue("");
+			});
+		}
+		if (fits.isEmpty() && offset == 0) g.centeredText(font(), query.isEmpty() ? "No " + rSub + " words left to use." : "No match.", lx + lw / 2, listTop + 30, DIM);
+	}
+
+	private static List<String> wrapPlain(String text, int width) {
+		List<String> out = new ArrayList<>();
+		for (FormattedCharSequence line : font().split(Component.literal(text), width)) {
+			StringBuilder sb = new StringBuilder();
+			line.accept((index, style, cp) -> {
+				sb.appendCodePoint(cp);
+				return true;
+			});
+			out.add(sb.toString());
+			if (out.size() >= 6) break;
+		}
+		return out;
+	}
+
 	private void pending(GuiGraphicsExtractor g) {
 		Spell spell = ClientState.pending;
 		int x = px + 16, y = py + 34, w = pw - 32;
@@ -536,7 +867,8 @@ public class BookScreen extends Screen {
 	private int spellDetails(GuiGraphicsExtractor g, Spell spell, int x, int y, int w, int maxY) {
 		g.text(font(), fit(spell.nickname == null || spell.nickname.isBlank() ? spell.name : spell.nickname + "  (" + spell.name + ")", w), x, y, SpellLook.tierColor(spell.tier), false);
 		y += 12;
-		String typeName = WordBank.spellType(spell.type) == null ? spell.type : WordBank.spellType(spell.type).name.replace(" Spells", "");
+		String typeName = spell.isRitual() ? "Ritual · " + com.omnispell.spell.Ritual.kindName(com.omnispell.spell.Ritual.kind(spell))
+				: WordBank.spellType(spell.type) == null ? spell.type : WordBank.spellType(spell.type).name.replace(" Spells", "");
 		String line = "Tier " + spell.tier + " · " + typeName + (spell.school == null || spell.school.isBlank() || spell.isExploration() ? "" : " · " + spell.school);
 		g.text(font(), line, x, y, DIM, false);
 		y += 12;
@@ -565,7 +897,18 @@ public class BookScreen extends Screen {
 		ty = wrapped(g, spell.description, x, ty, w, TEXT);
 		if (spell.effect != null && !spell.effect.isBlank()) ty = wrapped(g, spell.effect, x, ty + 4, w, 0xFFA8B8D8);
 		StringBuilder words = new StringBuilder();
-		for (String id : spell.words) {
+		if (spell.isRitual() && spell.parts != null) {
+			for (int n = 0; n < spell.parts.size(); n++) {
+				Spell.RitualPart part = spell.parts.get(n);
+				StringBuilder inner = new StringBuilder();
+				if (part.spell != null) inner.append("✦ ").append(part.label);
+				else for (String id : part.words) {
+					Word word = WordBank.word(id);
+					if (word != null) inner.append(inner.isEmpty() ? "" : " + ").append(word.shortName());
+				}
+				words.append(words.isEmpty() ? "" : "   ").append(n + 1).append(". ").append(inner);
+			}
+		} else for (String id : spell.words) {
 			Word word = WordBank.word(id);
 			if (word != null) words.append(words.isEmpty() ? "" : " + ").append(word.shortName());
 		}

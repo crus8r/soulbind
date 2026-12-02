@@ -85,6 +85,17 @@ public final class OmniNet {
 		}
 	}
 
+	/** Armor of light a ritual lays on someone: its look (netherite, gold, diamond, iron, wizard; "none" ends it), colour and ticks. */
+	public record RitualArmor(int entityId, String look, int color, int ticks) implements CustomPacketPayload {
+		public static final Type<RitualArmor> TYPE = OmniNet.makeType("ritual_armor");
+		public static final StreamCodec<ByteBuf, RitualArmor> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, RitualArmor::entityId, ByteBufCodecs.STRING_UTF8, RitualArmor::look, ByteBufCodecs.INT, RitualArmor::color, ByteBufCodecs.VAR_INT, RitualArmor::ticks, RitualArmor::new);
+
+		@Override
+		public Type<RitualArmor> type() {
+			return TYPE;
+		}
+	}
+
 	/** A conjured creature's colour and the element whose markings it wears, so a fire wolf looks like one. */
 	public record ConjureTint(int entityId, int color, String element) implements CustomPacketPayload {
 		public static final Type<ConjureTint> TYPE = OmniNet.makeType("conjure_tint");
@@ -209,6 +220,7 @@ public final class OmniNet {
 		PayloadTypeRegistry.clientboundPlay().register(ScreenFx.TYPE, ScreenFx.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Shroud.TYPE, Shroud.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(ConjureTint.TYPE, ConjureTint.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(RitualArmor.TYPE, RitualArmor.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(CorruptionLevel.TYPE, CorruptionLevel.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(CacheTarget.TYPE, CacheTarget.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(OpenWaypoint.TYPE, OpenWaypoint.CODEC);

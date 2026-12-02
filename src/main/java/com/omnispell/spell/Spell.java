@@ -34,6 +34,52 @@ public final class Spell {
 	/** How the Minecraft Oracle planned the spell to play (null on spells it did not plan). */
 	public Plan plan;
 
+	// Ritual spells only: two to four parts read as one great spell, the first the working, the rest its layers.
+	public String ritualKind;                       // attack, defense, conjuration or exploration
+	public List<RitualPart> parts;                  // in order: what each part is (words, or a spell from the book)
+	public RitualPlan ritual;                       // how it plays: the working, and what each later part adds
+
+	/** One part of a ritual: words of its own, or one of the spellbook's spells (by id, with its name as it was then). */
+	public static final class RitualPart {
+		public List<String> words = new ArrayList<>();
+		public String spellId;
+		public String label;
+		public String type;                          // the book spell's own kind, when it is one
+		public String element;                       // the element the part brings
+		public Spell spell;                          // a book part: the spell as it was when the ritual was made
+	}
+
+	/** A layer a later part adds to the working: a ground (what the floor does), guardians, a ward, more reach, an echo... */
+	public static final class Layer {
+		public int part;                             // which part it comes from (2 to 4)
+		public String kind;                          // ground, guardians, ward, amplify, echo, traps
+		public String effect;                        // what exactly: strike, burn, freeze, snare, heal...; repel, glow...; wider, longer
+		public String body;                          // guardians: the creature
+		public String element;                       // the element it carries (fire cats, a frost moat...)
+		public int count;                            // guardians: how many (0: the game decides)
+	}
+
+	public static final class RitualPlan {
+		public String working;                       // what the first part makes the ritual do
+		public String body;                          // the creature, for an army, guardians or a titan
+		public List<Layer> layers = new ArrayList<>();
+		public String prelude;                       // what comes first: the sky darkening, the wind rising...
+		public String mana;                          // the reserve it draws on (and halves while it stands)
+		public String element;                       // the ritual's element (from its first part)
+		public String accent;                        // a second element or material its trims and traps take (the nether-brick gate)
+		public String material;                      // what its buildings are made of
+		public List<String> buffs = new ArrayList<>(); // a defense ritual's boons (strength, haste...)
+		public String armor;                         // the armor it lays on: netherite, gold, diamond, iron or wizard
+		public int minutes;                          // how long a conjured working stands (5 to 20)
+		public String color;
+		public int version;                          // 0: the game's own reading; from 10, the Oracle's
+		public String rev;
+	}
+
+	public boolean isRitual() {
+		return "ritual".equals(type);
+	}
+
 	// Exploration spells only.
 	public String toggle;
 	public String element;
@@ -118,7 +164,7 @@ public final class Spell {
 	 * but it cannot be remade: forgotten, it is gone for good, and its words can be crafted again by the new Oracle.
 	 */
 	public boolean legacy() {
-		return type != null && !isExploration() && plan == null && !offline;
+		return type != null && !isExploration() && !isRitual() && plan == null && !offline;
 	}
 
 	public boolean isExploration() {

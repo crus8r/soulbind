@@ -237,6 +237,15 @@ public final class Masonry {
 		return STANDING.contains(pos);
 	}
 
+	/** A ritual's conjured block: breaking it gives nothing, blasts and pistons leave it be. */
+	public static void mark(BlockPos pos) {
+		STANDING.add(pos);
+	}
+
+	public static boolean unmark(BlockPos pos) {
+		return STANDING.remove(pos);
+	}
+
 	private static final class Builder {
 		final ServerLevel level;
 		final ServerPlayer owner;

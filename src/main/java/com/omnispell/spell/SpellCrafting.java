@@ -387,6 +387,10 @@ public final class SpellCrafting {
 
 	/** Rewrites the part of a combat spell's description that says what it really does here, so older spells keep up with the game. */
 	public static void refresh(Spell spell) {
+		if (spell != null && spell.isRitual()) {
+			if (spell.ritual != null) Ritual.describe(spell); // the game's account keeps up with the game
+			return;
+		}
 		if (spell != null && spell.isExploration()) {
 			rederiveLoose(spell); // an older Terra Disintegro becomes the boring-through it should have been
 			shapeByBase(spell); // an older Silk + Attract (and the like) becomes the grapple it should have been
@@ -443,6 +447,11 @@ public final class SpellCrafting {
 		}
 	}
 
+	/** A ritual, read: kept as the spell just crafted, for its maker to save or discard. */
+	static void finishRitual(ServerPlayer player, Spell spell, boolean stable) {
+		finishRest(player, spell, stable);
+	}
+
 	private static void finishRest(ServerPlayer player, Spell spell, boolean stable) {
 		PlayerData data = PlayerStore.get(player);
 		data.pending = spell;
@@ -485,7 +494,7 @@ public final class SpellCrafting {
 	public static void discardPending(ServerPlayer player) {
 		PlayerData data = PlayerStore.get(player);
 		if (data.pending == null) return;
-		int refund = essenceCost(data.pending.words.size()) / 2;
+		int refund = (data.pending.isRitual() ? Ritual.essence(Ritual.parts(data.pending)) : essenceCost(data.pending.words.size())) / 2;
 		data.pending = null;
 		data.essence = Math.min(Omnispell.CONFIG.essenceCap, data.essence + refund);
 		PlayerStore.save(player);

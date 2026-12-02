@@ -25,6 +25,7 @@ public abstract class ConjureTintMixin {
 		int veins = entity instanceof net.minecraft.world.entity.player.Player ? com.omnispell.client.VeinLayer.stage(ClientState.corruptionOf(entity)) : 0;
 		if (veins > 0) ClientState.veinStates.put(state, veins);
 		else ClientState.veinStates.remove(state);
+		com.omnispell.client.RitualArmorLayer.note(entity.getId(), state); // armor of light from a ritual
 	}
 
 	@Inject(method = "getModelTint", at = @At("HEAD"), cancellable = true)
