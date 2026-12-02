@@ -22,7 +22,8 @@
 		"MannequinAccessor",
 		"ConjuredBlastMixin",
 		"ConjuredPistonMixin",
-		"TemptRangeMixin"
+		"TemptRangeMixin",
+		"HordeGateMixin"
 	],
 	"client": [
 		"DarkSightMixin",

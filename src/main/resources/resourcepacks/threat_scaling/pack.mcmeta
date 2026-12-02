@@ -1,0 +1,7 @@
+{
+  "pack": {
+    "description": "Omnispell: the world's threats grow with the player",
+    "min_format": 1,
+    "max_format": 32767
+  }
+}

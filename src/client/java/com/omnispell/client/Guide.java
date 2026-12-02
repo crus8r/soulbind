@@ -244,6 +244,10 @@ public final class Guide {
 				"Each boss drops word scrolls, rarer for harder lairs. Your first victory also teaches Conjuration.",
 				"The Bosses tab keeps count.",
 				"Razza is not in this world. When the Ender Dragon is dead, take a wand to its egg. The egg is not used up, so bring your friends. A Dragon Egg wand can also open a way to his prison (see Realms and gates)."));
+		s.put("A world that fights back", List.of(
+				"The world's threats grow with you. Horde nights, blood moons and monsters in armour come at a fifth of their usual rate to someone new, and more often as you grow powerful, until at your height they come at their full rate.",
+				"Power is counted from the bosses you have beaten (eight for all of it), the best wand core you carry, the armour you wear and the hours you have played. A blood moon is weighed by whoever is strongest in the world; a horde night by each player for themselves. When the dead pass you by, you are told.",
+				"Fleets of illager and villager ships sail the oceans, raids come stronger, and monsters fight one another as readily as they fight you."));
 		s.put("Dark magic", List.of(
 				"Spells made with forbidden words (Void, Blood, Death, Decay, Marrow, Fear, Pain, Flesh, Hollow) are dark magic, and so is anything the Oracle calls dark. They are very strong. Each cast fills your Corruption bar, which shows beside your mana whenever a forbidden spell is on the wand in hand.",
 				"Corruption drains away by itself, from full to nothing in about ten minutes, and is gone at once after ten minutes without a forbidden cast.",

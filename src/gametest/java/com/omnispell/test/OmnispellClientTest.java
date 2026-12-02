@@ -4053,6 +4053,41 @@ public class OmnispellClientTest implements FabricClientGameTest {
 					check(thrown > 0.9 && blinded >= 6 && blinded <= 32, "a Warden's heart hit throws back hard (" + String.format("%.2f", thrown) + ") and blinds about three times in ten (" + blinded + " of 60)");
 					struck.discard();
 				}
+				// The world's threats grow with the player: a fifth of their rate at first, all of it at full power.
+				{
+					ServerLevel tLevel = p.level();
+					double rate = com.omnispell.world.ThreatScale.rate(p);
+					int hits = 0;
+					for (long night = 0; night < 4000; night++) if (com.omnispell.world.ThreatScale.roll(0.2, night, 42L)) hits++;
+					check(rate >= 0.2 && rate <= 1.0 && Math.abs(hits / 4000.0 - 0.2) < 0.03, "threats come at a rate weighed by power (this player " + String.format("%.2f", rate) + "; a 20% roll came " + hits + " nights of 4000)");
+					int keptPieces = 0;
+					java.util.List<net.minecraft.world.entity.monster.zombie.Zombie> armoured = new java.util.ArrayList<>();
+					for (int z = 0; z < 25; z++) {
+						var armouredZombie = EntityTypes.ZOMBIE.create(tLevel, EntitySpawnReason.COMMAND);
+						armouredZombie.snapTo(p.getX() + 6 + z % 5, p.getY(), p.getZ() + 6 + z / 5, 0f, 0f);
+						for (var slot : new net.minecraft.world.entity.EquipmentSlot[]{net.minecraft.world.entity.EquipmentSlot.HEAD, net.minecraft.world.entity.EquipmentSlot.CHEST, net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.FEET}) {
+							armouredZombie.setItemSlot(slot, new ItemStack(slot == net.minecraft.world.entity.EquipmentSlot.HEAD ? Items.IRON_HELMET : slot == net.minecraft.world.entity.EquipmentSlot.CHEST ? Items.IRON_CHESTPLATE : slot == net.minecraft.world.entity.EquipmentSlot.LEGS ? Items.IRON_LEGGINGS : Items.IRON_BOOTS));
+						}
+						tLevel.addFreshEntity(armouredZombie);
+						armoured.add(armouredZombie);
+					}
+					for (var armouredZombie : armoured) {
+						for (var slot : new net.minecraft.world.entity.EquipmentSlot[]{net.minecraft.world.entity.EquipmentSlot.HEAD, net.minecraft.world.entity.EquipmentSlot.CHEST, net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.FEET}) if (!armouredZombie.getItemBySlot(slot).isEmpty()) keptPieces++;
+						armouredZombie.discard();
+					}
+					check(Math.abs(keptPieces / 100.0 - rate) < 0.2, "a new monster keeps its armour about as often as the player's rate (" + keptPieces + " of 100 pieces, rate " + String.format("%.2f", rate) + ")");
+					if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("enhancedcelestials2core")) {
+						var res = tLevel.getServer().getResourceManager().getResource(net.minecraft.resources.Identifier.fromNamespaceAndPath("enhancedcelestials2defaultlunarevents", "enhancedcelestials2core/lunar/event_probability/blood_moon.json"));
+						String text = "";
+						try {
+							if (res.isPresent()) text = new String(res.get().open().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+						} catch (java.io.IOException ignored) {
+						}
+						var ruleTypes = net.minecraft.core.registries.BuiltInRegistries.REGISTRY.getValue(net.minecraft.resources.Identifier.fromNamespaceAndPath("enhancedcelestials2core", "lunar/event_spawn_rule_type"));
+						check(text.contains("omnispell:power") && ruleTypes != null && ruleTypes.containsKey(com.omnispell.Omnispell.id("power")),
+								"a blood moon rises only as often as the world's power allows (data asks: " + text.contains("omnispell:power") + ", rule known: " + (ruleTypes != null && ruleTypes.containsKey(com.omnispell.Omnispell.id("power"))) + ")");
+					}
+				}
 				int preciousOdd = 0;
 				for (String precious : com.omnispell.block.WandBenchBlock.PRECIOUS) if (com.omnispell.block.WandBenchBlock.salvage(precious) < 1f || !com.omnispell.item.WandParts.CORES.containsKey(precious)) preciousOdd++;
 				check(preciousOdd == 0 && com.omnispell.block.WandBenchBlock.salvage("blaze_rod") == 0.6f, "the rarest cores always come back from the bench, the rest 60% of the time");

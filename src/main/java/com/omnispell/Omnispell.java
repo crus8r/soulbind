@@ -276,14 +276,17 @@ public class Omnispell implements ModInitializer {
 			com.omnispell.world.MagicMobs.onEntityLoad(entity, level);
 			com.omnispell.world.MagicMobs.onArrow(entity);
 			com.omnispell.item.Keepsakes.onEntityLoad(entity); // boss wands and the rarest cores never burn or despawn on the ground
+			com.omnispell.world.ThreatScale.onEntityLoad(entity); // monsters wear armour as often as the nearest player's power allows
 		});
 		net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.MOB_CONVERSION.register((previous, converted, params) -> com.omnispell.world.MagicMobs.onConversion(previous, converted));
+		ServerLifecycleEvents.SERVER_STARTING.register(com.omnispell.world.ThreatScale::started);
 		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
 			com.omnispell.spell.Trails.clear();
 			com.omnispell.spell.Zones.clear();
 			com.omnispell.spell.Deliveries.clear();
 			com.omnispell.spell.DragonEgg.clear();
 			com.omnispell.realm.RazzaRealm.clear();
+			com.omnispell.world.ThreatScale.stopped();
 			com.omnispell.spell.Afflictions.clear();
 			com.omnispell.spell.Effigies.clear();
 			com.omnispell.spell.Auras.clear();

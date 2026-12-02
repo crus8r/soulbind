@@ -15,6 +15,10 @@ public final class PackCompat {
 	}
 
 	public static void register() {
+		// The world's threats grow with the player: blood moons weighed by power (with the data pack that asks for it).
+		if (FabricLoader.getInstance().isModLoaded("enhancedcelestials2core")) LunarPower.register();
+		net.fabricmc.fabric.api.resource.v1.ResourceLoader.registerBuiltinPack(Omnispell.id("threat_scaling"), FabricLoader.getInstance().getModContainer(Omnispell.MOD_ID).orElseThrow(),
+				net.fabricmc.fabric.api.resource.v1.pack.PackActivationType.ALWAYS_ENABLED);
 		if (FabricLoader.getInstance().isModLoaded("undeadnights")) {
 			// Undead Nights reads its saved state when the server has fully started, but creatures can unload before
 			// that (while a new world's spawn is made), and it then crashes looking for that state. It is given the same
