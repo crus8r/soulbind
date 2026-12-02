@@ -417,7 +417,7 @@ public class BookScreen extends Screen {
 			tooltip = new ArrayList<>();
 			tooltip.add(Component.literal("Rituals"));
 			tooltip.add(Component.literal("Two to four parts read as one great spell: the first is the working, each after it adds to it.").withStyle(net.minecraft.ChatFormatting.GRAY));
-			tooltip.add(Component.literal("A part is words of its own, or a spell from your book. Channelled, not cast; a wizard's hat, robe or boots must be worn.").withStyle(net.minecraft.ChatFormatting.GRAY));
+			tooltip.add(Component.literal("A part is words of its own, or a spell from your book. Channelled, not cast.").withStyle(net.minecraft.ChatFormatting.GRAY));
 		}
 		if (craftType.equals("ritual")) {
 			ritual(g);

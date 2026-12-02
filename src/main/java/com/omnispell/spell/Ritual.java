@@ -818,7 +818,8 @@ public final class Ritual {
 		if (secs > 0) sb.append(" While it lasts, your ").append(pool).append(" reserve holds half as much.");
 		if (kind(spell).equals("attack")) sb.append(" It scars the land it strikes: some blocks fall loose, others are lost.");
 		sb.append(" Costs ").append(Math.round(manaShare(spell) * 100)).append("% of your ").append(pool).append(" reserve; ready again after ").append(cooldownSeconds(spell) / 60).append(" minutes.");
-		sb.append(" Wear a wizard's hat, robe or boots to cast it. Broken off, what was finished stays, and the rest is lost.");
+		if (RitualCast.attireRequired) sb.append(" Wear a wizard's hat, robe or boots to cast it.");
+		sb.append(" Broken off, what was finished stays, and the rest is lost.");
 		return sb.toString();
 	}
 

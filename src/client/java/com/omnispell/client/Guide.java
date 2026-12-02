@@ -163,7 +163,7 @@ public final class Guide {
 				"Each part is words of its own, or a spell from your book: in a part's Base list, choose Spellbook, then a folder, then the spell.",
 				"Order matters. The first part is the working, what the ritual mainly is; each part after it adds to it, and counts for less. Walls, then fire, then cats is a keep with a lava ravine guarded by fire cats; cats, then fire, then walls is an army of armored fire cats.",
 				"Crafting one costs 50, 65 or 80 essence, for two, three or four parts.",
-				"To cast one you must wear a wizard's hat, robe or boots. It is channelled three seconds a part: hold still with your wand raised. Move, lower the wand or take a heavy blow and it breaks off; the parts already finished stay, the rest are lost.",
+				"A ritual is channelled three seconds a part: hold still with your wand raised. Move, lower the wand or take a heavy blow and it breaks off; the parts already finished stay, the rest are lost.",
 				"It takes a great share of one reserve (60%, 75% or 90%) and comes again only after minutes.",
 				"While what it made still stands, that reserve holds half as much: a quarter with two standing, an eighth with three.",
 				"Conjured buildings and armies stand 5 to 20 minutes (Duratus always draws it out to 20). You are told a minute before one fades; cast it again while it stands and its time begins anew instead of making a second.",

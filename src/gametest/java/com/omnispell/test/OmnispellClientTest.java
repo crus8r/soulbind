@@ -282,8 +282,10 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			WandItem.select(wand, 0);
 			ritSpiritMax[0] = com.omnispell.player.Mana.max(p, com.omnispell.player.ManaPool.SPIRIT);
 			rData.mana[com.omnispell.player.ManaPool.SPIRIT.ordinal()] = ritSpiritMax[0];
+			com.omnispell.spell.RitualCast.attireRequired = true; // off in play for now; the rule itself still holds when on
 			com.omnispell.spell.Casting.cast(p, wand, 0);
-			check(!com.omnispell.spell.RitualCast.channelling(p), "without a wizard's hat, robe or boots, a ritual will not begin");
+			check(!com.omnispell.spell.RitualCast.channelling(p), "with attire required, a ritual will not begin without a wizard's hat, robe or boots");
+			com.omnispell.spell.RitualCast.attireRequired = false;
 			p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(OmniItems.WIZARD_HAT));
 			ritSpiritMax[0] = com.omnispell.player.Mana.max(p, com.omnispell.player.ManaPool.SPIRIT);
 			rData.mana[com.omnispell.player.ManaPool.SPIRIT.ordinal()] = ritSpiritMax[0];

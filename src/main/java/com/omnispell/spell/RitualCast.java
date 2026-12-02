@@ -144,6 +144,9 @@ public final class RitualCast {
 		return CHANNELS.containsKey(player.getUUID());
 	}
 
+	/** Off for now, so rituals are easy to try out: when on, casting one needs a wizard's hat, robe or boots. */
+	public static boolean attireRequired = false;
+
 	public static boolean wearsAttire(ServerPlayer player) {
 		for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
 			if (Attire.isAttire(player.getItemBySlot(slot))) return true;
@@ -172,7 +175,7 @@ public final class RitualCast {
 	/** Begins channelling a ritual from a wand. */
 	public static void begin(ServerPlayer player, ItemStack wand, Spell spell) {
 		if (alreadyChannelling(player)) return;
-		if (!wearsAttire(player) && !player.getAbilities().instabuild) {
+		if (attireRequired && !wearsAttire(player) && !player.getAbilities().instabuild) {
 			say(player, "A ritual needs a wizard's hat, robe or boots to be cast.", ChatFormatting.GRAY);
 			return;
 		}
