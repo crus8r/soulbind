@@ -279,7 +279,7 @@ public final class Ritual {
 	}
 
 	/** Builds the spell for these parts: its name, its id (the order matters), and the words it carries. */
-	static Spell assemble(String kind, List<Spell.RitualPart> parts) {
+	public static Spell assemble(String kind, List<Spell.RitualPart> parts) {
 		Spell spell = new Spell();
 		spell.type = "ritual";
 		spell.ritualKind = kind;
@@ -512,9 +512,9 @@ public final class Ritual {
 	private static String firstWorking(String kind, Spell.RitualPart first, String element) {
 		String creature = partCreature(first);
 		String structure = partStructure(first);
-		String command = wordOf(first, "command");
-		String intention = wordOf(first, "intention");
-		String base = wordOf(first, "base");
+		String command = orEmpty(wordOf(first, "command"));
+		String intention = orEmpty(wordOf(first, "intention"));
+		String base = orEmpty(wordOf(first, "base"));
 		boolean maxima = hasWord(first, "charge:Maxima (Amplify power)"), sparsus = false;
 		String e = element == null ? "arcane" : element;
 		switch (kind) {
@@ -522,7 +522,7 @@ public final class Ritual {
 				if (creature != null) return "army";
 				if (first.spell != null && "attack".equals(first.spell.type) && command == null) return "barrage";
 				if (Set.of("Gravity", "Void", "Space", "Hollow").contains(base)) return "black_hole";
-				if (e.equals("fire") && command != null && Set.of("Descend", "Fracture", "Breach", "Assault", "Depress").contains(command)) return "meteor_shower";
+				if (e.equals("fire") && Set.of("Descend", "Fracture", "Breach", "Assault", "Depress").contains(command)) return "meteor_shower";
 				if (e.equals("light") && Set.of("Descend", "Assault").contains(command)) return "sky_lances";
 				return switch (e) {
 					case "fire" -> "firestorm";
@@ -563,7 +563,7 @@ public final class Ritual {
 					case "wall" -> "wall";
 					default -> "house";
 				};
-				if (command != null) {
+				if (!command.isEmpty()) {
 					if (Set.of("Elevate", "Ascend").contains(command)) return "tower";
 					if (Set.of("Descend", "Depress").contains(command)) return "stairway";
 					if (Set.of("Disintegrate", "Fracture", "Breach", "Sever", "Mobilize", "Guide", "Accelerate").contains(command)) return "tunnel";
@@ -579,6 +579,10 @@ public final class Ritual {
 				};
 			}
 		}
+	}
+
+	private static String orEmpty(String s) {
+		return s == null ? "" : s;
 	}
 
 	private static void layerForElement(String kind, String working, String e, Spell.RitualPart part, Spell.Layer layer) {

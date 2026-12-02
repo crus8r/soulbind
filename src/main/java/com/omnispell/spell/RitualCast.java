@@ -486,6 +486,18 @@ public final class RitualCast {
 		return st.creatures;
 	}
 
+	public static boolean warned(Standing st) {
+		return st.warned;
+	}
+
+	public static double radiusOf(Standing st) {
+		return st.radius;
+	}
+
+	public static Vec3 centerOf(Standing st) {
+		return st.center;
+	}
+
 	/** For tests: makes a standing ritual's time run out at once. */
 	public static void expireAll(ServerPlayer player) {
 		for (Standing st : STANDING) if (st.owner.equals(player.getUUID())) st.ends = Tasks.now();

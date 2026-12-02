@@ -123,6 +123,14 @@ public class OmnispellClientTest implements FabricClientGameTest {
 		return com.omnispell.spell.CombatEffects.cast(new com.omnispell.spell.Cast(p, WandItem.create("oak", "flint"), spell));
 	}
 
+	/** One part of a ritual, made of these words. */
+	private static com.omnispell.spell.Spell.RitualPart part(String... ids) {
+		com.omnispell.spell.Spell.RitualPart part = new com.omnispell.spell.Spell.RitualPart();
+		part.words = new java.util.ArrayList<>(java.util.List.of(ids));
+		part.label = com.omnispell.spell.Spell.incantation(part.words);
+		return part;
+	}
+
 	private static boolean hurt(net.minecraft.world.entity.LivingEntity e) {
 		return e.getHealth() < e.getMaxHealth();
 	}
@@ -204,6 +212,338 @@ public class OmnispellClientTest implements FabricClientGameTest {
 		}
 	}
 
+	/** Rituals: crafted, channelled, standing, renewed and fading; a keep, a storm, a house, armor of light. Runs near {@code ritBase}. */
+	private static void rituals(ClientGameTestContext context, TestServerContext server, Vec3 ritBase) {
+		server.runOnServer(s -> {
+			var rData = PlayerStore.get(player(s));
+			if (rData.spells.stream().noneMatch(x -> "attack".equals(x.type))) { // for a run of the rituals alone
+				com.omnispell.spell.Spell fire = new com.omnispell.spell.Spell();
+				fire.type = "attack";
+				fire.words.add("base:Fire");
+				fire.id = com.omnispell.spell.Spell.idFor("attack", fire.words);
+				fire.name = com.omnispell.spell.Spell.incantation(fire.words);
+				com.omnispell.spell.Fallback.fill(fire);
+				rData.spells.add(fire);
+			}
+		});
+		// ---- Rituals: two to four parts as one great spell, channelled, standing, renewed, fading; buildings, storms and armor of light.
+		Vec3[] ritHome = new Vec3[1];
+		ItemStack[] ritKeptHand = new ItemStack[1];
+		ItemStack[] ritKeptHead = new ItemStack[1];
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			p.teleportTo(p.level(), ritBase.x - 260, ritBase.y, ritBase.z + 260, java.util.Set.of(), 180f, 0f, true);
+		});
+		context.waitTicks(20);
+		String ritKeepPlan = "{\"spell\":{\"picture\":\"Walls rise around you; fire floods the ditch; cats of flame keep the gate.\",\"concept\":\"A keep, ringed by fire, guarded by fire cats.\","
+				+ "\"minecraft\":{\"working\":\"keep\",\"element\":\"stone\",\"accent\":\"fire\",\"layers\":[{\"part\":2,\"kind\":\"traps\",\"effect\":\"lava_moat\",\"element\":\"fire\"},"
+				+ "{\"part\":3,\"kind\":\"guardians\",\"body\":\"cat\",\"element\":\"fire\",\"count\":3}],\"minutes\":12,\"version\":10,\"rev\":\"10.0\"}}}";
+		String[] ritAsked = new String[2];
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			ServerLevel rLevel = p.level();
+			BlockPos rAt = p.blockPosition();
+			ritHome[0] = p.position();
+			for (BlockPos pos : BlockPos.betweenClosed(rAt.offset(-20, -4, -20), rAt.offset(20, -1, 20))) rLevel.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+			for (BlockPos pos : BlockPos.betweenClosed(rAt.offset(-20, 0, -20), rAt.offset(20, 16, 20))) rLevel.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+			var rData = PlayerStore.get(p);
+			rData.spellTypes.addAll(java.util.List.of("attack", "defense", "conjuration", "exploration"));
+			rData.words.addAll(java.util.List.of("attribute:Wall", "base:Fire", "attribute:Cat", "base:Lightning", "base:Earth", "command:Fracture", "attribute:Bed", "base:Wood", "attribute:Wolf", "base:Light", "base:Metal", "command:Protect"));
+			rData.essence = 400;
+			rData.pending = null;
+			ritKeptHand[0] = p.getMainHandItem().copy();
+			ritKeptHead[0] = p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).copy();
+			p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, ItemStack.EMPTY);
+			p.getInventory().setItem(p.getInventory().getSelectedSlot(), WandItem.create("oak", "flint"));
+			p.snapTo(rAt.getX() + 0.5, rAt.getY(), rAt.getZ() + 0.5, 180f, 0f);
+			SpellGenerator.oracle = body -> {
+				ritAsked[0] = body.get("spellType").getAsString();
+				ritAsked[1] = body.has("parts") ? body.getAsJsonArray("parts").size() + "" : "0";
+				return CompletableFuture.completedFuture(WordBank.GSON.fromJson(ritKeepPlan, JsonObject.class));
+			};
+			com.omnispell.spell.Ritual.craft(p, "conjuration", "attribute:Wall\nbase:Fire\nattribute:Cat");
+		});
+		server.waitFor(s -> PlayerStore.get(player(s)).pending != null, 100);
+		com.omnispell.spell.Spell[] ritKeep = new com.omnispell.spell.Spell[1];
+		double[] ritSpiritMax = new double[1];
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			var rData = PlayerStore.get(p);
+			ritKeep[0] = rData.pending;
+			com.omnispell.spell.Spell k = ritKeep[0];
+			check("ritual".equals(ritAsked[0]) && "3".equals(ritAsked[1]), "a ritual goes to the Oracle as one, with its three parts in order");
+			check(k.isRitual() && "conjuration".equals(k.ritualKind) && k.parts.size() == 3 && rData.essence == 400 - 65 && "keep".equals(k.ritual.working) && k.ritual.layers.size() == 2,
+					"walls, then fire, then cats is crafted as a ritual of three parts for 65 essence, read as a keep (" + k.ritual.working + ", " + k.ritual.layers.size() + " layers)");
+			check(k.description.startsWith("Walls rise around you") && k.description.contains("raises a keep") && k.description.contains("ravine of lava") && k.description.contains("3 fire cats")
+					&& k.description.contains("12 minutes") && k.description.contains("half as much"), "its book text is the Oracle's picture, then what really happens, part by part (" + k.description + ")");
+			com.omnispell.spell.SpellCrafting.savePending(p);
+			ItemStack wand = WandItem.heldWand(p);
+			WandItem.setSpell(wand, 0, k);
+			WandItem.select(wand, 0);
+			ritSpiritMax[0] = com.omnispell.player.Mana.max(p, com.omnispell.player.ManaPool.SPIRIT);
+			rData.mana[com.omnispell.player.ManaPool.SPIRIT.ordinal()] = ritSpiritMax[0];
+			com.omnispell.spell.Casting.cast(p, wand, 0);
+			check(!com.omnispell.spell.RitualCast.channelling(p), "without a wizard's hat, robe or boots, a ritual will not begin");
+			p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(OmniItems.WIZARD_HAT));
+			ritSpiritMax[0] = com.omnispell.player.Mana.max(p, com.omnispell.player.ManaPool.SPIRIT);
+			rData.mana[com.omnispell.player.ManaPool.SPIRIT.ordinal()] = ritSpiritMax[0];
+			com.omnispell.spell.Casting.cast(p, wand, 0);
+			check(com.omnispell.spell.RitualCast.channelling(p), "wearing the hat, the ritual begins to be channelled");
+		});
+		context.waitTicks(70);
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			var standing = com.omnispell.spell.RitualCast.standingOf(p);
+			check(standing.size() == 1 && com.omnispell.spell.RitualCast.blocksOf(standing.get(0)) > 400, "after three seconds the first part takes hold: the keep's walls rise ("
+					+ (standing.isEmpty() ? 0 : com.omnispell.spell.RitualCast.blocksOf(standing.get(0))) + " blocks)");
+			double halved = com.omnispell.player.Mana.max(p, com.omnispell.player.ManaPool.SPIRIT);
+			check(Math.abs(halved - ritSpiritMax[0] / 2) < 0.6, "while it stands, the Spirit reserve holds half as much (" + halved + " of " + ritSpiritMax[0] + ")");
+			check(com.omnispell.spell.RitualCast.channelling(p), "and the channel goes on to the next part");
+		});
+		context.waitTicks(160);
+		int[] ritBars = new int[1];
+		BlockPos[] ritLever = new BlockPos[1];
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			ServerLevel rLevel = p.level();
+			BlockPos rAt = BlockPos.containing(ritHome[0]);
+			check(!com.omnispell.spell.RitualCast.channelling(p) && com.omnispell.spell.Casting.cooldownLeft(p, ritKeep[0].id) > 20 * 60, "all three parts done, the ritual is complete and waits minutes before it can be cast again");
+			int lava = 0, trapdoors = 0, walls = 0, levers = 0, bars = 0;
+			for (BlockPos pos : BlockPos.betweenClosed(rAt.offset(-16, -4, -16), rAt.offset(16, 14, 16))) {
+				var st = rLevel.getBlockState(pos);
+				if (st.is(Blocks.LAVA)) lava++;
+				if (st.is(Blocks.CRIMSON_TRAPDOOR)) trapdoors++;
+				if (st.is(Blocks.STONE_BRICKS)) walls++;
+				if (st.is(Blocks.NETHER_BRICK_FENCE)) bars++;
+				if (st.is(Blocks.LEVER)) {
+					levers++;
+					ritLever[0] = pos.immutable();
+				}
+			}
+			ritBars[0] = bars;
+			check(walls > 300 && lava > 100 && trapdoors > 100, "stone walls with a ravine of lava around them, lined with trapdoors over the fire (" + walls + " wall, " + lava + " lava, " + trapdoors + " trapdoors)");
+			check(levers == 2 && bars >= 9, "a nether-brick gate, the fire's own stuff, with a lever inside and out (" + levers + " levers, " + bars + " bars)");
+			var st0 = com.omnispell.spell.RitualCast.standingOf(p).get(0);
+			int cats = 0;
+			for (var id : com.omnispell.spell.RitualCast.creaturesOf(st0)) if (rLevel.getEntity(id) instanceof net.minecraft.world.entity.animal.feline.Ocelot) cats++;
+			check(cats == 3, "and three fire cats set to guard it (" + cats + ")");
+			var lever = rLevel.getBlockState(ritLever[0]);
+			rLevel.setBlock(ritLever[0], lever.setValue(net.minecraft.world.level.block.LeverBlock.POWERED, true), 3);
+		});
+		context.waitTicks(3);
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			ServerLevel rLevel = p.level();
+			BlockPos rAt = BlockPos.containing(ritHome[0]);
+			int bars = 0;
+			for (BlockPos pos : BlockPos.betweenClosed(rAt.offset(-16, -4, -16), rAt.offset(16, 14, 16))) if (rLevel.getBlockState(pos).is(Blocks.NETHER_BRICK_FENCE)) bars++;
+			check(bars <= ritBars[0] - 9, "throwing a lever lifts the gate (" + ritBars[0] + " bars, then " + bars + ")");
+			var lever = rLevel.getBlockState(ritLever[0]);
+			rLevel.setBlock(ritLever[0], lever.setValue(net.minecraft.world.level.block.LeverBlock.POWERED, false), 3);
+			var st0 = com.omnispell.spell.RitualCast.standingOf(p).get(0);
+			com.omnispell.spell.RitualCast.ageTo(st0, 1201);
+		});
+		context.waitTicks(5);
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			ServerLevel rLevel = p.level();
+			BlockPos rAt = BlockPos.containing(ritHome[0]);
+			int bars = 0;
+			for (BlockPos pos : BlockPos.betweenClosed(rAt.offset(-16, -4, -16), rAt.offset(16, 14, 16))) if (rLevel.getBlockState(pos).is(Blocks.NETHER_BRICK_FENCE)) bars++;
+			check(bars == ritBars[0], "throwing it back lowers the gate again");
+			var st0 = com.omnispell.spell.RitualCast.standingOf(p).get(0);
+			check(com.omnispell.spell.RitualCast.warned(st0), "a minute before it fades, its maker is told");
+			// cast again while it stands: it is renewed, not doubled
+			com.omnispell.spell.Casting.putCooldown(p, ritKeep[0].id, 0);
+			PlayerStore.get(p).mana[com.omnispell.player.ManaPool.SPIRIT.ordinal()] = com.omnispell.player.Mana.max(p, com.omnispell.player.ManaPool.SPIRIT);
+			com.omnispell.spell.Casting.cast(p, WandItem.heldWand(p), 0);
+			check(com.omnispell.spell.RitualCast.channelling(p), "casting it again while it stands begins its renewal");
+		});
+		context.waitTicks(65);
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			var standing = com.omnispell.spell.RitualCast.standingOf(p);
+			check(standing.size() == 1 && com.omnispell.spell.RitualCast.ticksLeft(standing.get(0)) > 12 * 1200 - 200 && !com.omnispell.spell.RitualCast.warned(standing.get(0)),
+					"renewed: its time begins anew, and there is still only one keep (" + standing.size() + ", " + (standing.isEmpty() ? 0 : com.omnispell.spell.RitualCast.ticksLeft(standing.get(0))) + " ticks)");
+			com.omnispell.spell.RitualCast.expireAll(p);
+		});
+		context.waitTicks(3);
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			ServerLevel rLevel = p.level();
+			BlockPos rAt = BlockPos.containing(ritHome[0]);
+			int left = 0, stone = 0;
+			for (BlockPos pos : BlockPos.betweenClosed(rAt.offset(-16, -4, -16), rAt.offset(16, 14, 16))) {
+				var st = rLevel.getBlockState(pos);
+				if (st.is(Blocks.LAVA) || st.is(Blocks.CRIMSON_TRAPDOOR) || st.is(Blocks.STONE_BRICKS) || st.is(Blocks.NETHER_BRICK_FENCE) || st.is(Blocks.LEVER)) left++;
+				if (pos.getY() < rAt.getY() && st.is(Blocks.STONE)) stone++;
+			}
+			check(left == 0 && stone == 33 * 33 * 4 && com.omnispell.spell.RitualCast.standingOf(p).isEmpty(), "when it fades, every block goes back as it was, the moat's stone too (" + left + " left, " + stone + " stone)");
+			check(Math.abs(com.omnispell.player.Mana.max(p, com.omnispell.player.ManaPool.SPIRIT) - ritSpiritMax[0]) < 0.6, "and the Spirit reserve holds its full measure again");
+			// The game's own reading, when the Oracle cannot be reached: the same order gives the same keep...
+			SpellGenerator.oracle = body -> CompletableFuture.failedFuture(new IllegalStateException("offline"));
+			com.omnispell.spell.Ritual.craft(p, "conjuration", "attribute:Cat\nbase:Fire\nattribute:Wall");
+		});
+		server.waitFor(s -> PlayerStore.get(player(s)).pending != null, 100);
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			var rData = PlayerStore.get(p);
+			com.omnispell.spell.Spell backward = rData.pending;
+			rData.pending = null;
+			boolean armored = false, fiery = false;
+			for (var l : backward.ritual.layers) {
+				if ("armor".equals(l.kind)) armored = true;
+				if ("infuse".equals(l.kind) && "fire".equals(l.effect)) fiery = true;
+			}
+			check(backward.offline && "army".equals(backward.ritual.working) && "cat".equals(backward.ritual.body) && fiery && armored,
+					"turned around (cats, then fire, then walls), it is an army of armored fire cats, not a keep (" + backward.ritual.working + ")");
+			com.omnispell.spell.Spell forward = com.omnispell.spell.Ritual.assemble("conjuration", java.util.List.of(part("attribute:Wall"), part("base:Fire"), part("attribute:Cat")));
+			com.omnispell.spell.Ritual.readLocally(forward);
+			boolean moat = false, guards = false;
+			for (var l : forward.ritual.layers) {
+				if ("traps".equals(l.kind) && "lava_moat".equals(l.effect)) moat = true;
+				if ("guardians".equals(l.kind) && "cat".equals(l.body) && "fire".equals(l.element)) guards = true;
+			}
+			check("keep".equals(forward.ritual.working) && moat && guards, "and without the Oracle, walls, fire, cats is still a keep with a lava ravine and fire cats");
+			// A spell from the book can be a part.
+			com.omnispell.spell.Spell book = rData.spells.stream().filter(x -> !x.isRitual() && "attack".equals(x.type)).findFirst().orElse(null);
+			check(book != null, "there is an attack spell in the book to use");
+			com.omnispell.spell.Ritual.craft(p, "attack", "@" + book.id + "\nbase:Lightning");
+		});
+		server.waitFor(s -> PlayerStore.get(player(s)).pending != null, 100);
+		Vec3[] ritFoeAt = new Vec3[1];
+		net.minecraft.world.entity.Mob[] ritFoes = new net.minecraft.world.entity.Mob[3];
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			ServerLevel rLevel = p.level();
+			var rData = PlayerStore.get(p);
+			com.omnispell.spell.Spell storm = rData.pending;
+			check(storm.parts.get(0).spell != null && storm.parts.get(0).spellId != null && storm.name.startsWith(storm.parts.get(0).label),
+					"a spell from the book is a part of its own, kept as it was (" + storm.name + ")");
+			rData.pending = null;
+			// a thunderstorm over a field with foes in it: lightning, and the land scarred
+			storm.ritual.working = "thunderstorm";
+			storm.ritual.layers.clear();
+			Spell.Layer burn = new Spell.Layer();
+			burn.part = 2;
+			burn.kind = "ground";
+			burn.effect = "burn";
+			storm.ritual.layers.add(burn);
+			com.omnispell.spell.Ritual.describe(storm);
+			rData.spells.add(storm);
+			ItemStack wand = WandItem.heldWand(p);
+			WandItem.setSpell(wand, 1, storm);
+			BlockPos rAt = BlockPos.containing(ritHome[0]);
+			for (int i = 0; i < 3; i++) ritFoes[i] = stillFoe(rLevel, rAt.offset(-2 + 2 * i, 0, -14), 0, 0);
+			ritFoeAt[0] = Vec3.atBottomCenterOf(rAt.offset(0, 0, -14));
+			p.snapTo(ritHome[0].x, ritHome[0].y, ritHome[0].z, 180f, 25f);
+			p.setYRot(180f);
+			p.setXRot(25f);
+			rData.mana[com.omnispell.player.ManaPool.FORCE.ordinal()] = com.omnispell.player.Mana.max(p, com.omnispell.player.ManaPool.FORCE);
+			rData.mana[com.omnispell.player.ManaPool.SPIRIT.ordinal()] = com.omnispell.player.Mana.max(p, com.omnispell.player.ManaPool.SPIRIT);
+			com.omnispell.spell.Casting.cast(p, wand, 1);
+			check(com.omnispell.spell.RitualCast.channelling(p), "the storm ritual begins");
+		});
+		context.waitTicks(65);
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			// broken off after the first part: the storm stays, the burning ground is lost
+			p.teleportTo(p.level(), ritHome[0].x + 3, ritHome[0].y, ritHome[0].z, java.util.Set.of(), 180f, 25f, true);
+		});
+		context.waitTicks(3);
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			check(!com.omnispell.spell.RitualCast.channelling(p) && com.omnispell.spell.RitualCast.standingOf(p).size() == 1, "moved, the ritual breaks off; the first part's storm stays");
+		});
+		context.waitTicks(200);
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			ServerLevel rLevel = p.level();
+			BlockPos rAt = BlockPos.containing(ritHome[0]);
+			int hurtFoes = 0;
+			for (var f : ritFoes) if (!f.isAlive() || f.getHealth() < f.getMaxHealth()) hurtFoes++;
+			int scarred = 0;
+			for (BlockPos pos : BlockPos.betweenClosed(rAt.offset(-20, -4, -20), rAt.offset(20, -1, 20))) if (!rLevel.getBlockState(pos).is(Blocks.STONE)) scarred++;
+			check(hurtFoes >= 2 && scarred > 0, "its lightning finds the foes, and scars the land it strikes (" + hurtFoes + " foes hurt, " + scarred + " blocks torn up)");
+			com.omnispell.spell.RitualCast.expireAll(p);
+			for (var f : ritFoes) f.discard();
+			for (BlockPos pos : BlockPos.betweenClosed(rAt.offset(-20, -4, -20), rAt.offset(20, -1, 20))) rLevel.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+			for (BlockPos pos : BlockPos.betweenClosed(rAt.offset(-20, 0, -20), rAt.offset(20, 16, 20))) rLevel.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+			for (var e : rLevel.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(rAt).inflate(30))) e.discard();
+			// An exploration ritual: a house that stays, plain and cheap.
+			SpellGenerator.oracle = body -> CompletableFuture.failedFuture(new IllegalStateException("offline"));
+			com.omnispell.spell.Ritual.craft(p, "exploration", "base:Wood,attribute:Bed\nattribute:Wolf");
+		});
+		server.waitFor(s -> PlayerStore.get(player(s)).pending != null, 100);
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			var rData = PlayerStore.get(p);
+			com.omnispell.spell.Spell home = rData.pending;
+			rData.pending = null;
+			check("house".equals(home.ritual.working) && home.description.contains("stays for good"), "Wood and a bed, then a wolf: an exploration ritual reads as a house that stays (" + home.ritual.working + ")");
+			rData.spells.add(home);
+			ItemStack wand = WandItem.heldWand(p);
+			WandItem.setSpell(wand, 2, home);
+			p.teleportTo(p.level(), ritHome[0].x, ritHome[0].y, ritHome[0].z, java.util.Set.of(), 180f, 20f, true);
+			com.omnispell.spell.Casting.putCooldown(p, home.id, 0);
+			rData.mana[com.omnispell.player.ManaPool.FORCE.ordinal()] = com.omnispell.player.Mana.max(p, com.omnispell.player.ManaPool.FORCE);
+			com.omnispell.spell.Casting.cast(p, wand, 2);
+			check(com.omnispell.spell.RitualCast.channelling(p), "the house ritual begins");
+		});
+		context.waitTicks(170);
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			ServerLevel rLevel = p.level();
+			BlockPos rAt = BlockPos.containing(ritHome[0]);
+			int doors = 0, beds = 0, chests = 0, tables = 0, precious = 0, wolves = 0;
+			for (BlockPos pos : BlockPos.betweenClosed(rAt.offset(-20, -4, -24), rAt.offset(20, 14, 4))) {
+				var st = rLevel.getBlockState(pos);
+				if (st.getBlock() instanceof net.minecraft.world.level.block.DoorBlock) doors++;
+				if (st.getBlock() instanceof net.minecraft.world.level.block.BedBlock) beds++;
+				if (st.is(Blocks.CHEST)) chests++;
+				if (st.is(Blocks.CRAFTING_TABLE)) tables++;
+				if (st.is(Blocks.IRON_BLOCK) || st.is(Blocks.DIAMOND_BLOCK) || st.is(Blocks.GOLD_BLOCK)) precious++;
+			}
+			for (var w : rLevel.getEntitiesOfClass(net.minecraft.world.entity.animal.wolf.Wolf.class, new net.minecraft.world.phys.AABB(rAt).inflate(30))) if (w.isTame() && w.isOwnedBy(p)) wolves++;
+			check(doors == 2 && beds == 2 && chests == 1 && tables == 1 && precious == 0, "a small house with a door, a bed, a chest and a crafting table, of plain stuff (doors " + doors + ", beds " + beds + ", chests " + chests + ", tables " + tables + ")");
+			check(wolves == 1 && com.omnispell.spell.RitualCast.standingOf(p).isEmpty() && com.omnispell.player.Mana.max(p, com.omnispell.player.ManaPool.FORCE) > 0,
+					"its wolf is a real one, tamed to you, and nothing stands to halve a reserve: what it made stays (" + wolves + " wolves)");
+			for (var w : rLevel.getEntitiesOfClass(net.minecraft.world.entity.animal.wolf.Wolf.class, new net.minecraft.world.phys.AABB(rAt).inflate(30))) w.discard();
+			// A defense ritual: armor of light and its boons, for as long as it lasts.
+			com.omnispell.spell.Spell aegis = com.omnispell.spell.Ritual.assemble("defense", java.util.List.of(part("base:Metal", "command:Protect"), part("base:Fire")));
+			com.omnispell.spell.Ritual.readLocally(aegis);
+			com.omnispell.spell.Ritual.describe(aegis);
+			check("aegis".equals(aegis.ritual.working) && "iron".equals(aegis.ritual.armor) && aegis.description.contains("iron armor of light"), "Metal + Protect, then Fire: armor of iron light (" + aegis.ritual.working + ", " + aegis.ritual.armor + ")");
+			var rData = PlayerStore.get(p);
+			rData.spells.add(aegis);
+			ItemStack wand = WandItem.heldWand(p);
+			WandItem.setSpell(wand, 3, aegis);
+			rData.mana[com.omnispell.player.ManaPool.BARRIER.ordinal()] = com.omnispell.player.Mana.max(p, com.omnispell.player.ManaPool.BARRIER);
+			com.omnispell.spell.Casting.cast(p, wand, 3);
+			check(com.omnispell.spell.RitualCast.channelling(p), "the armor ritual begins");
+		});
+		context.waitTicks(170);
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			check(p.hasEffect(net.minecraft.world.effect.MobEffects.RESISTANCE) && p.hasEffect(net.minecraft.world.effect.MobEffects.STRENGTH) && p.hasEffect(net.minecraft.world.effect.MobEffects.FIRE_RESISTANCE),
+					"clad in it, you are hardened, and its fire adds strength and keeps flame off you");
+			com.omnispell.spell.RitualCast.expireAll(p);
+		});
+		context.waitTicks(3);
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			check(!p.hasEffect(net.minecraft.world.effect.MobEffects.STRENGTH), "and when it fades, its boons go with it");
+			var rData = PlayerStore.get(p);
+			rData.spells.removeIf(x -> x.isRitual());
+			p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, ritKeptHead[0]);
+			p.getInventory().setItem(p.getInventory().getSelectedSlot(), ritKeptHand[0]);
+			SpellGenerator.oracle = OmnispellClientTest::fakeGenerator;
+			p.teleportTo(p.level(), ritBase.x, ritBase.y, ritBase.z, java.util.Set.of(), 0f, 0f, true);
+		});
+		context.waitTicks(5);
+
+	}
+
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		if (System.getenv("OMNISPELL_WORLDGEN") != null) return; // the worldgen test runs alone
@@ -219,6 +559,15 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			server.runCommand("time set noon");
 			server.runCommand("gamerule spawn_mobs false");
 			context.waitTicks(40);
+
+			if (System.getenv("OMNISPELL_RITUALS") != null) { // the rituals alone, for working on them
+				server.runCommand("gamemode survival @a");
+				context.waitTicks(10);
+				Vec3[] alone = new Vec3[1];
+				server.runOnServer(s -> alone[0] = player(s).position());
+				rituals(context, server, alone[0]);
+				return;
+			}
 
 			// ---- boss parade: spawn every boss, let it fight for a while, photograph it
 			if (System.getenv("OMNISPELL_BOSSES") != null) {
@@ -5237,6 +5586,8 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				p.teleportTo(p.level(), cHome[0].x, cHome[0].y, cHome[0].z, java.util.Set.of(), 0f, 0f, true);
 			});
 			context.waitTicks(5);
+
+			rituals(context, server, cHome[0]);
 
 			// ---- a lost spellbook comes back: /spellbook restore gathers spells from the saves and from every wand carried
 			server.runOnServer(s -> {
