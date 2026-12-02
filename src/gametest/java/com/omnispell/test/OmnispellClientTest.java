@@ -4088,6 +4088,15 @@ public class OmnispellClientTest implements FabricClientGameTest {
 								"a blood moon rises only as often as the world's power allows (data asks: " + text.contains("omnispell:power") + ", rule known: " + (ruleTypes != null && ruleTypes.containsKey(com.omnispell.Omnispell.id("power"))) + ")");
 					}
 				}
+				{
+					var fallen = new net.minecraft.world.entity.item.ItemEntity(p.level(), p.getX() + 2, p.getY() + 1, p.getZ(), new ItemStack(Items.IRON_INGOT, 5));
+					com.omnispell.player.Reliquary.keepSafe(fallen);
+					p.level().addFreshEntity(fallen);
+					boolean lasts = fallen.getAge() == -6000;
+					boolean safe = !fallen.hurtServer(p.level(), p.level().damageSources().lava(), 100f) && !fallen.hurtServer(p.level(), p.level().damageSources().explosion(null, null), 100f) && fallen.isAlive();
+					check(lasts && safe, "what falls from a death lies ten minutes, and fire and blasts do not take it (" + lasts + ", " + safe + ")");
+					fallen.discard();
+				}
 				int preciousOdd = 0;
 				for (String precious : com.omnispell.block.WandBenchBlock.PRECIOUS) if (com.omnispell.block.WandBenchBlock.salvage(precious) < 1f || !com.omnispell.item.WandParts.CORES.containsKey(precious)) preciousOdd++;
 				check(preciousOdd == 0 && com.omnispell.block.WandBenchBlock.salvage("blaze_rod") == 0.6f, "the rarest cores always come back from the bench, the rest 60% of the time");

@@ -100,7 +100,10 @@ public final class Reliquary {
 				}
 			}
 			if (which < 0) {
-				for (ItemEntity item : caught) level.addFreshEntity(item);
+				for (ItemEntity item : caught) {
+					keepSafe(item);
+					level.addFreshEntity(item);
+				}
 				return;
 			}
 			ItemStack charm = caught.get(which).getItem().copy();
@@ -148,8 +151,20 @@ public final class Reliquary {
 					+ " (" + realmName(level.dimension()) + "). It has " + left + (left == 1 ? " use" : " uses") + " left.").withStyle(ChatFormatting.LIGHT_PURPLE));
 		} catch (Exception e) {
 			Omnispell.LOG.error("The Reliquary failed to catch a death's items; letting them fall", e);
-			for (ItemEntity item : caught) if (!item.isRemoved() && level.getEntity(item.getUUID()) == null) level.addFreshEntity(item);
+			for (ItemEntity item : caught) if (!item.isRemoved() && level.getEntity(item.getUUID()) == null) {
+				keepSafe(item);
+				level.addFreshEntity(item);
+			}
 		}
+	}
+
+	/**
+	 * What falls from a death lies ten minutes, not five, and nothing burns, blasts or strikes it away while it does:
+	 * a boss still fighting where you fell (Razza's meteors and lightning) would otherwise take it all.
+	 */
+	public static void keepSafe(ItemEntity item) {
+		item.setExtendedLifetime();
+		item.setPermanentlyInvulnerable(true);
 	}
 
 	private static String realmName(ResourceKey<Level> key) {
