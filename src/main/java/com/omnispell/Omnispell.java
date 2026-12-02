@@ -266,6 +266,7 @@ public class Omnispell implements ModInitializer {
 		});
 
 		// A conjured creature left behind by a crash or restart is removed when its chunk loads.
+		com.omnispell.compat.PackCompat.register();
 		ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
 			if (Summons.isStray(entity)) Tasks.later(1, entity::discard);
 			com.omnispell.boss.Bosses.onEntityLoad(entity);

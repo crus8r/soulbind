@@ -21,7 +21,8 @@
 		"DragonEggMixin",
 		"MannequinAccessor",
 		"ConjuredBlastMixin",
-		"ConjuredPistonMixin"
+		"ConjuredPistonMixin",
+		"TemptRangeMixin"
 	],
 	"client": [
 		"DarkSightMixin",

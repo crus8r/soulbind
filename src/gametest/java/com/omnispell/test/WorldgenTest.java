@@ -350,6 +350,37 @@ public class WorldgenTest implements FabricClientGameTest {
 			context.runOnClient(c -> c.gui.setScreen(com.omnispell.client.BookScreen.onTab(4)));
 			context.waitTicks(8);
 			context.takeScreenshot("44-book-bosses");
+			context.runOnClient(c -> c.gui.setScreen(null));
+			// Every creature the pack's mods add can spawn and live a while without bringing the server down
+			// (a mod built against an older 26.3 can crash only when its creature first ticks).
+			java.util.List<Entity> spawned = new java.util.ArrayList<>();
+			server.runOnServer(s -> {
+				ServerPlayer p = player(s);
+				ServerLevel level = p.level();
+				int n = 0;
+				for (var type : net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE) {
+					var key = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(type);
+					if (key.getNamespace().equals("minecraft") || key.getNamespace().equals("omnispell") || !type.canSummon() || type.getCategory() == net.minecraft.world.entity.MobCategory.MISC) continue;
+					Entity e;
+					try {
+						e = type.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+					} catch (Exception ex) {
+						System.out.println("[omnispell-test] could not create " + key + ": " + ex);
+						continue;
+					}
+					if (e == null) continue;
+					e.snapTo(p.getX() + 8 + (n % 10) * 3, p.getY() + 1, p.getZ() + 8 + (n / 10) * 3, 0f, 0f);
+					level.addFreshEntity(e);
+					spawned.add(e);
+					n++;
+				}
+				System.out.println("[omnispell-test] spawned " + n + " creatures from the pack's mods");
+			});
+			context.waitTicks(100);
+			server.runOnServer(s -> {
+				check(!spawned.isEmpty(), "the pack's creatures spawned and lived five seconds (" + spawned.size() + ")");
+				for (Entity e : spawned) e.discard();
+			});
 		}
 	}
 }

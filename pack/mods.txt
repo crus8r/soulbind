@@ -41,7 +41,7 @@ aerial-hell
 
 # --- more to explore: added to make up for the mods left out below
 incendium                  # Nether biomes, castles and bosses (in place of BetterNether)
-nullscape                  # taller, stranger End terrain (in place of BetterEnd)
+nullscape                  # taller, stranger End terrain (BetterEnd still crashes: see below)
 villages-and-pillages
 adorabuild-structures
 explorations
@@ -55,6 +55,21 @@ explorers-compass
 
 # --- more to meet at night: a handful of vanilla-styled monsters, some of them magical
 ender-zoology
+
+# --- a world that fights back (2026-12-02): threats big enough to call for rituals
+adventurez                 # new bosses and creatures (its red fungus needs Omnispell's tempt-range mend)
+undead-nights              # zombie horde nights (Omnispell gives it its saved state early, or a new world can crash)
+enhanced-celestials-2-default-lunar-events  # blood moons and other lunar events
+more-raids                 # four new raids with stronger enemies
+armored-foes               # mobs spawn wearing gear
+naturally-trimmed          # ...and that gear comes trimmed
+mob-civil-war              # hostile mobs fight each other, illagers included
+illager-warship            # illager and villager fleets on the oceans
+illager-war-trireme
+illager-viking-longship
+villager-warship
+illager-arena
+grand-capitals             # rebuilt villages and illager strongholds
 
 # --- performance
 sodium                     # much faster rendering
@@ -75,9 +90,9 @@ spark                      # /spark profiler: shows what is causing lag
 e4mc                       # Open to LAN gives a public address friends can join: no port forwarding, no server to run
 
 # --- tried and left out (2026-11-26)
-# the-graveyard-fabric   crashes on start with Minecraft 26.3 ("overrides final method Mob.isSunBurnTick")
-# adventurez              crashes the server when its deer spawns ("Can't find attribute minecraft:tempt_range")
-# betternether, betterend   their library (World Weaver) crashed at start next to the other mods in testing
+# the-graveyard-fabric   crashes on start with Minecraft 26.3 ("overrides final method Mob.isSunBurnTick"); tried again 2026-12-02 (4.0.0), same
+# betternether, betterend   their library (World Weaver) crashes at start next to the other mods ("TranslatableContents was loaded too early"); tried again 2026-12-02 (26.302.2), same
+# (adventurez crashed the server when its red fungus looked for food; added back 2026-12-02 with Omnispell mending that)
 # formations (+ overworld, nether)   marked for 26.3 but built against old class names; crashes on start
 # antarchy (+ antos, anthology, integrated-api, sizeable-foliage, geckolib)   removed at the owner's request: its AntOS library puts phones and computers in chests, and the mod has portal guns and other modern tech
 # c2me-fabric   alpha build for 26.3; crashes at start next to Lithium and Krypton in testing
