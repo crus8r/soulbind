@@ -158,6 +158,18 @@ public final class Guide {
 				"The Materials page says what each material is good for.",
 				"Mana potions refill one reserve. Drink one for half the pool, or throw a splash one to refill a third of it for everyone it lands near, you and your friends alike. They are brewed: see Potions.",
 				"Press H to show or hide the mana display."));
+		s.put("Rituals", List.of(
+				"A ritual is two to four parts read as one great spell. Choose Ritual on the Craft page, then its kind: Attack, Defense, Conjure or Explore.",
+				"Each part is words of its own, or a spell from your book: in a part's Base list, choose Spellbook, then a folder, then the spell.",
+				"Order matters. The first part is the working, what the ritual mainly is; each part after it adds to it, and counts for less. Walls, then fire, then cats is a keep with a lava ravine guarded by fire cats; cats, then fire, then walls is an army of armored fire cats.",
+				"Crafting one costs 50, 65 or 80 essence, for two, three or four parts.",
+				"To cast one you must wear a wizard's hat, robe or boots. It is channelled three seconds a part: hold still with your wand raised. Move, lower the wand or take a heavy blow and it breaks off; the parts already finished stay, the rest are lost.",
+				"It takes a great share of one reserve (60%, 75% or 90%) and comes again only after minutes.",
+				"While what it made still stands, that reserve holds half as much: a quarter with two standing, an eighth with three.",
+				"Conjured buildings and armies stand 5 to 20 minutes (Duratus always draws it out to 20). You are told a minute before one fades; cast it again while it stands and its time begins anew instead of making a second.",
+				"Exploration rituals make what stays: houses, towers, bridges, tunnels, stairways, walls, groves and clearings, plain and cheap. Their guardians are real tamed animals.",
+				"Attack rituals scar the land they strike: some blocks fall loose as themselves, others are lost. A black hole tears blocks out of the ground.",
+				"Defense rituals can clad you and the friends beside you in see-through armor of light, netherite, gold, diamond, iron or a wizard's colour, with boons such as strength or haste."));
 		s.put("Arcane essence", List.of(
 				"Essence is what a new spell is made from. You only spend it when crafting.",
 				"Draw it from an Arcane Well: use the well, wait for the surge (a chime and a burst of light), then use the well again before the surge fades. Too early or too late and it slips away.",
