@@ -101,6 +101,8 @@ public final class Spell {
 		public int version;                            // which of the Oracle's plans it is (0 for spells kept from before this was recorded)
 		public List<String> traits = new ArrayList<>(); // conjuration, from the ninth plan: what the creature does besides fight (guard, taunt, mend, allies, explode, link)
 		public String rev;                             // which build of the Oracle made it
+		public String from, to;                        // exploration, a transmutation of every block of one kind: from what, into what
+		public String into;                            // exploration, a transfiguration: the creature it makes
 	}
 
 	/**
@@ -272,6 +274,9 @@ public final class Spell {
 		plan.form = chosen.toLowerCase(java.util.Locale.ROOT);
 		plan.mana = stringOf(mc, "mana", null);
 		plan.color = stringOf(mc, "color", null);
+		plan.from = stringOf(mc, "from", null);
+		plan.to = stringOf(mc, "to", null);
+		plan.into = stringOf(mc, "into", null);
 		plan.concept = stringOf(json, "concept", null);
 		try {
 			plan.version = mc.has("version") ? mc.get("version").getAsInt() : 9;

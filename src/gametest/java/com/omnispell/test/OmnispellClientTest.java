@@ -950,6 +950,217 @@ public class OmnispellClientTest implements FabricClientGameTest {
 		context.waitTicks(5);
 	}
 
+	/** Every block of a kind turned for a while; hostile creatures turned to stone; a villager made an iron golem; a mantle of fire. */
+	private static void changingKinds(ClientGameTestContext context, TestServerContext server) {
+		Vec3[] back = new Vec3[1];
+		Vec3[] home = new Vec3[1];
+		ItemStack[] kept = new ItemStack[1];
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			back[0] = p.position();
+			p.teleportTo(p.level(), p.getX() + 140, p.level().getMinY() + 24, p.getZ() - 140, java.util.Set.of(), 180f, 0f, true);
+			standOn(p);
+		});
+		context.waitTicks(20);
+		java.util.List<BlockPos> tree = new java.util.ArrayList<>();
+		java.util.List<BlockPos> sand = new java.util.ArrayList<>();
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			ServerLevel level = p.level();
+			BlockPos at = p.blockPosition();
+			home[0] = Vec3.atBottomCenterOf(at);
+			for (BlockPos pos : BlockPos.betweenClosed(at.offset(-30, -4, -30), at.offset(30, -1, 30))) level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+			for (BlockPos pos : BlockPos.betweenClosed(at.offset(-30, 0, -30), at.offset(30, 14, 30))) level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+			// a little tree six blocks ahead: five logs and a crown of leaves
+			BlockPos foot = at.offset(0, 0, -6);
+			for (int y = 0; y < 5; y++) {
+				level.setBlock(foot.above(y), Blocks.OAK_LOG.defaultBlockState(), 2);
+				tree.add(foot.above(y).immutable());
+			}
+			for (BlockPos pos : BlockPos.betweenClosed(foot.offset(-1, 3, -1), foot.offset(1, 5, 1))) {
+				if (!level.getBlockState(pos).isAir()) continue;
+				level.setBlock(pos, Blocks.OAK_LEAVES.defaultBlockState().setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, true), 2);
+				tree.add(pos.immutable());
+			}
+			kept[0] = p.getMainHandItem().copy();
+			p.getInventory().setItem(p.getInventory().getSelectedSlot(), WandItem.create("oak", "flint"));
+			com.omnispell.spell.Spell stone = transmuteSpell("transmute_kind", "base:Earth", "command:Transmute");
+			stone.plan.from = "trees";
+			stone.plan.to = "stone";
+			p.teleportTo(level, home[0].x, home[0].y, home[0].z, java.util.Set.of(), 180f, 10f, true); // looking at the trunk
+			check(com.omnispell.spell.ExploreEffects.cast(new com.omnispell.spell.Cast(p, WandItem.heldWand(p), stone)), "Earth + Transmute, planned trees into stone, casts");
+			int turned = 0;
+			for (BlockPos pos : tree) if (level.getBlockState(pos).is(Blocks.STONE)) turned++;
+			check(turned == tree.size(), "the whole tree, trunk and leaves, turns to stone (" + turned + " of " + tree.size() + ")");
+			check(com.omnispell.spell.Masonry.isConjured(tree.get(0)), "and the stone it made is marked, so mining it gives nothing");
+			check(com.omnispell.spell.ExploreEffects.account(stone).contains("trees") && com.omnispell.spell.ExploreEffects.account(stone).contains("then back"), "its book text says so (" + com.omnispell.spell.ExploreEffects.account(stone) + ")");
+			// sand into burning soul sand, a patch behind
+			for (BlockPos pos : BlockPos.betweenClosed(at.offset(-2, -1, 5), at.offset(2, -1, 9))) {
+				level.setBlock(pos, Blocks.SAND.defaultBlockState(), 2);
+				sand.add(pos.immutable());
+			}
+			com.omnispell.spell.Spell soul = transmuteSpell("transmute_kind", "base:Fire", "command:Transmute");
+			soul.plan.from = "sand";
+			soul.plan.to = "soul_sand";
+			p.teleportTo(level, home[0].x, home[0].y, home[0].z, java.util.Set.of(), 0f, 30f, true);
+			check(com.omnispell.spell.ExploreEffects.cast(new com.omnispell.spell.Cast(p, WandItem.heldWand(p), soul)), "Fire + Transmute, planned sand into soul sand, casts");
+			int souls = 0, fires = 0;
+			for (BlockPos pos : sand) {
+				if (level.getBlockState(pos).is(Blocks.SOUL_SAND)) souls++;
+				if (level.getBlockState(pos.above()).is(Blocks.SOUL_FIRE)) fires++;
+			}
+			check(souls == sand.size() && fires > 0, "the sand becomes soul sand, some of it burning with soul fire (" + souls + " of " + sand.size() + ", " + fires + " burning)");
+			p.teleportTo(level, home[0].x, home[0].y, home[0].z, java.util.Set.of(), 180f, 0f, true);
+		});
+		// ---- petrify: a zombie turned to stone
+		net.minecraft.world.entity.monster.zombie.Zombie[] zombie = new net.minecraft.world.entity.monster.zombie.Zombie[1];
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			ServerLevel level = p.level();
+			var z = EntityTypes.ZOMBIE.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+			z.setPos(home[0].x + 4, home[0].y, home[0].z);
+			z.setPersistenceRequired();
+			level.addFreshEntity(z);
+			zombie[0] = z;
+		});
+		context.waitTicks(5);
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			ServerLevel level = p.level();
+			var z = zombie[0];
+			p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, z.position());
+			com.omnispell.spell.Spell petrify = transmuteSpell("petrify", "base:Earth", "command:Transmute", "intention:Warding");
+			check(com.omnispell.spell.ExploreEffects.cast(new com.omnispell.spell.Cast(p, WandItem.heldWand(p), petrify)), "Earth + Transmute + Warding casts petrify");
+			check(com.omnispell.spell.Transfigure.solid(z) && z.isNoAi(), "the zombie is stone: still, and solid");
+			float health = z.getHealth();
+			z.hurtServer(level, level.damageSources().playerAttack(p), 10f);
+			check(z.getHealth() == health, "striking it does nothing (" + z.getHealth() + " of " + health + ")");
+			check(!z.isPickable() && !z.isPushable() && z.canBeCollidedWith(p), "it can't be picked out or shoved, and it is solid to walk into");
+			// stand on it
+			p.teleportTo(level, z.getX(), z.getBoundingBox().maxY + 0.6, z.getZ(), java.util.Set.of(), 180f, 0f, true);
+			p.setDeltaMovement(Vec3.ZERO);
+		});
+		context.waitTicks(30);
+		check(context.computeOnClient(c -> com.omnispell.spell.Transfigure.CLIENT.containsKey(zombie[0].getId())), "the player's game knows the zombie is stone");
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			check(p.getY() > zombie[0].getBoundingBox().maxY - 0.2, "the player stands on top of the stone zombie (feet at " + String.format("%.2f", p.getY()) + ", its head at " + String.format("%.2f", zombie[0].getBoundingBox().maxY) + ")");
+			p.teleportTo(p.level(), home[0].x, home[0].y, home[0].z, java.util.Set.of(), 90f, 10f, true);
+		});
+		context.waitTicks(10);
+		context.takeScreenshot("petrified-zombie");
+		context.waitTicks(com.omnispell.spell.Transfigure.petrifySeconds(3) * 20);
+		server.runOnServer(s -> {
+			var z = zombie[0];
+			check(!com.omnispell.spell.Transfigure.inert(z) && !z.isNoAi() && z.isPickable(), "when it ends the zombie wakes, whole");
+			z.discard();
+		});
+		// ---- transfigure: a villager made an iron golem for a while
+		net.minecraft.world.entity.npc.villager.Villager[] villager = new net.minecraft.world.entity.npc.villager.Villager[1];
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			ServerLevel level = p.level();
+			var v = EntityTypes.VILLAGER.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+			v.setPos(home[0].x - 4, home[0].y, home[0].z);
+			v.setCustomName(net.minecraft.network.chat.Component.literal("Bob"));
+			v.setPersistenceRequired();
+			level.addFreshEntity(v);
+			villager[0] = v;
+		});
+		context.waitTicks(5);
+		net.minecraft.world.entity.animal.golem.IronGolem[] golem = new net.minecraft.world.entity.animal.golem.IronGolem[1];
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			ServerLevel level = p.level();
+			var v = villager[0];
+			p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, v.getEyePosition());
+			com.omnispell.spell.Spell metal = transmuteSpell("transfigure", "base:Metal", "command:Transform", "intention:Fortitude");
+			metal.plan.into = "iron_golem";
+			check(com.omnispell.spell.ExploreEffects.cast(new com.omnispell.spell.Cast(p, WandItem.heldWand(p), metal)), "Metal + Transform + Fortitude casts transfigure");
+			var golems = level.getEntitiesOfClass(net.minecraft.world.entity.animal.golem.IronGolem.class, v.getBoundingBox().inflate(4));
+			golem[0] = golems.isEmpty() ? null : golems.get(0);
+			check(golem[0] != null && golem[0].isPlayerCreated() && v.isInvisible() && com.omnispell.spell.Transfigure.inert(v), "the villager becomes an iron golem on your side; the villager is kept unseen and unharmed meanwhile");
+			// a hostile creature is not transfigured, only petrified
+			var z = EntityTypes.ZOMBIE.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+			z.setPos(home[0].x, home[0].y, home[0].z + 4);
+			level.addFreshEntity(z);
+			p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, z.getEyePosition());
+			com.omnispell.spell.Spell again = transmuteSpell("transfigure", "base:Metal", "command:Transform", "intention:Fortitude");
+			again.plan.into = "cow";
+			check(!com.omnispell.spell.ExploreEffects.cast(new com.omnispell.spell.Cast(p, WandItem.heldWand(p), again)) && !(level.getEntitiesOfClass(net.minecraft.world.entity.animal.cow.Cow.class, z.getBoundingBox().inflate(3)).size() > 0), "a zombie can't be made into a cow");
+			z.discard();
+			if (golem[0] != null) golem[0].kill(level); // the stand-in falls
+		});
+		context.waitTicks(5);
+		server.runOnServer(s -> {
+			var v = villager[0];
+			check(v.isAlive() && !v.isInvisible() && !com.omnispell.spell.Transfigure.inert(v) && "Bob".equals(v.getCustomName() == null ? null : v.getCustomName().getString()),
+					"when the golem falls, Bob the villager is back as he was, unharmed");
+			v.discard();
+		});
+		// ---- the mantle: fire armor, only where the plan asks for it
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			ServerLevel level = p.level();
+			com.omnispell.spell.Spell fire = new com.omnispell.spell.Spell();
+			fire.id = "defense|test-mantle";
+			fire.type = "defense";
+			fire.tier = 3;
+			fire.code.type = "shield";
+			fire.code.element = "fire";
+			fire.words.addAll(java.util.List.of("base:Fire", "command:Envelop", "intention:Fortitude"));
+			check(!"mantle".equals(com.omnispell.spell.Defenses.form(fire)), "with no plan for it, Fire + Envelop + Fortitude is not a mantle (" + com.omnispell.spell.Defenses.form(fire) + ")");
+			fire.plan = new com.omnispell.spell.Spell.Plan();
+			fire.plan.version = 9;
+			fire.plan.form = "mantle";
+			check("mantle".equals(com.omnispell.spell.Defenses.form(fire)) && com.omnispell.spell.Defenses.describe(fire).contains("nether brick"), "planned, it is a mantle of nether brick (" + com.omnispell.spell.Defenses.describe(fire) + ")");
+			PlayerStore.get(p).mana[com.omnispell.player.ManaPool.BARRIER.ordinal()] = 100;
+			check(com.omnispell.spell.Defenses.cast(new com.omnispell.spell.Cast(p, WandItem.heldWand(p), fire), 3) && com.omnispell.spell.Mantles.wearing(p), "the mantle closes over the player");
+		});
+		context.waitTicks(25);
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			ServerLevel level = p.level();
+			check(p.hasEffect(MobEffects.FIRE_RESISTANCE) && p.hasEffect(MobEffects.RESISTANCE), "it keeps fire off and hardens its wearer");
+			var z = EntityTypes.ZOMBIE.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+			z.setPos(home[0].x + 1.5, home[0].y, home[0].z);
+			z.setNoAi(true);
+			level.addFreshEntity(z);
+			p.setHealth(p.getMaxHealth());
+			p.hurtServer(level, level.damageSources().mobAttack(z), 2f);
+			check(z.isOnFire(), "the zombie that strikes the player catches fire");
+			z.discard();
+		});
+		check(context.computeOnClient(c -> {
+			var w = com.omnispell.client.RitualArmorLayer.WORN.get(c.player.getId());
+			return w != null && w.look().equals("mantle:nether_brick");
+		}), "the player's game draws the nether brick mantle");
+		context.runOnClient(c -> c.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT));
+		context.waitTicks(10);
+		context.takeScreenshot("mantle-of-fire");
+		context.runOnClient(c -> c.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
+		// the trees and sand come back
+		context.waitTicks(com.omnispell.spell.Transmutation.kindSeconds(3) * 20 - com.omnispell.spell.Transfigure.petrifySeconds(3) * 20 - 40);
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			ServerLevel level = p.level();
+			int logs = 0, leaves = 0, sands = 0, fires = 0;
+			for (BlockPos pos : tree) {
+				if (level.getBlockState(pos).is(Blocks.OAK_LOG)) logs++;
+				if (level.getBlockState(pos).is(Blocks.OAK_LEAVES)) leaves++;
+			}
+			for (BlockPos pos : sand) {
+				if (level.getBlockState(pos).is(Blocks.SAND)) sands++;
+				if (level.getBlockState(pos.above()).is(Blocks.SOUL_FIRE)) fires++;
+			}
+			check(logs + leaves == tree.size() && sands == sand.size() && fires == 0 && !com.omnispell.spell.Masonry.isConjured(tree.get(0)),
+					"when it fades the tree is wood and leaves again and the sand is sand, the fire gone (" + (logs + leaves) + " of " + tree.size() + ", " + sands + " of " + sand.size() + ")");
+			p.getInventory().setItem(p.getInventory().getSelectedSlot(), kept[0]);
+			setDown(p, back[0]);
+		});
+		context.waitTicks(5);
+	}
+
 	/** A floor under the player at once, where a test has sent them up into the air, so they do not fall while it waits. */
 	private static void standOn(ServerPlayer p) {
 		BlockPos feet = p.blockPosition();
@@ -1101,6 +1312,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				context.waitTicks(10);
 				Vec3[] alone = new Vec3[1];
 				server.runOnServer(s -> alone[0] = player(s).position());
+				changingKinds(context, server);
 				roomAndGround(context, server);
 				transmutations(context, server);
 				bookBackup(context, server);
@@ -6138,6 +6350,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			bookBackup(context, server);
 			transmutations(context, server);
 			roomAndGround(context, server);
+			changingKinds(context, server);
 
 			// ---- a lost spellbook comes back: /spellbook restore gathers spells from the saves and from every wand carried
 			server.runOnServer(s -> {

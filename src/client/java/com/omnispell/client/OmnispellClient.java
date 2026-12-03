@@ -48,7 +48,10 @@ public class OmnispellClient implements ClientModInitializer {
 		WizardRobeLayer.register();
 		// What is known about creatures by their number belongs to one world only: numbers are handed out afresh by the next one.
 		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> ClientState.forgetCreatures());
-		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> ClientState.forgetCreatures());
+		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+			ClientState.forgetCreatures();
+			com.omnispell.spell.Transfigure.CLIENT.clear();
+		});
 		VeinLayer.register();
 		ElementLayer.register();
 		RitualArmorLayer.register();
@@ -154,6 +157,10 @@ public class OmnispellClient implements ClientModInitializer {
 		ClientPlayNetworking.registerGlobalReceiver(OmniNet.CorruptionLevel.TYPE, (payload, context) -> {
 			if (payload.percent() <= 0) ClientState.corruptionLevels.remove(payload.entityId());
 			else ClientState.corruptionLevels.put(payload.entityId(), payload.percent());
+		});
+		ClientPlayNetworking.registerGlobalReceiver(OmniNet.Inert.TYPE, (payload, context) -> {
+			if ("none".equals(payload.look())) com.omnispell.spell.Transfigure.CLIENT.remove(payload.entityId());
+			else com.omnispell.spell.Transfigure.CLIENT.put(payload.entityId(), payload.look());
 		});
 		ClientPlayNetworking.registerGlobalReceiver(OmniNet.RitualArmor.TYPE, (payload, context) -> RitualArmorLayer.put(payload.entityId(), payload.look(), payload.color(), payload.ticks()));
 		ClientPlayNetworking.registerGlobalReceiver(OmniNet.ConjureTint.TYPE, (payload, context) -> {

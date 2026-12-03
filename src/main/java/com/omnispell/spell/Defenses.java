@@ -66,7 +66,7 @@ public final class Defenses {
 	private static final java.util.Set<String> SURGING = java.util.Set.of("Repel", "Throw", "Release", "Banish", "Dismiss", "Displace", "Disperse", "Scatter", "Move");
 
 	/** The shapes the Oracle may plan for a defense. (Aspect, walls, lifeline by Bridge and guardians come only from the words.) */
-	public static final java.util.Set<String> PLANNED_FORMS = java.util.Set.of("shell", "veil", "cocoon", "stride", "boon", "bulwark", "mend", "aegis", "lifeline", "sanctuary", "barrier", "surge", "cleanse", "terror", "daze", "stagger", "enthrall", "aspect");
+	public static final java.util.Set<String> PLANNED_FORMS = java.util.Set.of("shell", "veil", "cocoon", "stride", "boon", "bulwark", "mend", "aegis", "lifeline", "sanctuary", "barrier", "surge", "cleanse", "terror", "daze", "stagger", "enthrall", "aspect", "mantle");
 
 	/** The spell's shape: what the words fix first (a creature's traits, a wall, a bridge), then the Oracle's plan, then the words again. */
 	public static String form(Spell spell) {
@@ -450,6 +450,11 @@ public final class Defenses {
 				}
 				give(cast, to, amount, heal, ticks);
 				level.playSound(null, to.blockPosition(), SoundEvents.STONE_PLACE, SoundSource.PLAYERS, 1.0f, 0.5f);
+			}
+			case "mantle" -> {
+				// armor of the spell's own stuff closes over them (planned only for spells whose words make or change matter)
+				Mantles.put(p, to, spell, Math.max(200, ticks));
+				give(cast, to, amount * 0.6f, heal, ticks);
 			}
 			case "mend" -> {
 				effect(to, MobEffects.REGENERATION, Math.max(100, ticks / 2), tier >= 4 ? 1 : 0);
@@ -1007,7 +1012,7 @@ public final class Defenses {
 		String element = AttackForms.element(spell);
 		boolean heal = healing(spell);
 		boolean w = wards(spell);
-		boolean others = onOthers(spell) && java.util.Set.of("veil", "boon", "bulwark", "mend", "shell", "cocoon").contains(form);
+		boolean others = onOthers(spell) && java.util.Set.of("veil", "boon", "bulwark", "mend", "shell", "cocoon", "mantle").contains(form);
 		String you = others ? "the friend you look at" : "you";
 		String gift = heal ? "healing" : "a shield of extra hearts";
 		String littleGift = heal ? "a little healing" : "a small shield of extra hearts";
@@ -1018,6 +1023,7 @@ public final class Defenses {
 			case "veil" -> "It hides " + you + ": invisible" + (w ? ", with " + gift + "," : "") + " and some blows pass through.";
 			case "boon" -> "It blesses " + you + " with " + boonText(element) + (w ? ", and " + littleGift : "") + ".";
 			case "bulwark" -> "It roots " + you + " like a statue: blows land much softer and nothing moves " + (others ? "them" : "you") + ", but " + (others ? "they walk" : "you walk") + " slowly." + (w ? (others ? " They also take " : " You also take ") + gift + "." : "");
+			case "mantle" -> "Armor of " + Mantles.material(spell) + " closes over " + you + " for a while: " + Mantles.nature(AttackForms.element(spell)) + (w ? (others ? " They also take " : " You also get ") + littleGift + "." : "");
 			case "mend" -> "It mends " + you + " over time" + (blooms(spell) ? ", and makes crops nearby grow." : ".");
 			case "aegis" -> "It bursts outward: you and every friend near you (players, pets, golems, villagers, familiars, conjured creatures) get " + (w ? gift + " and " : "") + boonText(element) + ".";
 			case "lifeline" -> "It reaches out to the friend you look at (or the nearest one hurt), giving them " + (w ? gift + " and " : "") + boonText(element) + ". With no friend near, it is yours."

@@ -230,6 +230,8 @@ public class Omnispell implements ModInitializer {
 			PlayerStore.syncState(player);
 			PlayerStore.syncVitals(player);
 			com.omnispell.spell.RitualWorks.showArmorTo(player); // armor of light already worn by others
+			com.omnispell.spell.Mantles.showTo(player); // mantles already worn
+			com.omnispell.spell.Transfigure.showTo(player); // creatures turned to stone
 			var book = PlayerStore.get(player);
 			if (book.healed != null) { // the book had lost spells its backup still held: say so, once
 				var healed = book.healed;
@@ -261,6 +263,8 @@ public class Omnispell implements ModInitializer {
 		// Friends do not hurt friends: no player's spell, bolt or blade harms another player unless the server's settings allow it.
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->
 				CONFIG.friendlyFire || !(entity instanceof ServerPlayer victim) || !(source.getEntity() instanceof ServerPlayer attacker) || attacker == victim);
+		// A creature turned to stone, or hidden while a stand-in walks in its place, can't be hurt.
+		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> com.omnispell.spell.Transfigure.allowDamage(entity) || source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY));
 		ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, baseDamage, damageTaken, blocked) -> {
 			Modifiers.afterDamage(entity, source, damageTaken);
 			com.omnispell.spell.Shroud.struck(entity, source);
@@ -269,6 +273,7 @@ public class Omnispell implements ModInitializer {
 			if (entity instanceof ServerPlayer hurt) com.omnispell.item.CoreAbilities.afterHurt(hurt, source, damageTaken);
 			com.omnispell.spell.RitualCast.afterHurt(entity, damageTaken);
 			com.omnispell.spell.RitualWorks.afterHurt(entity, source, damageTaken);
+			if (!blocked) com.omnispell.spell.Mantles.afterHurt(entity, source, baseDamage); // a blow soaked up by a shield of hearts still touches the mantle
 		});
 		ServerLivingEntityEvents.AFTER_DEATH.register(com.omnispell.boss.Bosses::onDeath);
 		ServerLivingEntityEvents.AFTER_DEATH.register(com.omnispell.realm.Realms::onDeath);
@@ -291,6 +296,7 @@ public class Omnispell implements ModInitializer {
 			com.omnispell.world.MagicMobs.onArrow(entity);
 			com.omnispell.item.Keepsakes.onEntityLoad(entity); // boss wands and the rarest cores never burn or despawn on the ground
 			com.omnispell.world.ThreatScale.onEntityLoad(entity); // monsters wear armour as often as the nearest player's power allows
+			com.omnispell.spell.Transfigure.onEntityLoad(entity); // a creature left stone or hidden by a restart comes back as it was
 		});
 		net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.MOB_CONVERSION.register((previous, converted, params) -> com.omnispell.world.MagicMobs.onConversion(previous, converted));
 		ServerLifecycleEvents.SERVER_STARTING.register(com.omnispell.world.ThreatScale::started);
@@ -309,6 +315,8 @@ public class Omnispell implements ModInitializer {
 			com.omnispell.spell.Hex.clear();
 			com.omnispell.spell.Rewind.clear();
 			com.omnispell.world.MagicMobs.clear();
+			com.omnispell.spell.Transfigure.clear(); // stone creatures wake and transfigured ones come back before the world is saved
+			com.omnispell.spell.Mantles.clear();
 			Tasks.flush(); // conjured blocks and creatures vanish before the world is saved
 			com.omnispell.waypoint.Waypoints.unload();
 			com.omnispell.boss.Bosses.clear();
@@ -325,6 +333,8 @@ public class Omnispell implements ModInitializer {
 			com.omnispell.spell.Conjuring.tick(server);
 			com.omnispell.spell.RitualCast.tick(server);
 			com.omnispell.spell.RitualBuild.tickGates();
+			com.omnispell.spell.Transfigure.tick(server);
+			com.omnispell.spell.Mantles.tick(server);
 			com.omnispell.spell.Trails.tick(server);
 			com.omnispell.spell.Zones.tick(server);
 			com.omnispell.spell.Deliveries.tick(server);

@@ -241,7 +241,7 @@ public final class Casting {
 					"survey", "echo", "augury", "waymark", "lull", "stash" -> com.omnispell.player.ManaPool.SPIRIT;
 			case "rest" -> com.omnispell.player.ManaPool.RESTORATION;
 			case "cloud", "unmake" -> com.omnispell.player.ManaPool.PHASE;
-			case "glass_sight" -> com.omnispell.player.ManaPool.SPIRIT;
+			case "glass_sight", "transfigure", "petrify" -> com.omnispell.player.ManaPool.SPIRIT;
 			default -> com.omnispell.player.ManaPool.FORCE;
 		};
 	}
@@ -272,7 +272,8 @@ public final class Casting {
 				case "dome", "area_damage", "eruption", "strike", "field", "polymorph" -> 6;
 				case "detonate" -> 7;
 				case "mine" -> 3;
-				case "unmake", "glass_sight", "liquefy" -> 4; // transmutations
+				case "unmake", "glass_sight", "liquefy", "transmute_kind", "petrify" -> 4; // transmutations
+				case "transfigure" -> 5;
 				case "tripwire" -> 5;
 				case "fuse" -> 6;
 				case "vortex", "sink" -> 12;

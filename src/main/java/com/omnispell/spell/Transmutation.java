@@ -37,7 +37,7 @@ public final class Transmutation {
 	private Transmutation() {
 	}
 
-	public static final Set<String> EFFECTS = Set.of("unmake", "glass_sight", "liquefy");
+	public static final Set<String> EFFECTS = Set.of("unmake", "glass_sight", "liquefy", "transmute_kind", "transfigure", "petrify");
 
 	public static boolean handles(String toggle) {
 		return toggle != null && EFFECTS.contains(toggle);
@@ -45,8 +45,9 @@ public final class Transmutation {
 
 	public static double cooldownSeconds(String toggle) {
 		return switch (toggle) {
-			case "glass_sight" -> 20;
+			case "glass_sight", "petrify" -> 20;
 			case "liquefy" -> 10;
+			case "transfigure" -> 30;
 			default -> 15;
 		};
 	}
@@ -74,6 +75,12 @@ public final class Transmutation {
 			case "unmake" -> "Unmakes what you look at for " + (int) (unmakeSeconds(t) * lasting) + " seconds: stone and earth, or a whole pool of lava or water, become a ghost of themselves, tinted glass you walk straight through that holds back what is around it. Then they trickle back into what they were. Chests, ores of worth and a lair's seal are never touched.";
 			case "glass_sight" -> "For " + (int) (sightSeconds(t) * lasting) + " seconds, the plain rock and earth within " + sightRadius(t, spell.hasCharge("Maxima")) + " blocks of you turns to clear glass, so you can see what it hides: ores, chests, caves and creatures. Then it is rock again.";
 			case "liquefy" -> "The ground where you look turns into a pool of " + liquidName(spell) + " for " + (int) (liquefySeconds(t) * lasting) + " seconds, held in by the ground around it, then it is ground again.";
+			case "transmute_kind" -> "The " + kindFrom(spell) + " within " + kindRadius(t, spell.hasCharge("Maxima")) + " blocks of where you look turn" + (kindFrom(spell).endsWith("s") ? "" : "s") + " into "
+					+ kindTo(spell).replace('_', ' ') + (kindTo(spell).equals("soul_sand") ? ", burning with soul fire," : "") + " for " + (int) (kindSeconds(t) * lasting) + " seconds, then back as it was. What it makes cannot be mined for gain.";
+			case "transfigure" -> "The creature you look at, and up to " + (1 + t) + " more of its kind nearby, become " + intoName(spell) + " for " + (int) (Transfigure.transfigureSeconds(t) * lasting)
+					+ " seconds, then come back as they were, names, trades and all. If one of them falls, its creature comes straight back unharmed. A hostile creature cannot be changed: it can only be turned to stone.";
+			case "petrify" -> "The hostile creatures within " + (3 + t + (spell.hasCharge("Maxima") ? 2 : 0)) + " blocks of where you look turn to " + ("ice".equals(spell.element) ? "ice" : "stone") + " for "
+					+ (int) (Transfigure.petrifySeconds(t) * lasting) + " seconds: frozen where they stand, nothing can harm them and they harm nothing, and they are solid enough to climb on. Bosses and the mightiest are not turned.";
 			default -> "";
 		};
 	}
@@ -127,6 +134,9 @@ public final class Transmutation {
 			case "unmake" -> unmake(c);
 			case "glass_sight" -> glassSight(c);
 			case "liquefy" -> liquefy(c);
+			case "transmute_kind" -> transmuteKind(c);
+			case "transfigure" -> Transfigure.castTransfigure(c);
+			case "petrify" -> Transfigure.castPetrify(c);
 			default -> c.fail("This spell has no shape in this world yet.");
 		};
 	}
@@ -141,10 +151,14 @@ public final class Transmutation {
 		Collections.shuffle(order, new java.util.Random(order.size() * 17L + ticks));
 		int span = Math.min(60, Math.max(10, ticks / 4));
 		int start = Math.max(1, ticks - span);
+		for (Changed ch : changed) Masonry.mark(ch.pos()); // what a spell made gives nothing when broken: it is not real stuff
 		for (int i = 0; i < order.size(); i++) {
 			Changed ch = order.get(i);
 			Tasks.later(start + (int) ((long) i * span / Math.max(1, order.size())), () -> {
-				if (!level.getBlockState(ch.pos()).is(ch.now().getBlock())) return; // something else took its place
+				boolean ours = Masonry.unmark(ch.pos());
+				BlockState here = level.getBlockState(ch.pos());
+				// it comes back if it is still the spell's work, or was broken away, or only grew over (grass on its earth)
+				if (!here.is(ch.now().getBlock()) && !here.isAir() && !(ours && !here.hasBlockEntity())) return;
 				level.setBlock(ch.pos(), ch.before(), 3);
 				// whoever stands where the ground comes back is lifted onto it, never buried in it
 				if (!ch.before().getCollisionShape(level, ch.pos()).isEmpty()) {
@@ -154,6 +168,121 @@ public final class Transmutation {
 						ch.pos().getX() + 0.5, ch.pos().getY() + 0.9, ch.pos().getZ() + 0.5, 2, 0.3, 0.1, 0.3, 0);
 			});
 		}
+	}
+
+	// ------------------------------------------------------------------ every block of one kind into another
+
+	private static String kindFrom(Spell spell) {
+		String f = spell.plan != null && spell.plan.from != null ? spell.plan.from : "stone";
+		return KIND_FROM.contains(f) ? f : "stone";
+	}
+
+	private static String kindTo(Spell spell) {
+		String t = spell.plan != null && spell.plan.to != null ? spell.plan.to : "glass";
+		return KIND_TO.containsKey(t) ? t : "glass";
+	}
+
+	private static String intoName(Spell spell) {
+		String into = spell.plan != null && spell.plan.into != null ? spell.plan.into : "iron_golem";
+		return into.replace('_', ' ') + "s";
+	}
+
+	static int kindRadius(int tier, boolean big) {
+		return Math.min(10, 4 + tier + (big ? 2 : 0));
+	}
+
+	public static int kindSeconds(int tier) {
+		return 30 + 10 * tier;
+	}
+
+	public static final Set<String> KIND_FROM = Set.of("trees", "logs", "leaves", "sand", "gravel", "dirt", "stone", "water", "lava", "snow", "plants");
+	public static final Map<String, Block> KIND_TO = Map.ofEntries(Map.entry("stone", Blocks.STONE), Map.entry("glass", Blocks.GLASS), Map.entry("sand", Blocks.SAND),
+			Map.entry("gravel", Blocks.GRAVEL), Map.entry("ice", Blocks.PACKED_ICE), Map.entry("snow", Blocks.SNOW_BLOCK), Map.entry("soul_sand", Blocks.SOUL_SAND),
+			Map.entry("obsidian", Blocks.OBSIDIAN), Map.entry("moss", Blocks.MOSS_BLOCK), Map.entry("mud", Blocks.MUD), Map.entry("dirt", Blocks.DIRT),
+			Map.entry("sandstone", Blocks.SANDSTONE), Map.entry("bone", Blocks.BONE_BLOCK), Map.entry("amethyst", Blocks.AMETHYST_BLOCK), Map.entry("glowstone", Blocks.GLOWSTONE),
+			Map.entry("magma", Blocks.MAGMA_BLOCK), Map.entry("gold", Blocks.GOLD_BLOCK));
+
+	/** Is this block of the kind named? */
+	static boolean ofKind(BlockState s, String from) {
+		String path = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(s.getBlock()).getPath();
+		return switch (from) {
+			case "trees" -> s.is(BlockTags.LOGS) || s.is(BlockTags.LEAVES);
+			case "logs" -> s.is(BlockTags.LOGS);
+			case "leaves" -> s.is(BlockTags.LEAVES);
+			case "sand" -> s.is(BlockTags.SAND);
+			case "gravel" -> s.is(Blocks.GRAVEL);
+			case "dirt" -> s.is(BlockTags.DIRT);
+			case "stone" -> s.is(BlockTags.BASE_STONE_OVERWORLD) || s.is(Blocks.COBBLESTONE);
+			case "water" -> s.getBlock() == Blocks.WATER;
+			case "lava" -> s.getBlock() == Blocks.LAVA;
+			case "snow" -> s.is(Blocks.SNOW) || s.is(Blocks.SNOW_BLOCK) || s.is(Blocks.POWDER_SNOW) || s.is(BlockTags.ICE);
+			case "plants" -> s.is(BlockTags.FLOWERS) || s.is(BlockTags.SAPLINGS) || path.equals("short_grass") || path.equals("tall_grass") || path.endsWith("fern") || path.contains("bush");
+			default -> false;
+		};
+	}
+
+	private static boolean transmuteKind(Cast c) {
+		ServerPlayer p = c.player;
+		ServerLevel level = c.level;
+		int tier = Math.max(1, Math.min(5, c.spell.tier));
+		String from = kindFrom(c.spell), to = kindTo(c.spell);
+		Block into = KIND_TO.get(to);
+		BlockPos at = BlockPos.containing(Targeting.point(p, Math.max(16, c.range)));
+		int r = kindRadius(tier, c.spell.hasCharge("Maxima"));
+		com.omnispell.boss.Lairs.Guard guard = new com.omnispell.boss.Lairs.Guard(level);
+		java.util.LinkedHashSet<BlockPos> cells = new java.util.LinkedHashSet<>();
+		for (BlockPos pos : BlockPos.betweenClosed(at.offset(-r, -r, -r), at.offset(r, r, r))) {
+			if (pos.distSqr(at) > r * r) continue;
+			BlockState here = level.getBlockState(pos);
+			if (!ofKind(here, from)) continue;
+			if (here.getFluidState().isEmpty() && !changeable(level, p, pos, here, guard)) continue;
+			cells.add(pos.immutable());
+		}
+		// a tree is changed whole, not cut off at the edge of the spell
+		if (from.equals("trees") || from.equals("logs") || from.equals("leaves")) {
+			ArrayDeque<BlockPos> queue = new ArrayDeque<>(cells);
+			while (!queue.isEmpty() && cells.size() < 1500) {
+				BlockPos pos = queue.poll();
+				for (Direction d : Direction.values()) {
+					BlockPos next = pos.relative(d);
+					if (cells.contains(next)) continue;
+					BlockState ns = level.getBlockState(next);
+					if (!ofKind(ns, from) || !changeable(level, p, next, ns, guard)) continue;
+					cells.add(next.immutable());
+					queue.add(next.immutable());
+				}
+			}
+		}
+		if (cells.isEmpty()) return c.fail("There is no " + from + " there to transmute.");
+		List<BlockPos> order = new ArrayList<>(cells);
+		order.sort((a, b) -> Integer.compare(a.getY(), b.getY())); // from the bottom, so what is laid rests on what was
+		List<Changed> changed = new ArrayList<>();
+		boolean falls = into instanceof net.minecraft.world.level.block.FallingBlock;
+		for (BlockPos pos : order) {
+			BlockState here = level.getBlockState(pos);
+			Block made = into;
+			if (falls) { // sand or gravel with nothing under it would fall: held up as their stone instead
+				BlockState below = level.getBlockState(pos.below());
+				if (below.isAir() || below.canBeReplaced()) made = into == Blocks.SAND ? Blocks.SANDSTONE : Blocks.COBBLESTONE;
+			}
+			BlockState now = made.defaultBlockState();
+			level.setBlock(pos, now, 2 | 16);
+			changed.add(new Changed(pos, here.getFluidState().isSource() ? here.getFluidState().createLegacyBlock() : here, now));
+		}
+		if (to.equals("soul_sand")) { // soul sand that burns: soul fire on its top, which never spreads
+			for (BlockPos pos : order) {
+				BlockPos above = pos.above();
+				if (cells.contains(above) || !level.getBlockState(above).isAir() || level.getRandom().nextInt(3) != 0) continue;
+				BlockState fire = Blocks.SOUL_FIRE.defaultBlockState();
+				level.setBlock(above, fire, 2 | 16);
+				changed.add(new Changed(above.immutable(), Blocks.AIR.defaultBlockState(), fire));
+			}
+		}
+		int ticks = (int) (kindSeconds(tier) * 20 * (c.spell.hasCharge("Duratus") ? 1.6 : 1.0));
+		restoreLater(level, changed, ticks, false);
+		level.playSound(null, at, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1.2f, 0.9f);
+		for (Changed ch : changed) if (level.getRandom().nextInt(8) == 0) level.sendParticles(ParticleTypes.ENCHANT, ch.pos().getX() + 0.5, ch.pos().getY() + 1, ch.pos().getZ() + 0.5, 2, 0.3, 0.3, 0.3, 0.3);
+		return true;
 	}
 
 	private static boolean unmake(Cast c) {

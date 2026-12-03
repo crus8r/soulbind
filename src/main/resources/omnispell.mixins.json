@@ -24,14 +24,17 @@
 		"ConjuredPistonMixin",
 		"TemptRangeMixin",
 		"HordeGateMixin",
-		"SpiritBossMixin"
+		"SpiritBossMixin",
+		"InertEntityMixin",
+		"InertLivingMixin"
 	],
 	"client": [
 		"DarkSightMixin",
 		"ConjureTintMixin",
 		"CorruptHeartsMixin",
 		"WandNameMixin",
-		"ShroudMixin"
+		"ShroudMixin",
+		"PetrifiedRenderMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

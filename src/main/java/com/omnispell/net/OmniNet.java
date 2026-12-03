@@ -96,6 +96,17 @@ public final class OmniNet {
 		}
 	}
 
+	/** A creature a spell has set aside: "stone" or "ice" (petrified, solid), "hidden" (kept unseen while another stands in), "none" (as it was). */
+	public record Inert(int entityId, String look) implements CustomPacketPayload {
+		public static final Type<Inert> TYPE = OmniNet.makeType("inert");
+		public static final StreamCodec<ByteBuf, Inert> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Inert::entityId, ByteBufCodecs.STRING_UTF8, Inert::look, Inert::new);
+
+		@Override
+		public Type<Inert> type() {
+			return TYPE;
+		}
+	}
+
 	/** A conjured creature's colour and the element whose markings it wears, so a fire wolf looks like one. */
 	public record ConjureTint(int entityId, int color, String element) implements CustomPacketPayload {
 		public static final Type<ConjureTint> TYPE = OmniNet.makeType("conjure_tint");
@@ -221,6 +232,7 @@ public final class OmniNet {
 		PayloadTypeRegistry.clientboundPlay().register(Shroud.TYPE, Shroud.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(ConjureTint.TYPE, ConjureTint.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(RitualArmor.TYPE, RitualArmor.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Inert.TYPE, Inert.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(CorruptionLevel.TYPE, CorruptionLevel.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(CacheTarget.TYPE, CacheTarget.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(OpenWaypoint.TYPE, OpenWaypoint.CODEC);

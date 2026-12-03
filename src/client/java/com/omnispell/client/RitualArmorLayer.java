@@ -95,6 +95,15 @@ public final class RitualArmorLayer extends RenderLayer<HumanoidRenderState, Hum
 	public void submit(PoseStack pose, SubmitNodeCollector collector, int light, HumanoidRenderState state, float yRot, float xRot) {
 		Worn w = STATES.get(state);
 		if (w == null || shell == null || state.isInvisible) return;
+		if (w.look().startsWith("mantle:")) { // a mantle: solid armor of a block's stuff, lit like the world around it
+			String stuff = w.look().substring(7);
+			Identifier body = Omnispell.id("textures/entity/mantle/" + stuff + ".png");
+			Identifier legs = Omnispell.id("textures/entity/mantle/" + stuff + "_legs.png");
+			int overlay = LivingEntityRenderer.getOverlayCoords(state, 0f);
+			collector.order(4).submitModel(shell, state, pose, RenderTypes.armorCutoutNoCull(body), light, overlay, 0xFFFFFFFF, null, state.outlineColor);
+			collector.order(4).submitModel(greaves, state, pose, RenderTypes.armorCutoutNoCull(legs), light, overlay, 0xFFFFFFFF, null, state.outlineColor);
+			return;
+		}
 		String tex = texture(w.look());
 		Identifier outer = Identifier.withDefaultNamespace("textures/entity/equipment/humanoid/" + tex + ".png");
 		Identifier inner = Identifier.withDefaultNamespace("textures/entity/equipment/humanoid_leggings/" + tex + ".png");
