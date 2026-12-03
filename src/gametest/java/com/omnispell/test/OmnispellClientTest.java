@@ -834,6 +834,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			ServerPlayer p = player(s);
 			back[0] = p.position();
 			p.teleportTo(p.level(), p.getX() + 140, p.level().getMinY() + 24, p.getZ() + 140, java.util.Set.of(), 180f, 18f, true); // well above the world's floor, for the pools dug below
+			standOn(p);
 		});
 		context.waitTicks(20);
 		java.util.List<BlockPos> lavaPool = new java.util.ArrayList<>();
@@ -944,10 +945,29 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			PlayerStore.get(p).spells.removeIf(x -> x.isRitual());
 			for (var w : level.getEntitiesOfClass(net.minecraft.world.entity.animal.wolf.Wolf.class, new net.minecraft.world.phys.AABB(BlockPos.containing(home[0])).inflate(40))) w.discard();
 			p.getInventory().setItem(p.getInventory().getSelectedSlot(), kept[0]);
-			p.teleportTo(level, back[0].x, back[0].y, back[0].z, java.util.Set.of(), 0f, 0f, true);
-			p.resetFallDistance();
+			setDown(p, back[0]);
 		});
 		context.waitTicks(5);
+	}
+
+	/** A floor under the player at once, where a test has sent them up into the air, so they do not fall while it waits. */
+	private static void standOn(ServerPlayer p) {
+		BlockPos feet = p.blockPosition();
+		for (BlockPos pos : BlockPos.betweenClosed(feet.offset(-2, -1, -2), feet.offset(2, -1, 2))) p.level().setBlock(pos, Blocks.STONE.defaultBlockState(), 2);
+		p.setDeltaMovement(Vec3.ZERO);
+		p.resetFallDistance();
+		p.setHealth(p.getMaxHealth());
+	}
+
+	/** Puts the player back where a test found them, on a fresh patch of floor with clear air above (they may have been falling, or in a pool, when it began). */
+	private static void setDown(ServerPlayer p, Vec3 at) {
+		ServerLevel level = p.level();
+		BlockPos feet = BlockPos.containing(at.x, Math.max(level.getMinY() + 2, Math.floor(at.y)), at.z);
+		for (BlockPos pos : BlockPos.betweenClosed(feet.offset(-2, -1, -2), feet.offset(2, -1, 2))) level.setBlock(pos, Blocks.STONE.defaultBlockState(), 3);
+		for (BlockPos pos : BlockPos.betweenClosed(feet.offset(-2, 0, -2), feet.offset(2, 2, 2))) level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+		p.teleportTo(level, feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
+		p.setDeltaMovement(Vec3.ZERO);
+		p.resetFallDistance();
 	}
 
 	private static com.omnispell.spell.Spell transmuteSpell(String effect, String... words) {
@@ -976,6 +996,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			ServerPlayer p = player(s);
 			back[0] = p.position();
 			p.teleportTo(p.level(), p.getX() - 140, p.level().getMinY() + 24, p.getZ() - 140, java.util.Set.of(), 180f, 0f, true);
+			standOn(p);
 		});
 		context.waitTicks(20);
 		server.runOnServer(s -> {
@@ -1024,7 +1045,10 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			com.omnispell.spell.Casting.putCooldown(p, keep[0].id, 0);
 			PlayerStore.get(p).mana[com.omnispell.player.ManaPool.SPIRIT.ordinal()] = com.omnispell.player.Mana.max(p, com.omnispell.player.ManaPool.SPIRIT);
 			com.omnispell.spell.Casting.cast(p, WandItem.heldWand(p), 0);
-			check(com.omnispell.spell.RitualCast.channelling(p), "the keep ritual begins again, from a platform ten blocks up");
+			check(com.omnispell.spell.RitualCast.channelling(p), "the keep ritual begins again, from a platform ten blocks up (cooldown " + com.omnispell.spell.Casting.cooldownLeft(p, keep[0].id)
+					+ ", spirit " + PlayerStore.get(p).mana[com.omnispell.player.ManaPool.SPIRIT.ordinal()] + "/" + com.omnispell.player.Mana.max(p, com.omnispell.player.ManaPool.SPIRIT)
+					+ ", wand " + WandItem.heldWand(p) + " slot0 " + (WandItem.spell(WandItem.heldWand(p), 0) == null ? "empty" : WandItem.spell(WandItem.heldWand(p), 0).name)
+					+ ", standing " + com.omnispell.spell.RitualCast.standingOf(p).size() + ", using " + p.isUsingItem() + ")");
 		});
 		context.waitTicks(110);
 		server.runOnServer(s -> {
@@ -1051,8 +1075,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 		context.runOnClient(c -> c.gui.setScreen(null));
 		server.runOnServer(s -> {
 			ServerPlayer p = player(s);
-			p.teleportTo(p.level(), back[0].x, back[0].y, back[0].z, java.util.Set.of(), 0f, 0f, true);
-			p.resetFallDistance();
+			setDown(p, back[0]);
 		});
 		context.waitTicks(5);
 	}
@@ -6149,6 +6172,12 @@ public class OmnispellClientTest implements FabricClientGameTest {
 
 			// ---- death: the soul-bound bundle and all Omnispell progress survive
 			Vec3[] deathAt = new Vec3[1];
+			server.runOnServer(s -> { // near the spawn, where the respawned player keeps the Reliquary's ground loaded, but not on it
+				ServerLevel spawnLevel = player(s).level();
+				BlockPos top = spawnLevel.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(12, 0, 0));
+				setDown(player(s), new Vec3(12.5, top.getY(), 0.5));
+			});
+			context.waitTicks(10);
 			server.runOnServer(s -> {
 				for (int i = 0; i < 9; i++) if (WandItem.isWand(player(s).getInventory().getItem(i))) player(s).getInventory().setItem(i, ItemStack.EMPTY); // loose wands would simply drop
 				player(s).getInventory().setItem(8, new ItemStack(OmniItems.GRIMOIRE)); // a loose book must not
