@@ -638,6 +638,7 @@ public final class SpellCrafting {
 		Spell gone = data.spell(spellId);
 		if (gone != null && data.spells.remove(gone)) {
 			if (gone.legacy()) data.retired.add(gone.id); // gone for good: a restore will not bring the old one back
+			com.omnispell.player.BookBackup.forgotten(player, gone.id); // and its backup lets it go
 			PlayerStore.save(player);
 			PlayerStore.syncState(player);
 			tell(player, true, gone.legacy()

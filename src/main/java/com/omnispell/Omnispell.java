@@ -230,6 +230,13 @@ public class Omnispell implements ModInitializer {
 			PlayerStore.syncState(player);
 			PlayerStore.syncVitals(player);
 			com.omnispell.spell.RitualWorks.showArmorTo(player); // armor of light already worn by others
+			var book = PlayerStore.get(player);
+			if (book.healed != null) { // the book had lost spells its backup still held: say so, once
+				var healed = book.healed;
+				book.healed = null;
+				player.sendSystemMessage(net.minecraft.network.chat.Component.literal("Your spellbook had lost " + healed.spells() + " spell" + (healed.spells() == 1 ? "" : "s")
+						+ (healed.words() > 0 ? " and " + healed.words() + " word" + (healed.words() == 1 ? "" : "s") : "") + "; they were restored from its backup.").withStyle(net.minecraft.ChatFormatting.GOLD));
+			}
 		});
 		ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
 			com.omnispell.player.Reliquary.respawned(newPlayer);
@@ -289,6 +296,7 @@ public class Omnispell implements ModInitializer {
 		ServerLifecycleEvents.SERVER_STARTING.register(com.omnispell.world.ThreatScale::started);
 		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
 			com.omnispell.spell.RitualCast.clear(); // what rituals raised goes back as it was before the world is saved
+			com.omnispell.player.BookBackup.forgetCache();
 			com.omnispell.spell.Trails.clear();
 			com.omnispell.spell.Zones.clear();
 			com.omnispell.spell.Deliveries.clear();

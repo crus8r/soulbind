@@ -700,6 +700,116 @@ public class OmnispellClientTest implements FabricClientGameTest {
 		context.waitTicks(5);
 	}
 
+	/** The friends' own stronghold ritual (a deepslate keep, a concealing ward, four arcane cats), and a Dragon Egg blink into its walls. */
+	private static void blinkIntoKeep(ClientGameTestContext context, TestServerContext server) {
+		Vec3[] home = new Vec3[1];
+		ItemStack[] kept = new ItemStack[2];
+		String plan = "{\"spell\": {\"rev\": \"10.0\", \"ideas\": [\"PLAIN: A fortified deepslate keep erupts from the earth, draped in an infinite cloaking veil that hides all within, watched over by four mythic cats pacing the battlements.\", \"TWIST: A towering stone keep rises around you, surrounded by endless folds of cloaking shadow that mire approaching foes, while mythic cats keep watch from the parapets.\", \"TWIST: A massive deepslate keep seals you in safety beneath an unseen cloak, shielded by the mythical hiss of a feline ward that violently repels intruders from the gate.\"], \"parts\": [{\"label\": \"Terra Transmutofortix Maxima\", \"words\": [{\"type\": \"base\", \"english\": \"Earth\"}, {\"type\": \"command\", \"english\": \"Transmute\"}, {\"type\": \"intention\", \"english\": \"Fortitude\"}, {\"type\": \"charge\", \"english\": \"Maxima (Amplify power)\"}]}, {\"label\": \"Infinitum Amplificomagni Sagum Maxima\", \"words\": [{\"type\": \"base\", \"english\": \"Infinity\"}, {\"type\": \"command\", \"english\": \"Enhance\"}, {\"type\": \"intention\", \"english\": \"Empowerment\"}, {\"type\": \"attribute\", \"english\": \"Cloak\"}, {\"type\": \"charge\", \"english\": \"Maxima (Amplify power)\"}]}, {\"label\": \"Mythicus Evocowardia Feles Maxima\", \"words\": [{\"type\": \"base\", \"english\": \"Mythic\"}, {\"type\": \"command\", \"english\": \"Summon\"}, {\"type\": \"intention\", \"english\": \"Warding\"}, {\"type\": \"attribute\", \"english\": \"Cat\"}, {\"type\": \"charge\", \"english\": \"Maxima (Amplify power)\"}]}], \"chosen\": \"plain 1\", \"effect\": \"Dark stone grinds upward with a deep rumble, muffled by a sudden stillness as ethereal paws patter along the ramparts.\", \"concept\": \"Fortified earth transmutes into a reinforced deepslate keep; an infinite cloaking weave conceals those within from enemy eyes; mythic warding magic summons four spectral cats to guard the walls.\", \"picture\": \"A fortified deepslate keep rises from the bedrock around you, its battlements immediately draped in an unseen veil of concealment. Atop the parapets, four glowing mythic cats manifest to stand vigilant guard over the stronghold.\", \"minecraft\": {\"rev\": \"10.0\", \"accent\": \"arcane\", \"layers\": [{\"kind\": \"ward\", \"part\": 2, \"effect\": \"conceal\"}, {\"body\": \"cat\", \"kind\": \"guardians\", \"part\": 3, \"count\": 4, \"element\": \"arcane\"}], \"element\": \"stone\", \"minutes\": 16, \"version\": 10, \"working\": \"keep\", \"material\": \"deepslate\"}, \"spell_name\": \"Terra Transmutofortix Maxima \\u00b7 Infinitum Amplificomagni Sagum Maxima \\u00b7 Mythicus Evocowardia Feles Maxima\", \"spell_type\": \"ritual\", \"ritual_kind\": \"conjuration\"}}";
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			p.teleportTo(p.level(), p.getX() - 90, p.getY(), p.getZ() + 90, java.util.Set.of(), 180f, 0f, true);
+		});
+		context.waitTicks(20);
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			ServerLevel level = p.level();
+			BlockPos at = p.blockPosition();
+			home[0] = p.position();
+			for (BlockPos pos : BlockPos.betweenClosed(at.offset(-22, -4, -22), at.offset(22, -1, 22))) level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+			for (BlockPos pos : BlockPos.betweenClosed(at.offset(-22, 0, -22), at.offset(22, 16, 22))) level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+			var data = PlayerStore.get(p);
+			data.words.addAll(java.util.List.of("base:Earth", "command:Transmute", "intention:Fortitude", "charge:Maxima (Amplify power)", "attribute:Cloak", "base:Infinity", "command:Enhance",
+					"intention:Empowerment", "attribute:Cat", "base:Mythic", "command:Summon", "intention:Warding"));
+			data.spellTypes.add("conjuration");
+			data.essence = 400;
+			data.pending = null;
+			kept[0] = p.getMainHandItem().copy();
+			kept[1] = p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).copy();
+			ItemStack beacon = WandItem.create("oak", "beacon");
+			WandItem.setSockets(beacon, java.util.List.of("dragon_egg", "warden_heart"));
+			p.getInventory().setItem(p.getInventory().getSelectedSlot(), beacon);
+			SpellGenerator.oracle = body -> CompletableFuture.completedFuture(WordBank.GSON.fromJson(plan, JsonObject.class));
+			com.omnispell.spell.Ritual.craft(p, "conjuration", "base:Earth,command:Transmute,intention:Fortitude,charge:Maxima (Amplify power)\nattribute:Cloak,base:Infinity,command:Enhance,intention:Empowerment,charge:Maxima (Amplify power)\nattribute:Cat,base:Mythic,command:Summon,intention:Warding,charge:Maxima (Amplify power)");
+		});
+		server.waitFor(s -> PlayerStore.get(player(s)).pending != null, 100);
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			var data = PlayerStore.get(p);
+			com.omnispell.spell.Spell keep = data.pending;
+			data.pending = null;
+			check(keep != null && "keep".equals(keep.ritual.working) && "deepslate".equals(keep.ritual.material), "the friends' stronghold ritual reads as their deepslate keep (" + (keep == null ? "nothing" : keep.ritual.working) + ")");
+			data.spells.add(keep);
+			ItemStack wand = WandItem.heldWand(p);
+			WandItem.setSpell(wand, 0, keep);
+			com.omnispell.spell.Casting.putCooldown(p, keep.id, 0);
+			data.mana[com.omnispell.player.ManaPool.SPIRIT.ordinal()] = com.omnispell.player.Mana.max(p, com.omnispell.player.ManaPool.SPIRIT);
+			com.omnispell.spell.Casting.cast(p, wand, 0);
+			check(com.omnispell.spell.RitualCast.channelling(p), "the stronghold ritual begins");
+		});
+		context.waitTicks(240);
+		float[][] aims = {{180f, 0f}, {0f, 0f}, {90f, 0f}, {270f, 0f}, {180f, -40f}, {180f, 40f}, {225f, 0f}, {180f, -70f}};
+		for (int round = 0; round < 3; round++) {
+			for (float[] aim : aims) {
+				server.runOnServer(s -> {
+					ServerPlayer p = player(s);
+					com.omnispell.spell.DragonEgg.clear();
+					PlayerStore.get(p).mana[com.omnispell.player.ManaPool.PHASE.ordinal()] = com.omnispell.player.Mana.max(p, com.omnispell.player.ManaPool.PHASE);
+					p.teleportTo(p.level(), p.getX(), p.getY(), p.getZ(), java.util.Set.of(), aim[0], aim[1], true);
+				});
+				context.waitTicks(2);
+				// right-click, as a player does: the wand's ward and the egg's blink both answer it
+				context.getInput().pressKey(options -> options.keyUse);
+				context.waitTicks(8);
+				server.runOnServer(s -> System.out.println("[omnispell-test] keep blink yaw " + aim[0] + " pitch " + aim[1] + " -> " + player(s).position()));
+			}
+		}
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			check(p.isAlive() && com.omnispell.spell.RitualCast.standingOf(p).size() == 1, "blinking about inside and into the stronghold leaves the game running");
+			com.omnispell.spell.RitualCast.expireAll(p);
+			PlayerStore.get(p).spells.removeIf(x -> x.isRitual());
+			p.getInventory().setItem(p.getInventory().getSelectedSlot(), kept[0]);
+			SpellGenerator.oracle = OmnispellClientTest::fakeGenerator;
+			p.teleportTo(p.level(), home[0].x + 90, home[0].y, home[0].z - 90, java.util.Set.of(), 0f, 0f, true);
+		});
+		context.waitTicks(5);
+	}
+
+	/** A spellbook's own backup: a book that loses its spells gets them back when it loads; a spell forgotten on purpose stays gone. */
+	private static void bookBackup(ClientGameTestContext context, TestServerContext server) {
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			var data = PlayerStore.get(p);
+			for (int i = 0; i < 3; i++) { // three spells of its own, so the test does not touch the rest of the book
+				com.omnispell.spell.Spell sp = new com.omnispell.spell.Spell();
+				sp.type = "attack";
+				sp.words.addAll(java.util.List.of("base:Fire", "command:Sever"));
+				sp.id = "attack|backup-test-" + i;
+				sp.name = "Backup " + i;
+				com.omnispell.spell.Fallback.fill(sp);
+				data.spells.add(sp);
+			}
+			PlayerStore.save(p);
+			java.nio.file.Path file = s.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT).resolve("omnispell/spellbooks/" + p.getUUID() + ".json");
+			check(java.nio.file.Files.exists(file), "a spellbook's backup is kept in the world folder, apart from the player's save");
+			com.omnispell.spell.SpellCrafting.forget(p, "attack|backup-test-2");
+			java.util.List<com.omnispell.spell.Spell> before = new java.util.ArrayList<>(data.spells);
+			// the mishap: the book comes back empty, and is saved that way
+			data.spells.clear();
+			PlayerStore.unload(p);
+			var fresh = PlayerStore.get(p);
+			boolean back = fresh.spells.stream().anyMatch(x -> "attack|backup-test-0".equals(x.id)) && fresh.spells.stream().anyMatch(x -> "attack|backup-test-1".equals(x.id));
+			boolean stayedGone = fresh.spells.stream().noneMatch(x -> "attack|backup-test-2".equals(x.id));
+			check(back && fresh.spells.size() >= before.size() && fresh.healed != null, "a book that lost its spells gets them all back from its backup when it loads (" + fresh.spells.size() + " of " + before.size() + ")");
+			check(stayedGone, "but a spell forgotten on purpose stays forgotten");
+			fresh.healed = null;
+			fresh.spells.removeIf(x -> x.id.startsWith("attack|backup-test-"));
+			PlayerStore.save(p);
+			PlayerStore.syncState(p);
+		});
+		context.waitTicks(3);
+	}
+
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		if (System.getenv("OMNISPELL_WORLDGEN") != null) return; // the worldgen test runs alone
@@ -721,6 +831,8 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				context.waitTicks(10);
 				Vec3[] alone = new Vec3[1];
 				server.runOnServer(s -> alone[0] = player(s).position());
+				bookBackup(context, server);
+				blinkIntoKeep(context, server);
 				blinkIntoWall(context, server);
 				wardenDrift(context, server);
 				spiritBosses(context, server);
@@ -5750,6 +5862,8 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			spiritBosses(context, server);
 			wardenDrift(context, server);
 			blinkIntoWall(context, server);
+			blinkIntoKeep(context, server);
+			bookBackup(context, server);
 
 			// ---- a lost spellbook comes back: /spellbook restore gathers spells from the saves and from every wand carried
 			server.runOnServer(s -> {

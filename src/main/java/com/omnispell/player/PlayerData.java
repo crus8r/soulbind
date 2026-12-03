@@ -51,6 +51,8 @@ public final class PlayerData {
 	public List<Cache> reliquaries = new ArrayList<>();
 	/** Whether the client was last told there is a Reliquary to point at. */
 	public transient boolean reliquaryShown;
+	/** What the spellbook's backup put back when this book was loaded, to tell the player once (not saved). */
+	public transient BookBackup.Healed healed;
 
 	public Folder folder(String name) {
 		if (name == null) return null;

@@ -56,6 +56,7 @@ public final class PlayerStore {
 			} catch (Exception e) {
 				Omnispell.LOG.error("Could not read Omnispell data for {}; starting fresh, and keeping the old data aside", player.getName().getString(), e);
 				if (player.getAttached(UNREADABLE) == null) player.setAttached(UNREADABLE, json);
+				BookBackup.keepUnreadable(player, json); // every unreadable save is kept, not only the first
 			}
 		}
 		if (data == null) data = new PlayerData();
@@ -88,6 +89,16 @@ public final class PlayerStore {
 			data.essence = Omnispell.CONFIG.startingEssence;
 			for (ManaPool pool : ManaPool.values()) data.mana[pool.ordinal()] = pool.baseMax;
 		}
+		// Anything the book has lost that its own backup still holds goes straight back (see BookBackup).
+		try {
+			BookBackup.Healed healed = BookBackup.heal(player, data);
+			if (healed.any()) {
+				data.healed = healed;
+				Omnispell.LOG.warn("The spellbook of {} was missing {} spells and {} words that its backup held; they were put back", player.getName().getString(), healed.spells(), healed.words());
+			}
+		} catch (Exception e) {
+			Omnispell.LOG.error("Could not check the spellbook backup of {}", player.getName().getString(), e);
+		}
 		return data;
 	}
 
@@ -109,6 +120,7 @@ public final class PlayerStore {
 		try {
 			mend(data);
 			player.setAttached(SAVED, WordBank.GSON.toJson(data));
+			BookBackup.remember(player, data);
 		} catch (RuntimeException e) {
 			Omnispell.LOG.error("Could not save Omnispell data for {}; the last good save is kept", player.getName().getString(), e);
 		}

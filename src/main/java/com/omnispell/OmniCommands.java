@@ -37,10 +37,10 @@ public final class OmniCommands {
 						.then(Commands.literal("restore").executes(ctx -> {
 							ServerPlayer player = ctx.getSource().getPlayerOrException();
 							com.omnispell.player.Recovery.Found found = com.omnispell.player.Recovery.restore(player);
-							int total = found.fromSaves() + found.fromWands();
+							int total = found.fromBackup() + found.fromSaves() + found.fromWands();
 							ctx.getSource().sendSuccess(() -> Component.literal(total == 0
-									? "No missing spells were found in your saves or on your wands."
-									: "Restored " + total + " spell" + (total == 1 ? "" : "s") + " (" + found.fromSaves() + " from your saves, " + found.fromWands() + " from your wands) and " + found.words() + " word" + (found.words() == 1 ? "" : "s") + "."), false);
+									? "No missing spells were found in your spellbook's backup, your saves or your wands."
+									: "Restored " + total + " spell" + (total == 1 ? "" : "s") + " (" + found.fromBackup() + " from your spellbook's backup, " + found.fromSaves() + " from your saves, " + found.fromWands() + " from your wands) and " + found.words() + " word" + (found.words() == 1 ? "" : "s") + "."), false);
 							return total;
 						}))
 						.then(Commands.literal("dump").executes(ctx -> {
@@ -137,6 +137,7 @@ public final class OmniCommands {
 						.then(Commands.literal("reset").executes(ctx -> {
 							ServerPlayer player = ctx.getSource().getPlayerOrException();
 							PlayerData data = PlayerStore.get(player);
+							com.omnispell.player.BookBackup.cleared(player); // a reset is meant: the backup lets it all go too
 							data.words.clear();
 							data.spellTypes.clear();
 							data.spells.clear();

@@ -33,14 +33,16 @@ public final class Recovery {
 	}
 
 	/** What a restore found, for telling the player. */
-	public record Found(int fromSaves, int fromWands, int words) {
+	public record Found(int fromBackup, int fromSaves, int fromWands, int words) {
 	}
 
 	public static Found restore(ServerPlayer player) {
 		PlayerData data = PlayerStore.get(player);
+		// 0. The spellbook's own backup, which keeps every spell ever saved (but those forgotten on purpose).
+		BookBackup.Healed fromBackup = BookBackup.heal(player, data);
 		java.util.Set<String> have = new java.util.HashSet<>();
 		for (Spell s : data.spells) if (s != null && s.id != null) have.add(s.id);
-		int fromSaves = 0, fromWands = 0, words = 0;
+		int fromSaves = 0, fromWands = 0, words = fromBackup.words();
 
 		// 1. Every saved copy we can find: the save files on disk (the backup first), and anything kept aside.
 		List<String> saved = new ArrayList<>();
@@ -119,7 +121,7 @@ public final class Recovery {
 		}
 		PlayerStore.save(player);
 		PlayerStore.syncState(player);
-		return new Found(fromSaves, fromWands, words);
+		return new Found(fromBackup.spells(), fromSaves, fromWands, words);
 	}
 
 	/** Writes the player's saved Omnispell data, as the game holds it now and as the save files hold it, to a file in the world folder. */
