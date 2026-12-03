@@ -65,8 +65,8 @@ public final class CoreAbilities {
 	/** Every tick: the falling check has to be quick. */
 	public static void tick(ServerPlayer player) {
 		if (player.fallDistance > 2.5 && !player.onGround() && holding(player, "phantom")) keep(player, MobEffects.SLOW_FALLING, 0);
-		// The Warden's heart: held up in the air, its ward lets you drift down (only while you hold it up).
-		if (!player.onGround() && player.getDeltaMovement().y < -0.1 && WandItem.warding(player) && holding(player, "warden")) keep(player, MobEffects.SLOW_FALLING, 0);
+		// The Warden's heart: in the air, hold its ward up or sneak, and you drift down.
+		if (!player.onGround() && player.getDeltaMovement().y < -0.1 && (WandItem.warding(player) || player.isShiftKeyDown()) && holding(player, "warden")) keep(player, MobEffects.SLOW_FALLING, 0);
 	}
 
 	/** Once a second: the steady powers of a held core. */

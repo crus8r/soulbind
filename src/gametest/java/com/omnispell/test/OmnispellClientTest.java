@@ -611,6 +611,35 @@ public class OmnispellClientTest implements FabricClientGameTest {
 		context.waitTicks(5);
 	}
 
+	/** A Warden's Heart, even set in a beacon: in the air, sneaking (or holding the ward up) lets you drift down. */
+	private static void wardenDrift(ClientGameTestContext context, TestServerContext server) {
+		ItemStack[] kept = new ItemStack[1];
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			kept[0] = p.getMainHandItem().copy();
+			ItemStack beacon = WandItem.create("oak", "beacon");
+			WandItem.setSockets(beacon, java.util.List.of("warden_heart"));
+			p.getInventory().setItem(p.getInventory().getSelectedSlot(), beacon);
+			p.removeEffect(net.minecraft.world.effect.MobEffects.SLOW_FALLING);
+			p.teleportTo(p.level(), p.getX(), p.getY() + 30, p.getZ(), java.util.Set.of(), p.getYRot(), 0f, true);
+		});
+		context.getInput().holdKey(options -> options.keyShift);
+		context.waitTicks(12);
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			check(p.hasEffect(net.minecraft.world.effect.MobEffects.SLOW_FALLING), "sneaking in mid-air with a Warden's Heart set in a beacon wand, you drift down (sneaking " + p.isShiftKeyDown() + ")");
+		});
+		context.getInput().releaseKey(options -> options.keyShift);
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			p.teleportTo(p.level(), p.getX(), p.getY() - 30, p.getZ(), java.util.Set.of(), p.getYRot(), 0f, true);
+			p.removeEffect(net.minecraft.world.effect.MobEffects.SLOW_FALLING);
+			p.fallDistance = 0;
+			p.getInventory().setItem(p.getInventory().getSelectedSlot(), kept[0]);
+		});
+		context.waitTicks(5);
+	}
+
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		if (System.getenv("OMNISPELL_WORLDGEN") != null) return; // the worldgen test runs alone
@@ -632,6 +661,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				context.waitTicks(10);
 				Vec3[] alone = new Vec3[1];
 				server.runOnServer(s -> alone[0] = player(s).position());
+				wardenDrift(context, server);
 				spiritBosses(context, server);
 				rituals(context, server, alone[0]);
 				return;
@@ -5657,6 +5687,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 
 			rituals(context, server, cHome[0]);
 			spiritBosses(context, server);
+			wardenDrift(context, server);
 
 			// ---- a lost spellbook comes back: /spellbook restore gathers spells from the saves and from every wand carried
 			server.runOnServer(s -> {
