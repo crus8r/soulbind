@@ -76,7 +76,7 @@ public final class Conjuring {
 		body("horse", EntityTypes.HORSE, 1.0, false, "horse", "steed", "stallion", "unicorn", "mare", "pegasus", "kelpie");
 		body("frog", EntityTypes.FROG, 1.6, false, "frog", "toad");
 		body("bird", EntityTypes.PARROT, 1.4, true, "bird", "hawk", "falcon", "raven", "crow", "owl", "phoenix", "sparrow", "swallow", "dove");
-		body("eagle", EAGLE, 2.0, true, "eagle", "griffin", "gryphon", "roc", "condor", "thunderbird", "talon", "stormtalon");
+		body("eagle", EAGLE, 0.8, true, "eagle", "griffin", "gryphon", "roc", "condor", "thunderbird", "talon", "stormtalon");
 		body("insect", EntityTypes.BEE, 1.5, true, "insect", "bee", "wasp", "hornet", "swarm", "beetle", "moth", "locust");
 		body("spider", EntityTypes.SPIDER, 1.0, false, "spider", "scorpion", "arachnid", "tarantula");
 		body("golem", EntityTypes.IRON_GOLEM, 0.85, false, "golem", "construct", "statue", "sentinel", "colossus", "titan", "automaton", "gargoyle");

@@ -1203,7 +1203,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				look.code.element = k[0];
 				look.words.addAll(java.util.List.of(k[1], "command:Summon", "attribute:" + (k[2].equals("eagle") ? "Eagle" : k[2].equals("fox") ? "Fox" : "Wolf")));
 				look.id = com.omnispell.spell.Spell.idFor("conjuration", look.words);
-				Vec3 spot = home[0].add(Double.parseDouble(k[3]), k[2].equals("eagle") ? 1.5 : 0, -4.5);
+				Vec3 spot = home[0].add(Double.parseDouble(k[3]) * (k[2].equals("eagle") ? 2.5 : 1), k[2].equals("eagle") ? 2.0 : 0, k[2].equals("eagle") ? -9 : -4.5);
 				var mob = com.omnispell.spell.Conjuring.ritualCreature(p, look, k[2], k[0] + " " + k[2], spot, 1200, spot, 0.5, 1.0, 1.0, false);
 				check(mob != null, "a " + k[0] + " " + k[2] + " is conjured");
 				made.add(mob);
@@ -1212,7 +1212,10 @@ public class OmnispellClientTest implements FabricClientGameTest {
 		});
 		context.waitTicks(40);
 		check(context.computeOnClient(c -> made.stream().allMatch(m -> com.omnispell.spell.Conjuring.CLIENT_CONJURED.contains(m.getId()))), "the player's game knows every one of them is conjured");
+		context.runOnClient(c -> c.options.chatVisibility().set(net.minecraft.world.entity.player.ChatVisiblity.HIDDEN));
+		context.waitTicks(2);
 		context.takeScreenshot("conjured-elementals");
+		context.runOnClient(c -> c.options.chatVisibility().set(net.minecraft.world.entity.player.ChatVisiblity.FULL));
 		// a conjured wolf standing right where the player stands: it does not shove them aside
 		net.minecraft.world.entity.Mob[] crowd = new net.minecraft.world.entity.Mob[1];
 		Vec3[] stood = new Vec3[1];
