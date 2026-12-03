@@ -965,6 +965,98 @@ public class OmnispellClientTest implements FabricClientGameTest {
 		return sp;
 	}
 
+	/** A ritual keep needs room (not someone's house), stands on the real ground under its walls, and the book's long lists scroll. */
+	private static void roomAndGround(ClientGameTestContext context, TestServerContext server) {
+		Vec3[] back = new Vec3[1];
+		Vec3[] home = new Vec3[1];
+		ItemStack[] kept = new ItemStack[1];
+		com.omnispell.spell.Spell[] keep = new com.omnispell.spell.Spell[1];
+		double[] spirit = new double[1];
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			back[0] = p.position();
+			p.teleportTo(p.level(), p.getX() - 140, p.level().getMinY() + 24, p.getZ() - 140, java.util.Set.of(), 180f, 0f, true);
+		});
+		context.waitTicks(20);
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			ServerLevel level = p.level();
+			BlockPos at = p.blockPosition();
+			home[0] = Vec3.atBottomCenterOf(at);
+			for (BlockPos pos : BlockPos.betweenClosed(at.offset(-20, -6, -20), at.offset(20, -1, 20))) level.setBlock(pos, Blocks.STONE.defaultBlockState(), 2);
+			for (BlockPos pos : BlockPos.betweenClosed(at.offset(-20, 0, -20), at.offset(20, 24, 20))) level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
+			// a wooden hall where the keep would rise
+			for (BlockPos pos : BlockPos.betweenClosed(at.offset(-11, 0, -11), at.offset(11, 6, 11))) {
+				boolean shell = Math.abs(pos.getX() - at.getX()) >= 8 || Math.abs(pos.getZ() - at.getZ()) >= 8;
+				if (shell) level.setBlock(pos, Blocks.OAK_PLANKS.defaultBlockState(), 2);
+			}
+			kept[0] = p.getMainHandItem().copy();
+			p.getInventory().setItem(p.getInventory().getSelectedSlot(), WandItem.create("oak", "flint"));
+			keep[0] = com.omnispell.spell.Ritual.assemble("conjuration", java.util.List.of(part("attribute:Wall"), part("base:Fire")));
+			com.omnispell.spell.Ritual.readLocally(keep[0]);
+			com.omnispell.spell.Ritual.describe(keep[0]);
+			var data = PlayerStore.get(p);
+			data.spells.add(keep[0]);
+			WandItem.setSpell(WandItem.heldWand(p), 0, keep[0]);
+			spirit[0] = com.omnispell.player.Mana.max(p, com.omnispell.player.ManaPool.SPIRIT);
+			data.mana[com.omnispell.player.ManaPool.SPIRIT.ordinal()] = spirit[0];
+			com.omnispell.spell.Casting.cast(p, WandItem.heldWand(p), 0);
+			check(com.omnispell.spell.RitualCast.channelling(p), "a keep ritual begins inside a wooden hall");
+		});
+		context.waitTicks(75);
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			ServerLevel level = p.level();
+			BlockPos at = BlockPos.containing(home[0]);
+			int bricks = 0, planks = 0;
+			for (BlockPos pos : BlockPos.betweenClosed(at.offset(-13, 0, -13), at.offset(13, 10, 13))) {
+				if (!level.getBlockState(pos).isAir() && !level.getBlockState(pos).is(Blocks.OAK_PLANKS)) bricks++;
+				if (level.getBlockState(pos).is(Blocks.OAK_PLANKS)) planks++;
+			}
+			double spiritNow = PlayerStore.get(p).mana[com.omnispell.player.ManaPool.SPIRIT.ordinal()];
+			check(!com.omnispell.spell.RitualCast.channelling(p) && com.omnispell.spell.RitualCast.standingOf(p).isEmpty() && bricks == 0 && planks > 1000,
+					"where someone's building already stands, the keep will not rise through it: the ritual breaks off and the hall is untouched (" + bricks + " bricks)");
+			check(spiritNow >= spirit[0] - 0.5, "and the mana it took is given back (" + spiritNow + " of " + spirit[0] + ")");
+			for (BlockPos pos : BlockPos.betweenClosed(at.offset(-11, 0, -11), at.offset(11, 6, 11))) level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
+			// up on a platform, well off the ground: the keep still stands on the ground
+			for (BlockPos pos : BlockPos.betweenClosed(at.offset(-1, 9, -1), at.offset(1, 9, 1))) level.setBlock(pos, Blocks.GLASS.defaultBlockState(), 2);
+			p.teleportTo(level, home[0].x, home[0].y + 10, home[0].z, java.util.Set.of(), 180f, 0f, true);
+			com.omnispell.spell.Casting.putCooldown(p, keep[0].id, 0);
+			PlayerStore.get(p).mana[com.omnispell.player.ManaPool.SPIRIT.ordinal()] = com.omnispell.player.Mana.max(p, com.omnispell.player.ManaPool.SPIRIT);
+			com.omnispell.spell.Casting.cast(p, WandItem.heldWand(p), 0);
+			check(com.omnispell.spell.RitualCast.channelling(p), "the keep ritual begins again, from a platform ten blocks up");
+		});
+		context.waitTicks(110);
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			ServerLevel level = p.level();
+			BlockPos at = BlockPos.containing(home[0]);
+			int low = 0, high = 0;
+			java.util.function.Predicate<BlockPos> built = pos -> !level.getBlockState(pos).isAir() && !level.getBlockState(pos).is(Blocks.STONE) && !level.getBlockState(pos).is(Blocks.GLASS);
+			for (BlockPos pos : BlockPos.betweenClosed(at.offset(-10, 0, -10), at.offset(10, 2, 10))) if (built.test(pos)) low++;
+			for (BlockPos pos : BlockPos.betweenClosed(at.offset(-10, 9, -10), at.offset(10, 16, 10))) if (built.test(pos)) high++;
+			check(low > 150 && high < low, "the keep stands on the ground under its walls, not up at the platform (" + low + " bricks low, " + high + " high)");
+			com.omnispell.spell.RitualCast.expireAll(p);
+			PlayerStore.get(p).spells.removeIf(x -> x.isRitual());
+			p.getInventory().setItem(p.getInventory().getSelectedSlot(), kept[0]);
+		});
+		context.waitTicks(5);
+		// the guide's and the lore's lists of sections are longer than the page: they scroll within it
+		context.runOnClient(c -> c.gui.setScreen(BookScreen.onTab(4)));
+		context.waitTicks(5);
+		context.takeScreenshot("book-lore-sections");
+		context.runOnClient(c -> c.gui.setScreen(BookScreen.onTab(3)));
+		context.waitTicks(5);
+		context.takeScreenshot("book-guide-sections");
+		context.runOnClient(c -> c.gui.setScreen(null));
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			p.teleportTo(p.level(), back[0].x, back[0].y, back[0].z, java.util.Set.of(), 0f, 0f, true);
+			p.resetFallDistance();
+		});
+		context.waitTicks(5);
+	}
+
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		if (System.getenv("OMNISPELL_WORLDGEN") != null) return; // the worldgen test runs alone
@@ -986,6 +1078,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				context.waitTicks(10);
 				Vec3[] alone = new Vec3[1];
 				server.runOnServer(s -> alone[0] = player(s).position());
+				roomAndGround(context, server);
 				transmutations(context, server);
 				bookBackup(context, server);
 				blinkIntoKeep(context, server);
@@ -6021,6 +6114,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			blinkIntoKeep(context, server);
 			bookBackup(context, server);
 			transmutations(context, server);
+			roomAndGround(context, server);
 
 			// ---- a lost spellbook comes back: /spellbook restore gathers spells from the saves and from every wand carried
 			server.runOnServer(s -> {

@@ -310,6 +310,19 @@ public final class RitualCast {
 			} catch (Exception e) {
 				Omnispell.LOG.error("Ritual {} failed at part {}", ch.spell.id, ch.done + 1, e);
 			}
+			if (ch.ctx != null && ch.ctx.noRoom) { // the place is taken: nothing is raised, and what was paid comes back
+				CHANNELS.remove(ch.player);
+				if (ch.ctx.st != null) STANDING.remove(ch.ctx.st);
+				if (!player.getAbilities().instabuild) {
+					double[] mana = PlayerStore.get(player).mana;
+					mana[ch.pool.ordinal()] = Math.min(Mana.max(player, ch.pool), mana[ch.pool.ordinal()] + ch.perPart);
+				}
+				Casting.putCooldown(player, ch.spell.id, 100);
+				player.level().playSound(null, player.blockPosition(), SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 1.0f, 0.8f);
+				say(player, "There isn't room here: something already stands where " + ch.spell.label() + " would rise. Find more open ground.", ChatFormatting.RED);
+				PlayerStore.syncVitals(player);
+				return;
+			}
 			ch.done++;
 			if (ch.done >= ch.parts) finish(player, ch, false);
 		}

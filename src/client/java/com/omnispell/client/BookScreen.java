@@ -1256,19 +1256,28 @@ public class BookScreen extends Screen {
 
 	// ------------------------------------------------------------------ guide
 
+	/** How far the guide's (or the lore's) list of sections is scrolled: it is longer than the page. */
+	private static int sectionScroll;
+
 	private void guide(GuiGraphicsExtractor g, Map<String, List<String>> sections, boolean lore) {
 		String current = lore ? loreSection : guideSection;
 		int lx = px + 8, top = py + 32, lw = 104;
-		int i = 0;
-		for (String name : sections.keySet()) {
+		int bottom = py + ph - 16;
+		int rows = Math.max(1, (bottom - top) / 14);
+		List<String> names = new ArrayList<>(sections.keySet());
+		sectionScroll = Math.max(0, Math.min(sectionScroll, names.size() - rows));
+		for (int i = 0; i < rows && sectionScroll + i < names.size(); i++) {
+			String name = names.get(sectionScroll + i);
 			button(g, lx, top + i * 14, lw, 13, name, true, name.equals(current), () -> {
 				if (lore) loreSection = name;
 				else guideSection = name;
 				detailScroll = 0;
 			});
-			i++;
 		}
-		int dx = lx + lw + 10, dw = pw - lw - 30, bottom = py + ph - 16;
+		// more above or below: a mark, and the mouse wheel over the list moves it
+		if (sectionScroll > 0) g.centeredText(font(), "▲", lx + lw / 2, top - 9, DIM);
+		if (sectionScroll + rows < names.size()) g.centeredText(font(), "▼", lx + lw / 2, top + rows * 14, DIM);
+		int dx = lx + lw + 10, dw = pw - lw - 30;
 		g.fill(dx - 4, top - 2, px + pw - 6, bottom, INSET);
 		List<String> paragraphs = sections.getOrDefault(current, List.of());
 		g.enableScissor(dx - 4, top, px + pw - 6, bottom - 2);
@@ -1379,8 +1388,12 @@ public class BookScreen extends Screen {
 
 	@Override
 	public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
-		boolean overList = tab == 0 || (tab == 1 && x >= px + 166) || (tab == 2 && x < px + 162);
 		int step = scrollY > 0 ? -1 : 1;
+		if ((tab == 3 || tab == 4) && x < px + 116) { // the list of guide or lore sections
+			sectionScroll = Math.max(0, sectionScroll + step);
+			return true;
+		}
+		boolean overList = tab == 0 || (tab == 1 && x >= px + 166) || (tab == 2 && x < px + 162);
 		if (overList) listScroll = Math.max(0, listScroll + step);
 		else detailScroll = Math.max(0, Math.min(200, detailScroll + step * 2));
 		return true;

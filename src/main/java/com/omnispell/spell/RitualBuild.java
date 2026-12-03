@@ -273,6 +273,23 @@ public final class RitualBuild {
 			return hardness <= 30 && level.mayInteract(c.player, pos);
 		}
 
+		/**
+		 * Is the place already taken? The share of the plan where something built stands already (not the land itself:
+		 * stone, earth, sand, trees and plants never count, so rough ground and a wood are fine). Over 15% and it will
+		 * not be raised, so no one can conjure a keep through the middle of someone's house or a bastion.
+		 */
+		double crowding() {
+			if (plan.isEmpty()) return 0;
+			int taken = 0;
+			for (Map.Entry<BlockPos, BlockState> e : plan.entrySet()) {
+				BlockState here = level.getBlockState(e.getKey());
+				if (here.isAir() || here.canBeReplaced() || !here.getFluidState().isEmpty() || natural(here)) continue;
+				if (Masonry.isConjured(e.getKey())) continue; // its own earlier work, or another spell's that will fade
+				taken++;
+			}
+			return taken / (double) plan.size();
+		}
+
 		/** Raises the plan from the bottom up over a second or two. */
 		void raise(int ticks) {
 			List<Map.Entry<BlockPos, BlockState>> order = new ArrayList<>(plan.entrySet());
@@ -344,6 +361,20 @@ public final class RitualBuild {
 		}
 	}
 
+	/** The land itself, as the world made it: stone, earth, sand, ice, ores, trees and growing things. */
+	static boolean natural(BlockState s) {
+		if (s.is(BlockTags.DIRT) || s.is(BlockTags.BASE_STONE_OVERWORLD) || s.is(BlockTags.BASE_STONE_NETHER) || s.is(BlockTags.SAND) || s.is(BlockTags.SNOW)
+				|| s.is(BlockTags.ICE) || s.is(BlockTags.TERRACOTTA) || s.is(BlockTags.LEAVES) || s.is(BlockTags.LOGS) || s.is(BlockTags.FLOWERS) || s.is(BlockTags.SAPLINGS)) return true;
+		String path = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(s.getBlock()).getPath();
+		if (path.endsWith("_ore") || path.contains("mushroom") || path.contains("amethyst") || path.contains("dripstone") || path.contains("coral") || path.contains("vine")) return true;
+		return switch (path) {
+			case "gravel", "clay", "end_stone", "soul_sand", "soul_soil", "magma_block", "obsidian", "crying_obsidian", "mud", "packed_mud", "calcite", "bedrock",
+					"cactus", "bamboo", "sugar_cane", "moss_block", "pale_moss_block", "glow_lichen", "powder_snow", "sculk", "sculk_vein", "ancient_debris",
+					"nether_wart_block", "warped_wart_block", "shroomlight", "sponge", "wet_sponge", "prismarine", "sea_lantern" -> true;
+			default -> false;
+		};
+	}
+
 	/** The top of the land at a column: the first block a builder can stand on. */
 	private static int groundY(ServerLevel level, BlockPos column) {
 		BlockPos top = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column);
@@ -381,6 +412,11 @@ public final class RitualBuild {
 			case "drain" -> drain(c, m, pal);
 			default -> null;
 		};
+		if (!w.equals("drain") && m.crowding() > 0.15) {
+			c.noRoom = true;
+			GATES.removeIf(g -> g.st == c.st); // a gate laid out for it goes too
+			return null;
+		}
 		m.raise(m.permanent ? 30 : 40);
 		c.level.playSound(null, BlockPos.containing(c.at), SoundEvents.STONE_PLACE, SoundSource.PLAYERS, 1.5f, 0.6f);
 		c.level.playSound(null, BlockPos.containing(c.at), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 1.0f, 0.7f);
@@ -390,9 +426,29 @@ public final class RitualBuild {
 	static void complete(RitualWorks.Ctx c) {
 	}
 
+	/**
+	 * Where a keep or rampart stands: on the land under its walls, not wherever its caster happens to be (on a
+	 * platform, mid-leap, up a tree). The ground along its ring is read and the most usual height taken; a caster
+	 * left up in the air is let down gently into the courtyard.
+	 */
+	private static BlockPos landUnder(RitualWorks.Ctx c, BlockPos centre, int r, boolean square) {
+		List<Integer> heights = new ArrayList<>();
+		for (int i = 0; i < 48; i++) {
+			double a = i * Math.PI * 2 / 48;
+			double k = square ? r / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))) : r;
+			BlockPos col = centre.offset((int) Math.round(Math.cos(a) * Math.min(k, r * 1.5)), 0, (int) Math.round(Math.sin(a) * Math.min(k, r * 1.5)));
+			heights.add(groundY(c.level, col.atY(centre.getY() + 1)) + 1);
+		}
+		heights.sort(null);
+		int land = heights.get(heights.size() / 2);
+		if (land > centre.getY()) land = centre.getY(); // a caster down in a hollow keeps it at their feet
+		if (centre.getY() - land > 2) c.player.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOW_FALLING, 160, 0, true, false, true));
+		return centre.atY(land);
+	}
+
 	private static Site keep(RitualWorks.Ctx c, Mason m, Palette pal, boolean wider) {
 		int R = wider ? 12 : 9;
-		BlockPos origin = BlockPos.containing(c.player.position());
+		BlockPos origin = landUnder(c, BlockPos.containing(c.player.position()), R, true);
 		Site site = new Site(origin, c.facing, R + 1, "square", R + 2);
 		int base = origin.getY();
 		Palette gate = accentPalette(c.spell, false);
@@ -504,7 +560,7 @@ public final class RitualBuild {
 
 	private static Site rampart(RitualWorks.Ctx c, Mason m, Palette pal, boolean wider) {
 		int R = wider ? 15 : 12;
-		BlockPos origin = BlockPos.containing(c.player.position());
+		BlockPos origin = landUnder(c, BlockPos.containing(c.player.position()), R, false);
 		Site site = new Site(origin, c.facing, R + 1, "circle", R + 2);
 		int base = origin.getY();
 		Palette gate = accentPalette(c.spell, false);
@@ -1013,6 +1069,10 @@ public final class RitualBuild {
 			}
 			default -> {
 			}
+		}
+		if (m.crowding() > 0.15) {
+			c.player.sendOverlayMessage(net.minecraft.network.chat.Component.literal("There is no room for the traps: something already stands where they would go.").withStyle(net.minecraft.ChatFormatting.GOLD));
+			return;
 		}
 		m.raise(20);
 	}

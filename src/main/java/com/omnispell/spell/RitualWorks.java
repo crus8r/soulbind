@@ -58,6 +58,7 @@ public final class RitualWorks {
 		final Direction facing;
 		final RitualCast.Standing st;
 		RitualBuild.Site site;
+		boolean noRoom; // its building found the place already taken, and was not raised
 		final List<Mob> creatures = new ArrayList<>();
 		double fierce = 1.0;
 
