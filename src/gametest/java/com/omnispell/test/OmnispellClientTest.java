@@ -813,7 +813,12 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			check(back && fresh.spells.size() >= before.size() && fresh.healed != null, "a book that lost its spells gets them all back from its backup when it loads (" + fresh.spells.size() + " of " + before.size() + ")");
 			check(stayedGone, "but a spell forgotten on purpose stays forgotten");
 			fresh.healed = null;
-			fresh.spells.removeIf(x -> x.id.startsWith("attack|backup-test-"));
+			// the book as it was before the test (earlier tests took spells out by hand, which the backup does not know)
+			java.util.Set<String> was = new java.util.HashSet<>();
+			for (com.omnispell.spell.Spell x : before) was.add(x.id);
+			fresh.spells.removeIf(x -> !was.contains(x.id) || x.id.startsWith("attack|backup-test-"));
+			com.omnispell.player.BookBackup.cleared(p); // and its backup begun afresh from it
+			PlayerStore.save(p);
 			PlayerStore.save(p);
 			PlayerStore.syncState(p);
 		});
@@ -823,10 +828,12 @@ public class OmnispellClientTest implements FabricClientGameTest {
 	/** Transmutations: unmade stone and lava you walk through, glass to see through, a pool from the ground, and a lake drained by ritual. */
 	private static void transmutations(ClientGameTestContext context, TestServerContext server) {
 		Vec3[] home = new Vec3[1];
+		Vec3[] back = new Vec3[1];
 		ItemStack[] kept = new ItemStack[1];
 		server.runOnServer(s -> {
 			ServerPlayer p = player(s);
-			p.teleportTo(p.level(), p.getX() + 140, p.getY(), p.getZ() + 140, java.util.Set.of(), 180f, 18f, true);
+			back[0] = p.position();
+			p.teleportTo(p.level(), p.getX() + 140, p.level().getMinY() + 24, p.getZ() + 140, java.util.Set.of(), 180f, 18f, true); // well above the world's floor, for the pools dug below
 		});
 		context.waitTicks(20);
 		java.util.List<BlockPos> lavaPool = new java.util.ArrayList<>();
@@ -844,8 +851,12 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			}
 			kept[0] = p.getMainHandItem().copy();
 			p.getInventory().setItem(p.getInventory().getSelectedSlot(), WandItem.create("oak", "flint"));
+			home[0] = Vec3.atBottomCenterOf(at);
+			// straight above the pool, looking down at it, for the cast (and back on the ground in the same moment)
+			p.teleportTo(level, at.getX() + 0.5, at.getY() + 3, at.getZ() - 4.5, java.util.Set.of(), 180f, 90f, true);
 			com.omnispell.spell.Spell unmake = transmuteSpell("unmake", "base:Lava", "command:Transform");
 			boolean cast = com.omnispell.spell.ExploreEffects.cast(new com.omnispell.spell.Cast(p, WandItem.heldWand(p), unmake));
+			p.teleportTo(level, home[0].x, home[0].y, home[0].z, java.util.Set.of(), 180f, 0f, true);
 			int ghosts = 0;
 			for (BlockPos pos : lavaPool) if (level.getBlockState(pos).is(OmniItems.UNMADE_LAVA)) ghosts++;
 			check(cast && ghosts == lavaPool.size(), "Lava + Transform unmakes the whole lava pool into orange glass (" + ghosts + " of " + lavaPool.size() + ")");
@@ -933,7 +944,8 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			PlayerStore.get(p).spells.removeIf(x -> x.isRitual());
 			for (var w : level.getEntitiesOfClass(net.minecraft.world.entity.animal.wolf.Wolf.class, new net.minecraft.world.phys.AABB(BlockPos.containing(home[0])).inflate(40))) w.discard();
 			p.getInventory().setItem(p.getInventory().getSelectedSlot(), kept[0]);
-			p.teleportTo(level, home[0].x - 140, home[0].y, home[0].z - 140, java.util.Set.of(), 0f, 0f, true);
+			p.teleportTo(level, back[0].x, back[0].y, back[0].z, java.util.Set.of(), 0f, 0f, true);
+			p.resetFallDistance();
 		});
 		context.waitTicks(5);
 	}
@@ -6028,8 +6040,9 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				var rsFound = com.omnispell.player.Recovery.restore(p);
 				check(rsData.spells.stream().anyMatch(x -> "attack|test-restore".equals(x.id)) && rsFound.fromWands() >= 1,
 						"/spellbook restore brings back a spell from a wand the player carries (" + rsFound + ")");
-				for (com.omnispell.spell.Spell kept : rsKept) if (rsData.spells.stream().noneMatch(x -> x.id.equals(kept.id))) rsData.spells.add(kept);
-				rsData.spells.removeIf(x -> "attack|test-restore".equals(x.id));
+				// the book exactly as it was (a restore also brings back what earlier tests took out by hand)
+				rsData.spells.clear();
+				rsData.spells.addAll(rsKept);
 				p.getInventory().setItem(20, rsHeld);
 				PlayerStore.save(p);
 				PlayerStore.syncState(p);
