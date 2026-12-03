@@ -88,6 +88,12 @@ public final class RitualWorks {
 			case "aegis", "sanctuary", "bastion", "vigil", "keep", "rampart", "bridge", "tunnel", "stairway", "wall" -> p.position();
 			case "army", "titan" -> ground(level, Targeting.point(p, 12));
 			case "house", "tower" -> ground(level, Targeting.point(p, 14));
+			case "drain" -> { // the lake's own surface, where the caster looks at it
+				Vec3 eye = p.getEyePosition();
+				net.minecraft.world.phys.BlockHitResult hit = level.clip(new net.minecraft.world.level.ClipContext(eye, eye.add(p.getLookAngle().scale(48)),
+						net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.ANY, p));
+				yield hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS ? ground(level, Targeting.point(p, 32)) : Vec3.atCenterOf(hit.getBlockPos());
+			}
 			default -> ground(level, Targeting.point(p, 32));
 		};
 	}

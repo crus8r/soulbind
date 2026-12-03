@@ -435,6 +435,10 @@ public final class RitualCast {
 		// what it placed (or the air left where someone broke it) goes back to what was there
 		if (here.is(p.now.getBlock()) || here.getBlock() == p.solid.getBlock() || here.isAir() || (!p.now.getFluidState().isEmpty() && !here.getFluidState().isEmpty())) {
 			st.level.setBlock(p.pos, p.before, 2 | 16);
+			// whoever stands where the land comes back is lifted onto it, never buried in it
+			if (!p.before.getCollisionShape(st.level, p.pos).isEmpty()) {
+				for (LivingEntity e : st.level.getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(p.pos), LivingEntity::isAlive)) Masonry.liftOnto(st.level, e);
+			}
 			if (st.level.getRandom().nextInt(6) == 0) st.level.sendParticles(ParticleTypes.POOF, p.pos.getX() + 0.5, p.pos.getY() + 0.5, p.pos.getZ() + 0.5, 2, 0.2, 0.2, 0.2, 0.01);
 		}
 		return true;

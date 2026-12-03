@@ -241,6 +241,7 @@ public final class RitualBuild {
 		final Set<BlockPos> force = new HashSet<>(); // may replace the land itself (moats, foundations, digging)
 		final List<AABB> friends = new ArrayList<>();
 		final List<BlockPos> drops = new ArrayList<>();
+		boolean topDown; // a lake is emptied from the top, or the water above pours into what was drained below
 
 		Mason(RitualWorks.Ctx c) {
 			this.c = c;
@@ -275,7 +276,7 @@ public final class RitualBuild {
 		/** Raises the plan from the bottom up over a second or two. */
 		void raise(int ticks) {
 			List<Map.Entry<BlockPos, BlockState>> order = new ArrayList<>(plan.entrySet());
-			order.sort((a, b) -> Integer.compare(a.getKey().getY(), b.getKey().getY()));
+			order.sort((a, b) -> topDown ? Integer.compare(b.getKey().getY(), a.getKey().getY()) : Integer.compare(a.getKey().getY(), b.getKey().getY()));
 			int batches = Math.max(1, ticks / 2);
 			int per = Math.max(1, (order.size() + batches - 1) / batches);
 			List<BlockPos> joins = new ArrayList<>();
@@ -312,6 +313,8 @@ public final class RitualBuild {
 			AABB box = new AABB(pos);
 			if (!s.isAir() && !s.getCollisionShape(level, pos).isEmpty()) {
 				for (AABB friend : friends) if (friend.intersects(box)) return false; // never built into a friend
+				// nor into one who has moved (or blinked) into its way while it rises
+				if (!level.getEntitiesOfClass(LivingEntity.class, box, e -> e == c.player || Defenses.ally(c.player, e)).isEmpty()) return false;
 			}
 			if (permanent) {
 				if (!here.isAir() && !here.canBeReplaced() && here.getFluidState().isEmpty()) {
@@ -375,6 +378,7 @@ public final class RitualBuild {
 			case "stairway" -> stairway(c, m, pal, wider);
 			case "wall" -> wall(c, m, pal, wider);
 			case "clearing" -> clearing(c, m, wider);
+			case "drain" -> drain(c, m, pal);
 			default -> null;
 		};
 		m.raise(m.permanent ? 30 : 40);
@@ -862,6 +866,48 @@ public final class RitualBuild {
 			for (int y = Math.max(ground + 1, level0 - 3); y <= level0; y++) m.ground(col.atY(y), y == level0 ? Blocks.GRASS_BLOCK.defaultBlockState() : Blocks.DIRT.defaultBlockState());
 		}
 		return site;
+	}
+
+	/**
+	 * A lake of water or lava, emptied. Conjured, it becomes walk-through glass until the ritual fades; an exploration
+	 * ritual drains it for good, and what lies beyond its reach is dammed with plain stone so nothing flows back in.
+	 */
+	private static Site drain(RitualWorks.Ctx c, Mason m, Palette pal) {
+		ServerLevel level = c.level;
+		BlockPos aim = BlockPos.containing(c.at);
+		BlockPos seed = null;
+		for (BlockPos pos : BlockPos.betweenClosed(aim.offset(-3, -2, -3), aim.offset(3, 10, 3))) {
+			if (Transmutation.pooled(level.getBlockState(pos))) {
+				seed = pos.immutable();
+				break;
+			}
+		}
+		if (seed == null) {
+			c.player.sendOverlayMessage(net.minecraft.network.chat.Component.literal("There is no lake there to drain."));
+			return new Site(aim, c.facing, 4, "none", 0);
+		}
+		m.topDown = true;
+		int reach = Ritual.drainReach(c.spell);
+		boolean lava = level.getBlockState(seed).getFluidState().is(net.minecraft.tags.FluidTags.LAVA);
+		List<BlockPos> lake = Transmutation.flood(level, seed, reach * reach * 12, reach, lava);
+		Set<BlockPos> inLake = new HashSet<>(lake);
+		BlockState dam = m.permanent ? Blocks.COBBLESTONE.defaultBlockState() : null;
+		for (BlockPos pos : lake) {
+			BlockState here = level.getBlockState(pos);
+			if (m.permanent) {
+				m.ground(pos, Blocks.AIR.defaultBlockState());
+				// liquid beyond the reach that touches the drained lake is walled off, so it cannot pour back
+				for (Direction d : Direction.values()) {
+					if (d == Direction.UP) continue;
+					BlockPos next = pos.relative(d);
+					if (!inLake.contains(next) && Transmutation.pooled(level.getBlockState(next))) m.ground(next, dam);
+				}
+			} else {
+				m.ground(pos, Transmutation.ghostOf(here).defaultBlockState());
+			}
+		}
+		level.playSound(null, seed, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 2.0f, 0.5f);
+		return new Site(seed, c.facing, reach, "none", 0);
 	}
 
 	// ------------------------------------------------------------------ traps

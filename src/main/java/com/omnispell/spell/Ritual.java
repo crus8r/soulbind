@@ -36,10 +36,13 @@ public final class Ritual {
 	public static final Map<String, List<String>> WORKINGS = Map.of(
 			"attack", List.of("barrage", "meteor_shower", "firestorm", "thunderstorm", "blizzard", "earthquake", "tidal_wave", "black_hole", "cyclone", "tendril_field", "blood_moon", "sky_lances", "army"),
 			"defense", List.of("aegis", "sanctuary", "bastion", "vigil"),
-			"conjuration", List.of("army", "titan", "keep", "tower", "bridge", "rampart", "grove"),
-			"exploration", List.of("house", "tower", "bridge", "tunnel", "stairway", "wall", "grove", "clearing"));
+			"conjuration", List.of("army", "titan", "keep", "tower", "bridge", "rampart", "grove", "drain"),
+			"exploration", List.of("house", "tower", "bridge", "tunnel", "stairway", "wall", "grove", "clearing", "drain"));
 
-	public static final Set<String> STRUCTURES = Set.of("keep", "tower", "bridge", "rampart", "grove", "house", "tunnel", "stairway", "wall", "clearing");
+	/** Words that transmute one stuff into another: only rituals made with them are offered a drain. */
+	public static final Set<String> TRANSMUTING = Set.of("Transmute", "Transform", "Liquefy", "Solidify");
+
+	public static final Set<String> STRUCTURES = Set.of("keep", "tower", "bridge", "rampart", "grove", "house", "tunnel", "stairway", "wall", "clearing", "drain");
 	public static final Set<String> GROUNDS = Set.of("strike", "burn", "freeze", "snare", "slow", "heal", "poison", "thorns", "quake", "repel", "drain", "light");
 	public static final Set<String> TRAPS = Set.of("lava_moat", "water_magma", "powder_snow", "charged_floor", "thorn_hedge", "spikes", "pit");
 	public static final Set<String> WARDS = Set.of("deflect", "repel", "conceal", "glow", "contain");
@@ -553,6 +556,7 @@ public final class Ritual {
 					default -> "keep";
 				};
 				if (Set.of("Grow", "Awaken").contains(command) && Set.of("nature", "stone").contains(e)) return "grove";
+				if (TRANSMUTING.contains(command) && Set.of("water", "fire", "ice").contains(e)) return "drain";
 				if (Set.of("Fortify", "Protect", "Shield").contains(command)) return "rampart";
 				return "army";
 			}
@@ -569,6 +573,7 @@ public final class Ritual {
 					if (Set.of("Disintegrate", "Fracture", "Breach", "Sever", "Mobilize", "Guide", "Accelerate").contains(command)) return "tunnel";
 					if (Set.of("Grow", "Awaken", "Regenerate").contains(command)) return "grove";
 					if (Set.of("Disperse", "Scatter", "Purify", "Stabilize").contains(command)) return "clearing";
+					if (TRANSMUTING.contains(command) && Set.of("water", "fire", "ice").contains(e)) return "drain";
 					if (Set.of("Fortify", "Protect", "Shield").contains(command)) return "wall";
 				}
 				return switch (e) {
@@ -867,6 +872,11 @@ public final class Ritual {
 		};
 	}
 
+	/** How far out a drain reaches from where it begins. */
+	public static int drainReach(Spell spell) {
+		return (hasLayer(spell, "amplify", "wider") || spell.hasCharge("Maxima")) ? 32 : 24;
+	}
+
 	public static int armySize(Spell spell) {
 		int n = parts(spell);
 		return (n <= 2 ? 6 : n == 3 ? 8 : 10) + (spell.hasCharge("Sparsus") ? 2 : 0);
@@ -920,6 +930,9 @@ public final class Ritual {
 			case "stairway" -> "cuts a lit stairway down the way you face, 30 steps deep";
 			case "wall" -> "raises a wall" + built + " 3 high across the way you face, 21 blocks long";
 			case "clearing" -> "clears and levels the land " + r + " blocks around where you look, its plants and stone gathered for you";
+			case "drain" -> kind(spell).equals("exploration")
+					? "drains the lake of water or lava where you look for good, up to " + drainReach(spell) + " blocks out, damming what lies beyond"
+					: "turns the lake of water or lava where you look, up to " + drainReach(spell) + " blocks out, into tinted glass you walk straight through, until the ritual fades and it trickles back";
 			default -> "works its magic";
 		};
 	}

@@ -130,6 +130,7 @@ public final class Bosses {
 
 	/** The boss this entity is, if it is one. Also re-adopts a boss that was saved with the world. */
 	public static BossDef defOf(Entity entity) {
+		if (entity == null) return null; // harm from no one (a fall, a wall, fire) has no boss behind it
 		Active active = ACTIVE.get(entity.getUUID());
 		if (active != null) return active.def;
 		for (String tag : entity.entityTags()) {

@@ -31,6 +31,17 @@ public final class OmniItems {
 			BlockBehaviour.Properties.of().mapColor(MapColor.SNOW).strength(0.3f).sound(SoundType.GLASS).noOcclusion()
 					.isValidSpawn((state, level, pos, type) -> false).isRedstoneConductor((state, level, pos) -> false)
 					.isSuffocating((state, level, pos) -> false).noLootTable());
+	/** What a transmutation unmakes for a while: lava, water or stone as walk-through tinted glass (see Transmutation). */
+	public static final Block UNMADE_LAVA = unmade("unmade_lava", MapColor.COLOR_ORANGE, 9);
+	public static final Block UNMADE_WATER = unmade("unmade_water", MapColor.WATER, 0);
+	public static final Block UNMADE_STONE = unmade("unmade_stone", MapColor.STONE, 0);
+
+	private static Block unmade(String name, MapColor color, int light) {
+		return registerBlock(name, com.omnispell.block.UnmadeBlock::new, BlockBehaviour.Properties.of().mapColor(color).strength(-1.0f, 3600000.0f).sound(SoundType.GLASS)
+				.noOcclusion().noCollision().lightLevel(state -> light).isValidSpawn((state, level, pos, type) -> false).isRedstoneConductor((state, level, pos) -> false)
+				.isSuffocating((state, level, pos) -> false).noLootTable());
+	}
+
 	public static final Block WAYPOINT = registerBlock("waypoint", com.omnispell.waypoint.WaypointBlock::new,
 			BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(2.5f, 1200.0f).sound(SoundType.AMETHYST).lightLevel(state -> 11)
 					.pushReaction(net.minecraft.world.level.material.PushReaction.IMMOVEABLE).noLootTable());

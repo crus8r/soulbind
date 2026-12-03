@@ -632,6 +632,16 @@ public class OmnispellClientTest implements FabricClientGameTest {
 		context.getInput().releaseKey(options -> options.keyShift);
 		server.runOnServer(s -> {
 			ServerPlayer p = player(s);
+			// harm from no one (inside a wall, a fall) with the Warden's ward up must not break the game
+			p.startUsingItem(net.minecraft.world.InteractionHand.MAIN_HAND);
+			boolean warding = WandItem.warding(p);
+			p.setInvulnerableTime(0);
+			p.hurtServer(p.level(), p.level().damageSources().inWall(), 1f);
+			p.setInvulnerableTime(0);
+			p.hurtServer(p.level(), p.level().damageSources().fall(), 1f);
+			p.stopUsingItem();
+			check(warding && p.isAlive(), "suffocating or falling with the Warden's ward up does not crash the game (it did, after a blink into a wall)");
+			p.heal(20f);
 			p.teleportTo(p.level(), p.getX(), p.getY() - 30, p.getZ(), java.util.Set.of(), p.getYRot(), 0f, true);
 			p.removeEffect(net.minecraft.world.effect.MobEffects.SLOW_FALLING);
 			p.fallDistance = 0;
@@ -810,6 +820,139 @@ public class OmnispellClientTest implements FabricClientGameTest {
 		context.waitTicks(3);
 	}
 
+	/** Transmutations: unmade stone and lava you walk through, glass to see through, a pool from the ground, and a lake drained by ritual. */
+	private static void transmutations(ClientGameTestContext context, TestServerContext server) {
+		Vec3[] home = new Vec3[1];
+		ItemStack[] kept = new ItemStack[1];
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			p.teleportTo(p.level(), p.getX() + 140, p.getY(), p.getZ() + 140, java.util.Set.of(), 180f, 18f, true);
+		});
+		context.waitTicks(20);
+		java.util.List<BlockPos> lavaPool = new java.util.ArrayList<>();
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			ServerLevel level = p.level();
+			BlockPos at = p.blockPosition();
+			home[0] = p.position();
+			for (BlockPos pos : BlockPos.betweenClosed(at.offset(-30, -8, -30), at.offset(30, -1, 30))) level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+			for (BlockPos pos : BlockPos.betweenClosed(at.offset(-30, 0, -30), at.offset(30, 14, 30))) level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+			// a lava pool four blocks ahead, two deep
+			for (BlockPos pos : BlockPos.betweenClosed(at.offset(-1, -2, -6), at.offset(1, -1, -4))) {
+				level.setBlock(pos, Blocks.LAVA.defaultBlockState(), 2);
+				lavaPool.add(pos.immutable());
+			}
+			kept[0] = p.getMainHandItem().copy();
+			p.getInventory().setItem(p.getInventory().getSelectedSlot(), WandItem.create("oak", "flint"));
+			com.omnispell.spell.Spell unmake = transmuteSpell("unmake", "base:Lava", "command:Transform");
+			boolean cast = com.omnispell.spell.ExploreEffects.cast(new com.omnispell.spell.Cast(p, WandItem.heldWand(p), unmake));
+			int ghosts = 0;
+			for (BlockPos pos : lavaPool) if (level.getBlockState(pos).is(OmniItems.UNMADE_LAVA)) ghosts++;
+			check(cast && ghosts == lavaPool.size(), "Lava + Transform unmakes the whole lava pool into orange glass (" + ghosts + " of " + lavaPool.size() + ")");
+			check(level.getBlockState(lavaPool.get(0)).getCollisionShape(level, lavaPool.get(0)).isEmpty(), "and it can be walked straight through");
+			check(com.omnispell.spell.ExploreEffects.account(unmake).contains("trickle back") && com.omnispell.spell.ExploreEffects.knows("glass_sight"), "its book text says it trickles back (" + com.omnispell.spell.ExploreEffects.account(unmake) + ")");
+		});
+		context.waitTicks((20 + 8 * 3) * 20 + 10);
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			ServerLevel level = p.level();
+			int lava = 0;
+			for (BlockPos pos : lavaPool) if (level.getBlockState(pos).is(Blocks.LAVA)) lava++;
+			check(lava == lavaPool.size(), "when it fades, the glass trickles back into lava (" + lava + " of " + lavaPool.size() + ")");
+			for (BlockPos pos : lavaPool) level.setBlock(pos, Blocks.STONE.defaultBlockState(), 2);
+			// glass sight: rock to glass, ores kept
+			BlockPos at = BlockPos.containing(home[0]);
+			level.setBlock(at.offset(2, -3, 0), Blocks.DIAMOND_ORE.defaultBlockState(), 2);
+			level.setBlock(at.offset(-2, -3, 0), Blocks.CHEST.defaultBlockState(), 2);
+			com.omnispell.spell.Spell sight = transmuteSpell("glass_sight", "base:Earth", "command:Transmute", "intention:Insight");
+			check(com.omnispell.spell.ExploreEffects.cast(new com.omnispell.spell.Cast(p, WandItem.heldWand(p), sight)), "Earth + Transmute + Insight casts glass sight");
+			check(level.getBlockState(at.offset(0, -3, 0)).is(Blocks.GLASS) && level.getBlockState(at.offset(2, -3, 0)).is(Blocks.DIAMOND_ORE) && level.getBlockState(at.offset(-2, -3, 0)).is(Blocks.CHEST),
+					"the rock around you turns to glass, and the diamond ore and the chest stay as they are");
+		});
+		context.waitTicks((15 + 5 * 3) * 20 + 10);
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			ServerLevel level = p.level();
+			BlockPos at = BlockPos.containing(home[0]);
+			int glass = 0;
+			for (BlockPos pos : BlockPos.betweenClosed(at.offset(-10, -8, -10), at.offset(10, 8, 10))) if (level.getBlockState(pos).is(Blocks.GLASS)) glass++;
+			check(glass == 0 && level.getBlockState(at.offset(0, -3, 0)).is(Blocks.STONE), "and then it is rock again (" + glass + " glass left)");
+			level.setBlock(at.offset(-2, -3, 0), Blocks.STONE.defaultBlockState(), 2);
+			// liquefy: a held-in pool where you look
+			com.omnispell.spell.Spell melt = transmuteSpell("liquefy", "base:Water", "command:Liquefy");
+			p.teleportTo(level, home[0].x, home[0].y, home[0].z, java.util.Set.of(), 180f, 45f, true);
+			check(com.omnispell.spell.ExploreEffects.cast(new com.omnispell.spell.Cast(p, WandItem.heldWand(p), melt)), "Water + Liquefy casts");
+			int water = 0;
+			for (BlockPos pos : BlockPos.betweenClosed(at.offset(-6, -3, -8), at.offset(6, 0, 2))) if (level.getFluidState(pos).is(net.minecraft.tags.FluidTags.WATER)) water++;
+			check(water > 0, "the ground where you look becomes a pool of water (" + water + " blocks)");
+		});
+		context.waitTicks(40);
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			ServerLevel level = p.level();
+			BlockPos at = BlockPos.containing(home[0]);
+			int wet = 0;
+			for (BlockPos pos : BlockPos.betweenClosed(at.offset(-8, 0, -10), at.offset(8, 1, 4))) if (!level.getFluidState(pos).isEmpty()) wet++;
+			check(wet == 0, "the pool stays held in: nothing spills over the ground around it");
+			p.teleportTo(level, home[0].x, home[0].y, home[0].z + 8, java.util.Set.of(), 180f, 0f, true); // out of the pool: the test player cannot swim
+		});
+		context.waitTicks((30 + 10 * 3) * 20 + 10);
+		java.util.List<BlockPos> lake = new java.util.ArrayList<>();
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			ServerLevel level = p.level();
+			BlockPos at = BlockPos.containing(home[0]);
+			int water = 0;
+			for (BlockPos pos : BlockPos.betweenClosed(at.offset(-8, -4, -10), at.offset(8, 1, 4))) if (!level.getFluidState(pos).isEmpty()) water++;
+			check(water == 0, "and then it is ground again");
+			// a lake, drained for good by an exploration ritual
+			for (BlockPos pos : BlockPos.betweenClosed(at.offset(-6, -4, -20), at.offset(6, -1, -10))) {
+				level.setBlock(pos, Blocks.WATER.defaultBlockState(), 2);
+				lake.add(pos.immutable());
+			}
+			com.omnispell.spell.Spell drain = com.omnispell.spell.Ritual.assemble("exploration", java.util.List.of(part("base:Water", "command:Transmute"), part("attribute:Wolf")));
+			com.omnispell.spell.Ritual.readLocally(drain);
+			check("drain".equals(drain.ritual.working), "Water + Transmute, then a wolf: an exploration ritual reads as a drain (" + drain.ritual.working + ")");
+			var data = PlayerStore.get(p);
+			data.spells.add(drain);
+			p.getInventory().setItem(p.getInventory().getSelectedSlot(), WandItem.create("oak", "flint"));
+			WandItem.setSpell(WandItem.heldWand(p), 0, drain);
+			p.teleportTo(level, home[0].x, home[0].y, home[0].z, java.util.Set.of(), 180f, 8f, true);
+			data.mana[com.omnispell.player.ManaPool.FORCE.ordinal()] = com.omnispell.player.Mana.max(p, com.omnispell.player.ManaPool.FORCE);
+			com.omnispell.spell.Casting.cast(p, WandItem.heldWand(p), 0);
+			check(com.omnispell.spell.RitualCast.channelling(p), "the drain ritual begins");
+		});
+		context.waitTicks(80);
+		context.waitTicks(90);
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			ServerLevel level = p.level();
+			int left = 0;
+			for (BlockPos pos : lake) if (!level.getFluidState(pos).isEmpty()) left++;
+			check(left == 0 && com.omnispell.spell.RitualCast.standingOf(p).isEmpty(), "the lake is drained for good (" + left + " of " + lake.size() + " still wet)");
+			PlayerStore.get(p).spells.removeIf(x -> x.isRitual());
+			for (var w : level.getEntitiesOfClass(net.minecraft.world.entity.animal.wolf.Wolf.class, new net.minecraft.world.phys.AABB(BlockPos.containing(home[0])).inflate(40))) w.discard();
+			p.getInventory().setItem(p.getInventory().getSelectedSlot(), kept[0]);
+			p.teleportTo(level, home[0].x - 140, home[0].y, home[0].z - 140, java.util.Set.of(), 0f, 0f, true);
+		});
+		context.waitTicks(5);
+	}
+
+	private static com.omnispell.spell.Spell transmuteSpell(String effect, String... words) {
+		com.omnispell.spell.Spell sp = new com.omnispell.spell.Spell();
+		sp.type = "exploration";
+		sp.words.addAll(java.util.List.of(words));
+		sp.id = com.omnispell.spell.Spell.idFor("exploration", sp.words);
+		sp.name = "Transmute Test";
+		sp.tier = 3;
+		sp.toggle = effect;
+		sp.element = words[0].equals("base:Fire") || words[0].equals("base:Lava") ? "fire" : words[0].equals("base:Water") ? "water" : "stone";
+		sp.plan = new com.omnispell.spell.Spell.Plan();
+		sp.plan.version = 9;
+		sp.plan.form = effect;
+		return sp;
+	}
+
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		if (System.getenv("OMNISPELL_WORLDGEN") != null) return; // the worldgen test runs alone
@@ -831,6 +974,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				context.waitTicks(10);
 				Vec3[] alone = new Vec3[1];
 				server.runOnServer(s -> alone[0] = player(s).position());
+				transmutations(context, server);
 				bookBackup(context, server);
 				blinkIntoKeep(context, server);
 				blinkIntoWall(context, server);
@@ -5864,6 +6008,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			blinkIntoWall(context, server);
 			blinkIntoKeep(context, server);
 			bookBackup(context, server);
+			transmutations(context, server);
 
 			// ---- a lost spellbook comes back: /spellbook restore gathers spells from the saves and from every wand carried
 			server.runOnServer(s -> {

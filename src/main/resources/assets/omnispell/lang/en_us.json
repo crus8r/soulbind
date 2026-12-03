@@ -64,5 +64,8 @@
   "block.omnispell.mythwood_leaves": "Mythwood Leaves",
   "block.omnispell.wand_bench": "Wandwright's Bench",
   "block.omnispell.summoned_waypoint": "Summoned Waypoint",
-  "block.omnispell.razza_exit": "Razza's Exit"
+  "block.omnispell.razza_exit": "Razza's Exit",
+  "block.omnispell.unmade_lava": "Unmade Lava",
+  "block.omnispell.unmade_water": "Unmade Water",
+  "block.omnispell.unmade_stone": "Unmade Stone"
 }

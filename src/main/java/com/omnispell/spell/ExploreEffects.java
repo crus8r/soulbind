@@ -51,6 +51,7 @@ public final class ExploreEffects {
 
 	/** Seconds before the same spell can be cast again, by toggle. */
 	public static double cooldownSeconds(String toggle) {
+		if (Transmutation.handles(toggle)) return Transmutation.cooldownSeconds(toggle);
 		if (Terraform.handles(toggle)) return Terraform.cooldownSeconds(toggle);
 		if (Rifts.handles(toggle)) return Rifts.cooldownSeconds(toggle);
 		if (Mines.handles(toggle)) return Mines.cooldownSeconds(toggle);
@@ -86,12 +87,13 @@ public final class ExploreEffects {
 
 	/** Is this an exploration effect the game can cast? */
 	public static boolean knows(String toggle) {
-		return toggle != null && (OWN.contains(toggle) || Terraform.handles(toggle) || Rifts.handles(toggle) || Mines.handles(toggle) || Wonders.handles(toggle));
+		return toggle != null && (OWN.contains(toggle) || Transmutation.handles(toggle) || Terraform.handles(toggle) || Rifts.handles(toggle) || Mines.handles(toggle) || Wonders.handles(toggle));
 	}
 
 	/** The game's own account of what an exploration spell's effect does, at its tier. */
 	public static String account(Spell spell) {
 		String t = spell.toggle == null ? "" : spell.toggle;
+		if (Transmutation.handles(t)) return Transmutation.describe(t, spell);
 		if (Rifts.handles(t)) return Rifts.describe(t, spell.tier);
 		if (Mines.handles(t)) return Mines.describe(t, spell);
 		if (Wonders.handles(t)) return Wonders.describe(t, spell.tier);
@@ -126,6 +128,7 @@ public final class ExploreEffects {
 		// Spells saved before the pulling and sinking effects existed take them up too (not one the Oracle read: its choice stands).
 		String rift = spell.planDecides() ? null : Rifts.forEntry(Rifts.entryId(spell));
 		if (rift != null && !Rifts.handles(spell.toggle) && !Terraform.handles(spell.toggle)) spell.toggle = rift;
+		if (Transmutation.handles(spell.toggle)) return Transmutation.cast(c, spell.toggle);
 		if (Rifts.handles(spell.toggle)) return Rifts.cast(c, spell.toggle);
 		if (Mines.handles(spell.toggle)) return Mines.cast(c, spell.toggle);
 		String wonder = spell.planDecides() ? null : Wonders.primary(Rifts.entryId(spell));
