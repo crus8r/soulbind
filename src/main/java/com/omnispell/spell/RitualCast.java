@@ -239,14 +239,17 @@ public final class RitualCast {
 			}
 			long age = now - st.start;
 			if (age % 10 == 0) {
-				st.pulses.removeIf(p -> {
+				// a pulse may start others (a black hole's torn-up blocks): they join the list, and run from the next round
+				for (Pulse p : List.copyOf(st.pulses)) {
+					boolean going;
 					try {
-						return !p.tick(st, age);
+						going = p.tick(st, age);
 					} catch (Exception e) {
 						Omnispell.LOG.error("Ritual pulse failed", e);
-						return true;
+						going = false;
 					}
-				});
+					if (!going) st.pulses.remove(p);
+				}
 			}
 			if (!st.warned && st.total > 2400 && left <= 1200 && "conjuration".equals(Ritual.kind(st.spell))) {
 				st.warned = true;

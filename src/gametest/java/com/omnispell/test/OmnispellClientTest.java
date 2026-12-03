@@ -535,6 +535,36 @@ public class OmnispellClientTest implements FabricClientGameTest {
 		server.runOnServer(s -> {
 			ServerPlayer p = player(s);
 			check(!p.hasEffect(net.minecraft.world.effect.MobEffects.STRENGTH), "and when it fades, its boons go with it");
+			// A black hole: it drags foes in and tears blocks from the ground, round after round, without breaking the game.
+			ServerLevel bhLevel = p.level();
+			BlockPos bhAt = BlockPos.containing(ritHome[0]);
+			for (BlockPos pos : BlockPos.betweenClosed(bhAt.offset(-20, -4, -20), bhAt.offset(20, -1, 20))) bhLevel.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+			for (BlockPos pos : BlockPos.betweenClosed(bhAt.offset(-20, 0, -20), bhAt.offset(20, 16, 20))) bhLevel.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+			com.omnispell.spell.Spell hole = com.omnispell.spell.Ritual.assemble("attack", java.util.List.of(part("base:Void", "command:Attract"), part("base:Ice")));
+			com.omnispell.spell.Ritual.readLocally(hole);
+			com.omnispell.spell.Ritual.describe(hole);
+			check("black_hole".equals(hole.ritual.working), "Void + Attract, then Ice, opens a black hole (" + hole.ritual.working + ")");
+			var bhData = PlayerStore.get(p);
+			bhData.spells.add(hole);
+			ItemStack bhWand = WandItem.heldWand(p);
+			WandItem.setSpell(bhWand, 4, hole);
+			p.teleportTo(bhLevel, ritHome[0].x, ritHome[0].y, ritHome[0].z, java.util.Set.of(), 180f, 25f, true);
+			bhData.mana[com.omnispell.player.ManaPool.SPIRIT.ordinal()] = com.omnispell.player.Mana.max(p, com.omnispell.player.ManaPool.SPIRIT);
+			com.omnispell.spell.Casting.cast(p, bhWand, 4);
+			check(com.omnispell.spell.RitualCast.channelling(p), "the black hole ritual begins");
+		});
+		context.waitTicks(260);
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			ServerLevel bhLevel = p.level();
+			BlockPos bhAt = BlockPos.containing(ritHome[0]);
+			int torn = 0;
+			for (BlockPos pos : BlockPos.betweenClosed(bhAt.offset(-20, -4, -20), bhAt.offset(20, -1, 20))) if (!bhLevel.getBlockState(pos).is(Blocks.STONE)) torn++;
+			check(com.omnispell.spell.RitualCast.standingOf(p).size() == 1 && torn > 0, "the black hole stands and tears blocks loose round after round, and the game goes on (" + torn + " blocks torn out)");
+			com.omnispell.spell.RitualCast.expireAll(p);
+			for (BlockPos pos : BlockPos.betweenClosed(bhAt.offset(-20, -4, -20), bhAt.offset(20, -1, 20))) bhLevel.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+			for (BlockPos pos : BlockPos.betweenClosed(bhAt.offset(-20, 0, -20), bhAt.offset(20, 16, 20))) bhLevel.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+			for (var e : bhLevel.getEntitiesOfClass(net.minecraft.world.entity.Entity.class, new net.minecraft.world.phys.AABB(bhAt).inflate(30), e -> !(e instanceof ServerPlayer))) e.discard();
 			var rData = PlayerStore.get(p);
 			rData.spells.removeIf(x -> x.isRitual());
 			p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, ritKeptHead[0]);
