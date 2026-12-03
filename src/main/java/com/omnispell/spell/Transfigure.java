@@ -142,6 +142,8 @@ public final class Transfigure {
 	/** Turns a creature into another for a while; it comes back as it was. */
 	public static boolean transfigure(ServerPlayer caster, LivingEntity original, EntityType<?> into, int ticks) {
 		if (!transfigurable(original) || original.getType() == into) return false;
+		// someone else's pet (a friend's wolf, horse or tamed dragon) is theirs: only its owner may change it
+		if (original instanceof net.minecraft.world.entity.OwnableEntity pet && pet.getOwnerReference() != null && !pet.getOwnerReference().getUUID().equals(caster.getUUID())) return false;
 		ServerLevel level = (ServerLevel) original.level();
 		Entity made = into.create(level, EntitySpawnReason.MOB_SUMMONED);
 		if (!(made instanceof Mob standIn)) {
@@ -288,6 +290,8 @@ public final class Transfigure {
 		}
 		if (first == null) return c.fail("There is no creature there to transfigure.");
 		if (first instanceof Enemy) return c.fail(first.getName().getString() + " is hostile: it cannot be made into another creature, only turned to stone.");
+		if (first instanceof net.minecraft.world.entity.OwnableEntity pet && pet.getOwnerReference() != null && !pet.getOwnerReference().getUUID().equals(c.player.getUUID()))
+			return c.fail(first.getName().getString() + " belongs to someone else: only its owner can transfigure it.");
 		int ticks = (int) (transfigureSeconds(tier) * 20 * (c.spell.hasCharge("Duratus") ? 1.6 : 1.0));
 		int done = transfigure(c.player, first, type, ticks) ? 1 : 0;
 		int more = 1 + tier;

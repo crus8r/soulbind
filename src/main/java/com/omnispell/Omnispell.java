@@ -265,6 +265,8 @@ public class Omnispell implements ModInitializer {
 				CONFIG.friendlyFire || !(entity instanceof ServerPlayer victim) || !(source.getEntity() instanceof ServerPlayer attacker) || attacker == victim);
 		// A creature turned to stone, or hidden while a stand-in walks in its place, can't be hurt.
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> com.omnispell.spell.Transfigure.allowDamage(entity) || source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY));
+		// and a statue harms nothing, even a modded creature whose attacks don't wait on its AI (its arrows and spells included)
+		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> source.getEntity() == null || !com.omnispell.spell.Transfigure.solid(source.getEntity()));
 		ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, baseDamage, damageTaken, blocked) -> {
 			Modifiers.afterDamage(entity, source, damageTaken);
 			com.omnispell.spell.Shroud.struck(entity, source);
