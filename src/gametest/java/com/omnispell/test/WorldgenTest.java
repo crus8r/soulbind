@@ -332,7 +332,8 @@ public class WorldgenTest implements FabricClientGameTest {
 					boss[0].damageCooldownTime = 0;
 					boss[0].hurtServer(level, level.damageSources().playerAttack(p), 100000f);
 				}
-				check(!boss[0].isAlive(), "the boss can be killed");
+				check(boss[0].isDeadOrDying() || boss[0].getRemovalReason() == net.minecraft.world.entity.Entity.RemovalReason.KILLED,
+						"the boss can be killed (not merely gone: " + boss[0].getRemovalReason() + ")");
 			});
 			context.waitTicks(15);
 			server.runOnServer(s -> {

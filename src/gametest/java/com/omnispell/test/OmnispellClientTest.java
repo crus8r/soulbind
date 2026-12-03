@@ -546,6 +546,41 @@ public class OmnispellClientTest implements FabricClientGameTest {
 
 	}
 
+	/** Aerial Hell's element spirits burst and vanish after a blow; a boss in one of their bodies bursts and fights on. */
+	private static void spiritBosses(ClientGameTestContext context, TestServerContext server) {
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			ServerLevel level = p.level();
+			var spiritType = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getOptional(net.minecraft.resources.Identifier.parse("aerialhell:electro_spirit"));
+			if (spiritType.isEmpty()) {
+				System.out.println("[omnispell-test] Aerial Hell is not loaded: spirit bosses not tried");
+				return;
+			}
+			Vec3 at = p.position().add(0, 0, 6);
+			try {
+				java.lang.reflect.Method burst = Class.forName("fr.factionbedrock.aerialhell.Entity.Monster.ElementSpirit.AbstractElementSpiritEntity").getMethod("attackSuicide");
+				var plain = (net.minecraft.world.entity.Mob) spiritType.get().create(level, EntitySpawnReason.COMMAND);
+				plain.snapTo(at.x, at.y, at.z, 0f, 0f);
+				level.addFreshEntity(plain);
+				burst.invoke(plain);
+				check(plain.isRemoved(), "an ordinary electro spirit bursts and is gone, as Aerial Hell made it");
+				net.minecraft.world.entity.Mob djinn = null;
+				for (int i = 0; i < 40 && djinn == null; i++) {
+					var b = com.omnispell.boss.Bosses.spawn(level, at, com.omnispell.boss.BossDef.ALL.get("stormcaller_djinn"));
+					if (b != null && b.getType() == spiritType.get()) djinn = b;
+					else if (b != null) b.discard();
+				}
+				check(djinn != null, "the Stormcaller Djinn can wear an electro spirit's body");
+				burst.invoke(djinn);
+				check(!djinn.isRemoved() && djinn.isAlive(), "the Djinn bursts but stays to fight on, so it can still be beaten and its victory recorded");
+				djinn.discard();
+			} catch (ReflectiveOperationException e) {
+				throw new RuntimeException(e);
+			}
+		});
+		context.waitTicks(5);
+	}
+
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		if (System.getenv("OMNISPELL_WORLDGEN") != null) return; // the worldgen test runs alone
@@ -567,6 +602,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				context.waitTicks(10);
 				Vec3[] alone = new Vec3[1];
 				server.runOnServer(s -> alone[0] = player(s).position());
+				spiritBosses(context, server);
 				rituals(context, server, alone[0]);
 				return;
 			}
@@ -5590,6 +5626,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			context.waitTicks(5);
 
 			rituals(context, server, cHome[0]);
+			spiritBosses(context, server);
 
 			// ---- a lost spellbook comes back: /spellbook restore gathers spells from the saves and from every wand carried
 			server.runOnServer(s -> {

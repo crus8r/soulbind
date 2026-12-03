@@ -23,7 +23,8 @@
 		"ConjuredBlastMixin",
 		"ConjuredPistonMixin",
 		"TemptRangeMixin",
-		"HordeGateMixin"
+		"HordeGateMixin",
+		"SpiritBossMixin"
 	],
 	"client": [
 		"DarkSightMixin",
