@@ -640,6 +640,66 @@ public class OmnispellClientTest implements FabricClientGameTest {
 		context.waitTicks(5);
 	}
 
+	/** A Dragon Egg wand's blink, aimed into a conjured wall from every angle, must never break the game. */
+	private static void blinkIntoWall(ClientGameTestContext context, TestServerContext server) {
+		Vec3[] home = new Vec3[1];
+		ItemStack[] kept = new ItemStack[1];
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			p.teleportTo(p.level(), p.getX() + 90, p.getY(), p.getZ() - 90, java.util.Set.of(), 180f, 0f, true);
+		});
+		context.waitTicks(20);
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			ServerLevel level = p.level();
+			BlockPos at = p.blockPosition();
+			home[0] = p.position();
+			for (BlockPos pos : BlockPos.betweenClosed(at.offset(-12, -2, -16), at.offset(12, -1, 6))) level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+			for (BlockPos pos : BlockPos.betweenClosed(at.offset(-12, 0, -16), at.offset(12, 12, 6))) level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+			kept[0] = p.getMainHandItem().copy();
+			p.getInventory().setItem(p.getInventory().getSelectedSlot(), WandItem.create("oak", "dragon_egg"));
+			com.omnispell.spell.Spell wall = new com.omnispell.spell.Spell();
+			wall.type = "conjuration";
+			wall.words.addAll(java.util.List.of("base:Earth", "attribute:Wall"));
+			wall.id = com.omnispell.spell.Spell.idFor("conjuration", wall.words);
+			wall.name = "Wall Test";
+			wall.tier = 3;
+			com.omnispell.spell.Fallback.fill(wall);
+			boolean built = com.omnispell.spell.Masonry.build(new com.omnispell.spell.Cast(p, WandItem.heldWand(p), wall), "wall");
+			check(built, "a conjured wall rises in front of you");
+		});
+		float[][] aims = {{180f, 0f}, {180f, 40f}, {180f, -40f}, {180f, 80f}, {200f, 10f}, {160f, -60f}};
+		for (float[] aim : aims) {
+			server.runOnServer(s -> {
+				ServerPlayer p = player(s);
+				p.teleportTo(p.level(), home[0].x, home[0].y, home[0].z, java.util.Set.of(), aim[0], aim[1], true);
+			});
+			context.waitTicks(3);
+			server.runOnServer(s -> {
+				ServerPlayer p = player(s);
+				com.omnispell.spell.DragonEgg.clear();
+				PlayerStore.get(p).mana[com.omnispell.player.ManaPool.PHASE.ordinal()] = com.omnispell.player.Mana.max(p, com.omnispell.player.ManaPool.PHASE);
+				boolean went = com.omnispell.spell.DragonEgg.blink(p, WandItem.heldWand(p));
+				System.out.println("[omnispell-test] blink at yaw " + aim[0] + " pitch " + aim[1] + ": " + (went ? "went to " + p.position() : "stayed"));
+			});
+			context.waitTicks(10);
+			// and again from right against the wall
+			server.runOnServer(s -> {
+				ServerPlayer p = player(s);
+				com.omnispell.spell.DragonEgg.clear();
+				PlayerStore.get(p).mana[com.omnispell.player.ManaPool.PHASE.ordinal()] = com.omnispell.player.Mana.max(p, com.omnispell.player.ManaPool.PHASE);
+				com.omnispell.spell.DragonEgg.blink(p, WandItem.heldWand(p));
+			});
+			context.waitTicks(10);
+		}
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			check(p.isAlive(), "blinking into a conjured wall from every angle leaves the game running");
+			p.getInventory().setItem(p.getInventory().getSelectedSlot(), kept[0]);
+		});
+		context.waitTicks(5);
+	}
+
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		if (System.getenv("OMNISPELL_WORLDGEN") != null) return; // the worldgen test runs alone
@@ -661,6 +721,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				context.waitTicks(10);
 				Vec3[] alone = new Vec3[1];
 				server.runOnServer(s -> alone[0] = player(s).position());
+				blinkIntoWall(context, server);
 				wardenDrift(context, server);
 				spiritBosses(context, server);
 				rituals(context, server, alone[0]);
@@ -5688,6 +5749,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			rituals(context, server, cHome[0]);
 			spiritBosses(context, server);
 			wardenDrift(context, server);
+			blinkIntoWall(context, server);
 
 			// ---- a lost spellbook comes back: /spellbook restore gathers spells from the saves and from every wand carried
 			server.runOnServer(s -> {
