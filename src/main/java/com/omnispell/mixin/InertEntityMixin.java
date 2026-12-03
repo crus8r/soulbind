@@ -13,4 +13,10 @@ public abstract class InertEntityMixin {
 	private void omnispell$stoneIsSolid(Entity other, CallbackInfoReturnable<Boolean> cir) {
 		if (com.omnispell.spell.Transfigure.solid((Entity) (Object) this)) cir.setReturnValue(true);
 	}
+
+	/** Stone does not burn: a zombie turned to stone in the sun stays a statue, not a torch. */
+	@Inject(method = "setRemainingFireTicks", at = @At("HEAD"), cancellable = true)
+	private void omnispell$stoneDoesNotBurn(int ticks, org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
+		if (ticks > 0 && com.omnispell.spell.Transfigure.solid((Entity) (Object) this)) ci.cancel();
+	}
 }

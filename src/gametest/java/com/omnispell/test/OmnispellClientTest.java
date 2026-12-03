@@ -1045,6 +1045,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 		server.runOnServer(s -> {
 			ServerPlayer p = player(s);
 			check(p.getY() > zombie[0].getBoundingBox().maxY - 0.2, "the player stands on top of the stone zombie (feet at " + String.format("%.2f", p.getY()) + ", its head at " + String.format("%.2f", zombie[0].getBoundingBox().maxY) + ")");
+			check(!zombie[0].isOnFire(), "and stone does not burn: the zombie stands in the noon sun unlit");
 			p.teleportTo(p.level(), home[0].x - 1, home[0].y, home[0].z, java.util.Set.of(), -90f, 10f, true); // facing east, at the stone zombie
 		});
 		context.waitTicks(10);
