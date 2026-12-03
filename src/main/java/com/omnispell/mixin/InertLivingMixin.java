@@ -18,4 +18,11 @@ public abstract class InertLivingMixin {
 	private void omnispell$notPushable(CallbackInfoReturnable<Boolean> cir) {
 		if (com.omnispell.spell.Transfigure.inert((LivingEntity) (Object) this)) cir.setReturnValue(false);
 	}
+
+	/** What a spell makes is not real: a conjured creature or a stand-in leaves no loot and no experience when it falls (no iron from a villager made a golem). */
+	@Inject(method = "dropAllDeathLoot", at = @At("HEAD"), cancellable = true)
+	private void omnispell$noLootFromMagic(net.minecraft.server.level.ServerLevel level, net.minecraft.world.damagesource.DamageSource source, org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
+		var tags = ((LivingEntity) (Object) this).entityTags();
+		if (tags.contains(com.omnispell.spell.Summons.TAG) || tags.contains(com.omnispell.spell.Transfigure.STAND_IN)) ci.cancel();
+	}
 }

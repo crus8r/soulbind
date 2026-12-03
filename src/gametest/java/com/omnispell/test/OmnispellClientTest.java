@@ -1093,6 +1093,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			check(!com.omnispell.spell.ExploreEffects.cast(new com.omnispell.spell.Cast(p, WandItem.heldWand(p), again)) && !(level.getEntitiesOfClass(net.minecraft.world.entity.animal.cow.Cow.class, z.getBoundingBox().inflate(3)).size() > 0), "a zombie can't be made into a cow");
 			z.discard();
 			if (golem[0] != null) golem[0].kill(level); // the stand-in falls
+			check(level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, v.getBoundingBox().inflate(6)).isEmpty(), "and leaves no iron behind: what a spell makes is not real");
 		});
 		context.waitTicks(5);
 		server.runOnServer(s -> {

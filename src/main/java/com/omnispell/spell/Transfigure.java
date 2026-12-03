@@ -43,7 +43,7 @@ public final class Transfigure {
 
 	private static final String PETRIFIED = "omnispell_petrified";
 	private static final String HIDDEN = "omnispell_transfigured";
-	private static final String STAND_IN = "omnispell_stand_in";
+	public static final String STAND_IN = "omnispell_stand_in";
 
 	/** A petrified creature: what it was before, and when it wakes. */
 	private record Stone(Mob mob, boolean hadNoAi, boolean wasSilent, String look, long until) {
