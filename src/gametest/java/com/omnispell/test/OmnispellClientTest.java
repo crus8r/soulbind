@@ -1045,10 +1045,12 @@ public class OmnispellClientTest implements FabricClientGameTest {
 		server.runOnServer(s -> {
 			ServerPlayer p = player(s);
 			check(p.getY() > zombie[0].getBoundingBox().maxY - 0.2, "the player stands on top of the stone zombie (feet at " + String.format("%.2f", p.getY()) + ", its head at " + String.format("%.2f", zombie[0].getBoundingBox().maxY) + ")");
-			p.teleportTo(p.level(), home[0].x, home[0].y, home[0].z, java.util.Set.of(), 90f, 10f, true);
+			p.teleportTo(p.level(), home[0].x - 1, home[0].y, home[0].z, java.util.Set.of(), -90f, 10f, true); // facing east, at the stone zombie
 		});
 		context.waitTicks(10);
+		context.runOnClient(c -> c.options.chatVisibility().set(net.minecraft.world.entity.player.ChatVisiblity.HIDDEN));
 		context.takeScreenshot("petrified-zombie");
+		context.runOnClient(c -> c.options.chatVisibility().set(net.minecraft.world.entity.player.ChatVisiblity.FULL));
 		context.waitTicks(com.omnispell.spell.Transfigure.petrifySeconds(3) * 20);
 		server.runOnServer(s -> {
 			var z = zombie[0];
@@ -1389,6 +1391,13 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			server.runCommand("gamerule spawn_mobs false");
 			context.waitTicks(40);
 
+			if (System.getenv("OMNISPELL_LOOKS") != null) { // the newest spells' looks alone
+				server.runCommand("gamemode survival @a");
+				context.waitTicks(10);
+				conjureLooks(context, server);
+				changingKinds(context, server);
+				return;
+			}
 			if (System.getenv("OMNISPELL_RITUALS") != null) { // the rituals alone, for working on them
 				server.runCommand("gamemode survival @a");
 				context.waitTicks(10);
