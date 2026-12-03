@@ -300,6 +300,8 @@ public class Omnispell implements ModInitializer {
 		});
 		net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.MOB_CONVERSION.register((previous, converted, params) -> com.omnispell.world.MagicMobs.onConversion(previous, converted));
 		ServerLifecycleEvents.SERVER_STARTING.register(com.omnispell.world.ThreatScale::started);
+		// what a crash left of spells that were only meant to last a while is put back as it was
+		ServerLifecycleEvents.SERVER_STARTED.register(com.omnispell.spell.Leftovers::started);
 		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
 			com.omnispell.spell.RitualCast.clear(); // what rituals raised goes back as it was before the world is saved
 			com.omnispell.player.BookBackup.forgetCache();
@@ -318,6 +320,7 @@ public class Omnispell implements ModInitializer {
 			com.omnispell.spell.Transfigure.clear(); // stone creatures wake and transfigured ones come back before the world is saved
 			com.omnispell.spell.Mantles.clear();
 			Tasks.flush(); // conjured blocks and creatures vanish before the world is saved
+			com.omnispell.spell.Leftovers.stopped(); // everything is back: no notes needed for the next start
 			com.omnispell.waypoint.Waypoints.unload();
 			com.omnispell.boss.Bosses.clear();
 			com.omnispell.familiar.Familiars.clear();
@@ -334,6 +337,7 @@ public class Omnispell implements ModInitializer {
 			com.omnispell.spell.RitualCast.tick(server);
 			com.omnispell.spell.RitualBuild.tickGates();
 			com.omnispell.spell.Transfigure.tick(server);
+			com.omnispell.spell.Leftovers.tick(server);
 			com.omnispell.spell.Mantles.tick(server);
 			com.omnispell.spell.Trails.tick(server);
 			com.omnispell.spell.Zones.tick(server);

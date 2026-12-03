@@ -44,6 +44,7 @@ public class OmnispellClient implements ClientModInitializer {
 	public void onInitializeClient() {
 		FamiliarRender.register();
 		SerpentRender.register();
+		EagleRender.register();
 		WizardHatLayer.register();
 		WizardRobeLayer.register();
 		// What is known about creatures by their number belongs to one world only: numbers are handed out afresh by the next one.
@@ -169,9 +170,11 @@ public class OmnispellClient implements ClientModInitializer {
 			r = (r * 3 + 255) / 4; g = (g * 3 + 255) / 4; b = (b * 3 + 255) / 4; // keep the creature's own markings readable
 			if (ClientState.conjureTints.size() > 4096) {
 				ClientState.conjureTints.clear();
+				com.omnispell.spell.Conjuring.CLIENT_CONJURED.clear();
 				ClientState.conjureElements.clear();
 			}
 			ClientState.conjureTints.put(payload.entityId(), 0xFF000000 | r << 16 | g << 8 | b);
+			com.omnispell.spell.Conjuring.CLIENT_CONJURED.add(payload.entityId());
 			if (ElementLayer.knows(payload.element())) ClientState.conjureElements.put(payload.entityId(), payload.element());
 		});
 		ClientPlayNetworking.registerGlobalReceiver(OmniNet.ScreenFx.TYPE, (payload, context) -> {

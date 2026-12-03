@@ -223,6 +223,8 @@ public final class Masonry {
 		final BlockState before;
 		BlockState now;
 
+		long journal; // its note in case the game crashes before it fades
+
 		Stone(BlockPos pos, BlockState before, BlockState now) {
 			this.pos = pos;
 			this.before = before;
@@ -1040,6 +1042,7 @@ public final class Masonry {
 	private static void schedule(ServerLevel level, List<Stone> stones, Block glass, int ticks) {
 		int toGlass = (int) (ticks * 0.65);
 		int crumble = (int) (ticks * 0.9);
+		for (Stone s : stones) s.journal = Leftovers.hold(level, s.pos, s.before, s.now);
 		Tasks.later(toGlass, () -> {
 			for (Stone s : stones) {
 				if (s.now.is(com.omnispell.item.OmniItems.HARDENED_AIR)) continue; // the doorway stays open air to the end
@@ -1048,6 +1051,7 @@ public final class Masonry {
 				BlockState next = glass.defaultBlockState();
 				level.setBlock(s.pos, next, 2);
 				s.now = next;
+				Leftovers.now(s.journal, next);
 			}
 			if (!stones.isEmpty()) level.playSound(null, stones.get(0).pos, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1.0f, 0.6f);
 		});
@@ -1064,6 +1068,7 @@ public final class Masonry {
 	}
 
 	private static void remove(ServerLevel level, Stone s) {
+		Leftovers.release(s.journal);
 		if (!STANDING.remove(s.pos)) return;
 		if (!level.getBlockState(s.pos).is(s.now.getBlock())) return; // someone already broke it
 		level.setBlock(s.pos, s.before, 3);

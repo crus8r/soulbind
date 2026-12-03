@@ -1108,7 +1108,8 @@ public final class RitualBuild {
 		for (int i = 0; i < Math.min(2, Math.max(1, count)); i++) {
 			Mob mob = switch (body == null ? "" : body) {
 				case "cat" -> EntityTypes.CAT.create(c.level, EntitySpawnReason.MOB_SUMMONED);
-				case "bird", "eagle" -> EntityTypes.PARROT.create(c.level, EntitySpawnReason.MOB_SUMMONED);
+				case "bird" -> EntityTypes.PARROT.create(c.level, EntitySpawnReason.MOB_SUMMONED);
+				case "eagle" -> Conjuring.EAGLE.create(c.level, EntitySpawnReason.MOB_SUMMONED);
 				case "horse" -> EntityTypes.HORSE.create(c.level, EntitySpawnReason.MOB_SUMMONED);
 				case "frog" -> EntityTypes.FROG.create(c.level, EntitySpawnReason.MOB_SUMMONED);
 				case "golem", "swordsman", "archer", "brute", "spearman", "duelist", "hollow_knight", "undead", "spirit", "serpent", "spider", "insect" -> EntityTypes.IRON_GOLEM.create(c.level, EntitySpawnReason.MOB_SUMMONED);

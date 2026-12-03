@@ -1155,7 +1155,86 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			}
 			check(logs + leaves == tree.size() && sands == sand.size() && fires == 0 && !com.omnispell.spell.Masonry.isConjured(tree.get(0)),
 					"when it fades the tree is wood and leaves again and the sand is sand, the fire gone (" + (logs + leaves) + " of " + tree.size() + ", " + sands + " of " + sand.size() + ")");
+			// a crash while it stands: the next start puts it back
+			BlockPos stump = BlockPos.containing(home[0]).offset(3, 0, -6);
+			for (int y = 0; y < 3; y++) level.setBlock(stump.above(y), Blocks.BIRCH_LOG.defaultBlockState(), 2);
+			com.omnispell.spell.Spell stone = transmuteSpell("transmute_kind", "base:Earth", "command:Transmute");
+			stone.plan.from = "logs";
+			stone.plan.to = "obsidian";
+			p.teleportTo(level, home[0].x, home[0].y, home[0].z, java.util.Set.of(), 0f, 0f, true);
+			p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, Vec3.atCenterOf(stump.above()));
+			check(com.omnispell.spell.ExploreEffects.cast(new com.omnispell.spell.Cast(p, WandItem.heldWand(p), stone)) && level.getBlockState(stump).is(Blocks.OBSIDIAN) && com.omnispell.spell.Leftovers.held() >= 3,
+					"logs turned to obsidian are written down while they last (" + com.omnispell.spell.Leftovers.held() + " held)");
+			com.omnispell.spell.Leftovers.crashForTest(s);
+			int birch = 0;
+			for (int y = 0; y < 3; y++) if (level.getBlockState(stump.above(y)).is(Blocks.BIRCH_LOG)) birch++;
+			check(birch == 3, "if the game crashes, the next start turns them back into logs (" + birch + " of 3)");
+			for (int y = 0; y < 3; y++) level.setBlock(stump.above(y), Blocks.AIR.defaultBlockState(), 2);
 			p.getInventory().setItem(p.getInventory().getSelectedSlot(), kept[0]);
+			setDown(p, back[0]);
+		});
+		context.waitTicks(5);
+	}
+
+	/** Conjured creatures wear a coat of their element; the eagle has its own body; conjures never shove a player. */
+	private static void conjureLooks(ClientGameTestContext context, TestServerContext server) {
+		Vec3[] back = new Vec3[1];
+		Vec3[] home = new Vec3[1];
+		java.util.List<net.minecraft.world.entity.Mob> made = new java.util.ArrayList<>();
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			back[0] = p.position();
+			p.teleportTo(p.level(), p.getX() - 140, p.level().getMinY() + 24, p.getZ() + 140, java.util.Set.of(), 180f, 15f, true);
+			standOn(p);
+		});
+		context.waitTicks(20);
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			ServerLevel level = p.level();
+			BlockPos at = p.blockPosition();
+			home[0] = Vec3.atBottomCenterOf(at);
+			for (BlockPos pos : BlockPos.betweenClosed(at.offset(-16, -3, -16), at.offset(16, -1, 16))) level.setBlockAndUpdate(pos, Blocks.GRASS_BLOCK.defaultBlockState());
+			for (BlockPos pos : BlockPos.betweenClosed(at.offset(-16, 0, -16), at.offset(16, 10, 16))) level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+			String[][] kinds = {{"fire", "base:Fire", "fox", "-2.5"}, {"water", "base:Water", "wolf", "0"}, {"nature", "base:Nature", "fox", "2.5"}, {"storm", "base:Lightning", "eagle", "-1"}, {"ice", "base:Ice", "eagle", "1.5"}};
+			for (String[] k : kinds) {
+				com.omnispell.spell.Spell look = new com.omnispell.spell.Spell();
+				look.type = "conjuration";
+				look.tier = 3;
+				look.code.element = k[0];
+				look.words.addAll(java.util.List.of(k[1], "command:Summon", "attribute:" + (k[2].equals("eagle") ? "Eagle" : k[2].equals("fox") ? "Fox" : "Wolf")));
+				look.id = com.omnispell.spell.Spell.idFor("conjuration", look.words);
+				Vec3 spot = home[0].add(Double.parseDouble(k[3]), k[2].equals("eagle") ? 1.5 : 0, -4.5);
+				var mob = com.omnispell.spell.Conjuring.ritualCreature(p, look, k[2], k[0] + " " + k[2], spot, 1200, spot, 0.5, 1.0, 1.0, false);
+				check(mob != null, "a " + k[0] + " " + k[2] + " is conjured");
+				made.add(mob);
+			}
+			check(made.get(3) instanceof com.omnispell.spell.ConjuredEagle && made.get(4) instanceof com.omnispell.spell.ConjuredEagle, "an eagle is an eagle now, not a parrot");
+		});
+		context.waitTicks(40);
+		check(context.computeOnClient(c -> made.stream().allMatch(m -> com.omnispell.spell.Conjuring.CLIENT_CONJURED.contains(m.getId()))), "the player's game knows every one of them is conjured");
+		context.takeScreenshot("conjured-elementals");
+		// a conjured wolf standing right where the player stands: it does not shove them aside
+		net.minecraft.world.entity.Mob[] crowd = new net.minecraft.world.entity.Mob[1];
+		Vec3[] stood = new Vec3[1];
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			for (var m : made) m.discard();
+			com.omnispell.spell.Spell look = new com.omnispell.spell.Spell();
+			look.type = "conjuration";
+			look.tier = 3;
+			look.code.element = "stone";
+			look.words.addAll(java.util.List.of("base:Earth", "command:Summon", "attribute:Bear"));
+			look.id = com.omnispell.spell.Spell.idFor("conjuration", look.words);
+			p.teleportTo(p.level(), home[0].x, home[0].y, home[0].z, java.util.Set.of(), 0f, 60f, true);
+			crowd[0] = com.omnispell.spell.Conjuring.ritualCreature(p, look, "bear", "stone bear", home[0].add(0.2, 0, 0.1), 1200, home[0], 0.3, 1.0, 1.0, false);
+			stood[0] = p.position();
+		});
+		context.waitTicks(60);
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			double moved = Math.sqrt(Math.pow(p.getX() - stood[0].x, 2) + Math.pow(p.getZ() - stood[0].z, 2));
+			check(moved < 0.1, "a conjured bear right on top of the player does not shove them (moved " + String.format("%.3f", moved) + " blocks)");
+			crowd[0].discard();
 			setDown(p, back[0]);
 		});
 		context.waitTicks(5);
@@ -1312,6 +1391,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				context.waitTicks(10);
 				Vec3[] alone = new Vec3[1];
 				server.runOnServer(s -> alone[0] = player(s).position());
+				conjureLooks(context, server);
 				changingKinds(context, server);
 				roomAndGround(context, server);
 				transmutations(context, server);
@@ -6351,6 +6431,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			transmutations(context, server);
 			roomAndGround(context, server);
 			changingKinds(context, server);
+			conjureLooks(context, server);
 
 			// ---- a lost spellbook comes back: /spellbook restore gathers spells from the saves and from every wand carried
 			server.runOnServer(s -> {

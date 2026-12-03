@@ -45,6 +45,7 @@ public final class RitualCast {
 		final BlockState before;
 		final BlockState solid;
 		BlockState now;
+		long journal; // its note in case the game crashes before it fades
 
 		Placed(BlockPos pos, BlockState before, BlockState now) {
 			this.pos = pos;
@@ -414,7 +415,9 @@ public final class RitualCast {
 
 	/** Records a block a conjured ritual placed. */
 	static void placed(Standing st, BlockPos pos, BlockState before, BlockState now) {
-		st.blocks.add(new Placed(pos.immutable(), before, now));
+		Placed p = new Placed(pos.immutable(), before, now);
+		p.journal = Leftovers.hold(st.level, p.pos, before, now);
+		st.blocks.add(p);
 		Masonry.mark(pos.immutable());
 	}
 
@@ -425,6 +428,7 @@ public final class RitualCast {
 			if (!st.level.getBlockState(p.pos).is(p.now.getBlock())) continue;
 			st.level.setBlock(p.pos, glass, 2);
 			p.now = glass;
+			Leftovers.now(p.journal, glass);
 		}
 		if (!st.blocks.isEmpty()) st.level.playSound(null, BlockPos.containing(st.center), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1.5f, 0.6f);
 	}
@@ -444,6 +448,7 @@ public final class RitualCast {
 	private static boolean restore(Standing st, Placed p) {
 		if (!st.blocks.remove(p)) return false;
 		Masonry.unmark(p.pos);
+		Leftovers.release(p.journal);
 		BlockState here = st.level.getBlockState(p.pos);
 		// what it placed (or the air left where someone broke it) goes back to what was there
 		if (here.is(p.now.getBlock()) || here.getBlock() == p.solid.getBlock() || here.isAir() || (!p.now.getFluidState().isEmpty() && !here.getFluidState().isEmpty())) {

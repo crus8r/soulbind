@@ -58,6 +58,7 @@ public final class ClientState {
 	/** Forgets every colour, marking, vein and shroud remembered by creature number, on joining or leaving a world. */
 	public static void forgetCreatures() {
 		conjureTints.clear();
+		com.omnispell.spell.Conjuring.CLIENT_CONJURED.clear();
 		tintedStates.clear();
 		conjureElements.clear();
 		elementStates.clear();

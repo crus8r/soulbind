@@ -43,11 +43,17 @@ public final class Conjuring {
 	public static final EntityType<ConjuredSerpent> SERPENT = net.minecraft.core.Registry.register(BuiltInRegistries.ENTITY_TYPE, SERPENT_KEY,
 			EntityType.Builder.<ConjuredSerpent>of(ConjuredSerpent::new, MobCategory.MISC).sized(0.9f, 0.8f).eyeHeight(0.5f).clientTrackingRange(10).build(SERPENT_KEY));
 
+	public static final net.minecraft.resources.ResourceKey<EntityType<?>> EAGLE_KEY =
+			net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, Omnispell.id("conjured_eagle"));
+	public static final EntityType<ConjuredEagle> EAGLE = net.minecraft.core.Registry.register(BuiltInRegistries.ENTITY_TYPE, EAGLE_KEY,
+			EntityType.Builder.<ConjuredEagle>of(ConjuredEagle::new, MobCategory.CREATURE).sized(0.5f, 0.9f).eyeHeight(0.54f).clientTrackingRange(8).build(EAGLE_KEY));
+
 	/** Each conjured creature's colour and markings, sent again to anyone who comes near it later. */
 	private static final Map<net.minecraft.world.entity.Entity, com.omnispell.net.OmniNet.ConjureTint> MARKS = new java.util.WeakHashMap<>();
 
 	public static void register() {
 		net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry.register(SERPENT, ConjuredSerpent.attributes());
+		net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry.register(EAGLE, net.minecraft.world.entity.animal.parrot.Parrot.createAttributes());
 		net.fabricmc.fabric.api.networking.v1.EntityTrackingEvents.START_TRACKING.register((entity, viewer) -> {
 			com.omnispell.net.OmniNet.ConjureTint mark = MARKS.get(entity);
 			if (mark != null && entity.isAlive()) net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(viewer, mark);
@@ -70,7 +76,7 @@ public final class Conjuring {
 		body("horse", EntityTypes.HORSE, 1.0, false, "horse", "steed", "stallion", "unicorn", "mare", "pegasus", "kelpie");
 		body("frog", EntityTypes.FROG, 1.6, false, "frog", "toad");
 		body("bird", EntityTypes.PARROT, 1.4, true, "bird", "hawk", "falcon", "raven", "crow", "owl", "phoenix", "sparrow", "swallow", "dove");
-		body("eagle", EntityTypes.PARROT, 2.0, true, "eagle", "griffin", "gryphon", "roc", "condor", "thunderbird", "talon", "stormtalon");
+		body("eagle", EAGLE, 2.0, true, "eagle", "griffin", "gryphon", "roc", "condor", "thunderbird", "talon", "stormtalon");
 		body("insect", EntityTypes.BEE, 1.5, true, "insect", "bee", "wasp", "hornet", "swarm", "beetle", "moth", "locust");
 		body("spider", EntityTypes.SPIDER, 1.0, false, "spider", "scorpion", "arachnid", "tarantula");
 		body("golem", EntityTypes.IRON_GOLEM, 0.85, false, "golem", "construct", "statue", "sentinel", "colossus", "titan", "automaton", "gargoyle");
@@ -334,6 +340,15 @@ public final class Conjuring {
 
 	public static boolean isConjured(Entity entity) {
 		return entity != null && ACTIVE.containsKey(entity.getUUID());
+	}
+
+	/** On each player's game, by entity id: the creatures it knows are conjured. */
+	public static final java.util.Set<Integer> CLIENT_CONJURED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+	/** Does this creature pass through players instead of shoving them? Every conjured creature does, on both sides. */
+	public static boolean passesThrough(Entity e) {
+		if (e == null) return false;
+		return e.level().isClientSide() ? CLIENT_CONJURED.contains(e.getId()) : ACTIVE.containsKey(e.getUUID());
 	}
 
 	/** How many come: one, or two to three with Sparsus, or three to five with Sparsus and Maxima. */

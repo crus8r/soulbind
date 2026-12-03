@@ -151,10 +151,16 @@ public final class Transmutation {
 		Collections.shuffle(order, new java.util.Random(order.size() * 17L + ticks));
 		int span = Math.min(60, Math.max(10, ticks / 4));
 		int start = Math.max(1, ticks - span);
-		for (Changed ch : changed) Masonry.mark(ch.pos()); // what a spell made gives nothing when broken: it is not real stuff
+		java.util.Map<Changed, Long> notes = new java.util.IdentityHashMap<>();
+		for (Changed ch : changed) {
+			Masonry.mark(ch.pos()); // what a spell made gives nothing when broken: it is not real stuff
+			notes.put(ch, Leftovers.hold(level, ch.pos(), ch.before(), ch.now())); // and is put back after a crash
+		}
 		for (int i = 0; i < order.size(); i++) {
 			Changed ch = order.get(i);
+			long note = notes.get(ch);
 			Tasks.later(start + (int) ((long) i * span / Math.max(1, order.size())), () -> {
+				Leftovers.release(note);
 				boolean ours = Masonry.unmark(ch.pos());
 				BlockState here = level.getBlockState(ch.pos());
 				// it comes back if it is still the spell's work, or was broken away, or only grew over (grass on its earth)

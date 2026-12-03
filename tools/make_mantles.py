@@ -52,3 +52,25 @@ for name, block in {"stone": "stone", "ice": "packed_ice"}.items():
             img.putpixel((x, y), tex.getpixel((x % tw, y % tw))[:3] + (255,))
     img.save(f"{out}/petrified/{name}.png")
 print("made", len(MANTLES) * 2, "mantle textures and 2 petrified skins")
+
+# A conjured creature's coat: its element's stuff, tiled over its own shape (tinted where the game tints the block).
+COATS = {
+    "fire": ("magma", None), "water": ("water_still", (63, 118, 228)), "ice": ("packed_ice", None),
+    "wind": ("white_concrete_powder", (214, 236, 240)), "storm": ("deepslate", (150, 165, 200)), "stone": ("stone", None),
+    "nature": ("moss_block", None), "light": ("glowstone", None), "shadow": ("blackstone", None), "void": ("obsidian", None),
+    "blood": ("nether_wart_block", None), "arcane": ("amethyst_block", None),
+}
+import os
+os.makedirs(f"{out}/elemental", exist_ok=True)
+for name, (block, tint) in COATS.items():
+    tex = load("block/" + block + ".png")
+    tw = tex.size[0]
+    img = Image.new("RGBA", (64, 64))
+    for y in range(64):
+        for x in range(64):
+            r, g, b, a = tex.getpixel((x % tw, y % tw))
+            if tint:
+                r, g, b = r * tint[0] // 255, g * tint[1] // 255, b * tint[2] // 255
+            img.putpixel((x, y), (r, g, b, 255))
+    img.save(f"{out}/elemental/{name}.png")
+print("made", len(COATS), "elemental coats")
