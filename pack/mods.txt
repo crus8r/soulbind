@@ -71,6 +71,20 @@ villager-warship
 illager-arena
 grand-capitals             # rebuilt villages and illager strongholds
 
+# --- more to find, face and do (2026-12-16)
+enderscape                 # the End remade: new biomes, creatures and blocks
+voidz                      # bosses for AdventureZ
+mtr-moogs-temples-reimagined   # large, rare temples with hard fights inside
+mss-moogs-soaring-structures   # floating islands with loot and dungeons
+underground-worlds         # underground biomes and dungeons
+katters-structures         # 30+ vanilla-style structures
+grim-kingdoms-lost-structures-ruins-vanilla-edition  # forts, citadels and castles
+hopo-better-underwater-ruins
+trek                       # more structures across the overworld
+mmv-moogs-missing-villages # jungle and swamp villages
+farmers-delight-refabricated   # cooking, farming and new crops
+field-guide                # spot creatures and plants with a spyglass and fill in a field guide
+
 # --- performance
 sodium                     # much faster rendering
 lithium                    # faster game logic (mobs, physics, chunks)
