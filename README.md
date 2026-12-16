@@ -195,11 +195,16 @@ When you die, soul-bound items stay in the same slots:
   hold a bundle with Soul Bind or Unbreaking (I-III).
 - **Starter bundle.** Every player gets one Soul Bind II + Unbreaking II bundle the
   first time they join. With Omnispell it holds a starter wand and the Book of Words.
-- **Wayfinder.** A common, cheap enchantment for helmets and filled maps. Sneak while
-  holding a map and a short dotted trail points toward the map's target (its marked
-  X or icon, or its center if it has none).
-  - On a helmet it works with any map and costs 1 durability per second while showing.
+- **Wayfinder.** A common, cheap enchantment for helmets and filled maps. Hold a map and
+  a trail of dots, seen only by you, runs toward the map's target (an explorer map's
+  structure, a treasure map's X, or a plain map's center). Sneak to read the distance.
+  - On a helmet it works with any map and wears 1 durability every 10 seconds while showing.
   - On a map it is free, and is used up when you arrive at the target.
+  - A wand with a Spyglass core does the same for free, and follows a marked map on the hotbar.
+- **Creative ledger.** Every switch to creative or spectator mode, everything taken from the
+  creative menu and every operator command run by a player is written down for good in
+  `world/omnispell/creative_ledger.json`, and shown to everyone as the first page of the
+  book's Guide.
 
 ## Tuning
 
