@@ -41,7 +41,6 @@ aerial-hell
 
 # --- more to explore: added to make up for the mods left out below
 incendium                  # Nether biomes, castles and bosses (in place of BetterNether)
-nullscape                  # taller, stranger End terrain (BetterEnd still crashes: see below)
 villages-and-pillages
 adorabuild-structures
 explorations
@@ -104,6 +103,7 @@ spark                      # /spark profiler: shows what is causing lag
 e4mc                       # Open to LAN gives a public address friends can join: no port forwarding, no server to run
 
 # --- tried and left out (2026-11-26)
+# nullscape   replaced by Enderscape (2026-12-16): both reshape the End, and Enderscape brings biomes, creatures and blocks with it
 # the-graveyard-fabric   crashes on start with Minecraft 26.3 ("overrides final method Mob.isSunBurnTick"); tried again 2026-12-02 (4.0.0), same
 # betternether, betterend   their library (World Weaver) crashes at start next to the other mods ("TranslatableContents was loaded too early"); tried again 2026-12-02 (26.302.2), same
 # (adventurez crashed the server when its red fungus looked for food; added back 2026-12-02 with Omnispell mending that)
