@@ -954,11 +954,13 @@ public class OmnispellClientTest implements FabricClientGameTest {
 	private static void ledgerAndWayfinder(ClientGameTestContext context, TestServerContext server) {
 		var ledger = com.omnispell.player.CreativeLedger.entries();
 		int[] start = new int[1];
+		ItemStack[] before = new ItemStack[64]; // the player's things, put back once the ledger checks are done
 		server.runOnServer(s -> player(s).setGameMode(net.minecraft.world.level.GameType.SURVIVAL));
 		context.waitTicks(15);
 		server.runOnServer(s -> {
 			ServerPlayer p = player(s);
 			start[0] = ledger.size();
+			for (int i = 0; i < p.getInventory().getContainerSize(); i++) before[i] = p.getInventory().getItem(i).copy();
 			p.getInventory().setItem(0, ItemStack.EMPTY);
 			p.getInventory().setItem(1, ItemStack.EMPTY);
 			p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
@@ -988,16 +990,20 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			s.getCommands().performPrefixedCommand(source, "give @s minecraft:emerald 3");
 			s.getCommands().performPrefixedCommand(source, "give @s minecraft:emerald 3");
 			s.getCommands().performPrefixedCommand(source, "help");
-			int before = ledger.size();
+			int linesBefore = ledger.size();
 			s.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(net.minecraft.server.permissions.PermissionSet.NO_PERMISSIONS), "give @s minecraft:diamond 64");
-			check(ledger.size() == before, "a player who may not use /give leaves no line by trying");
+			check(ledger.size() == linesBefore, "a player who may not use /give leaves no line by trying");
 			var cmd = ledger.get(ledger.size() - 1);
 			check(cmd.kind.equals("command") && cmd.text.equals("ran /give @s minecraft:emerald 3") && cmd.times == 2,
 					"an operator's /give goes in the ledger, twice in a row as one line (" + cmd.text + " x" + cmd.times + "); /help does not");
 			p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
 		});
 		context.waitTicks(15);
-		server.runOnServer(s -> check(ledger.get(ledger.size() - 1).text.contains("went back to survival"), "going back to survival is written down too"));
+		server.runOnServer(s -> {
+			check(ledger.get(ledger.size() - 1).text.contains("went back to survival"), "going back to survival is written down too");
+			ServerPlayer p = player(s);
+			for (int i = 0; i < p.getInventory().getContainerSize(); i++) p.getInventory().setItem(i, before[i] == null ? ItemStack.EMPTY : before[i]);
+		});
 		int size = ledger.size();
 		check(context.computeOnClient(c -> com.omnispell.client.ClientState.ledger.size() == size), "every player's book has the whole ledger");
 		check(context.computeOnClient(c -> com.omnispell.client.Guide.withLedger(com.omnispell.client.Guide.sections()).keySet().iterator().next().equals(com.omnispell.client.Guide.LEDGER)),
