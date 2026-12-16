@@ -227,6 +227,7 @@ public final class WandParts {
 		core("netherite_scrap", "Netherite Scrap", 0x5E4A44, 5, "A piece of overwhelming force. Every spell hits much harder.").damage(15);
 		core("creaking_heart", "Creaking Heart", 0x6F5B4A, 6, "The pale garden's heart. Spells that strike root their target in place for a moment, shadow spells gain power, and Spirit runs deeper.").element("shadow").mana(S, 25).ability("creaking");
 		core("lodestone", "Lodestone", 0x8E8E96, 6, "It draws all things. Loose items and experience within eight blocks come to you while it is in hand, and Phase runs deeper.").mana(P, 25).ability("lodestone");
+		core("spyglass", "Spyglass", 0xC98A4E, 4, "A scout's eye: the Wayfinder's gift. Hold the wand with a map in your other hand, or carry an explorer or treasure map on your hotbar, and a trail of light only you can see leads to the place it marks. Sneak to read how far. Phase runs deeper.").mana(P, 20).ability("wayfinder");
 		core("end_crystal", "End Crystal", 0xD9A8E8, 6, "It mended the dragon. Mana refills much faster, and Restoration runs deeper.").regen(40).mana(R, 20);
 		core("conduit", "Conduit", 0x9C8A6A, 7, "The sea's own heart. You breathe, see and mine underwater while you hold it, water spells gain power, and Restoration and Barrier run deep.").element("water").mana(R, 30).mana(B, 30).ability("sea");
 		core("dragon_head", "Dragon Head", 0x2B1F33, 7, "The dragon's strength. All spells hit much harder, and Force runs deep.").damage(22).mana(F, 30);

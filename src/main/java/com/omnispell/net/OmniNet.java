@@ -39,6 +39,17 @@ public final class OmniNet {
 		}
 	}
 
+	/** The creative ledger, as JSON: everyone sees it. */
+	public record Ledger(String json) implements CustomPacketPayload {
+		public static final Type<Ledger> TYPE = OmniNet.makeType("creative_ledger");
+		public static final StreamCodec<ByteBuf, Ledger> CODEC = StreamCodec.composite(BIG_STRING, Ledger::json, Ledger::new);
+
+		@Override
+		public Type<Ledger> type() {
+			return TYPE;
+		}
+	}
+
 	/** Open the book. */
 	public record OpenBook(String tab) implements CustomPacketPayload {
 		public static final Type<OpenBook> TYPE = OmniNet.makeType("open_book");
@@ -226,6 +237,7 @@ public final class OmniNet {
 	public static void register() {
 		PayloadTypeRegistry.clientboundPlay().registerLarge(SyncState.TYPE, SyncState.CODEC, BIG);
 		PayloadTypeRegistry.clientboundPlay().register(SyncVitals.TYPE, SyncVitals.CODEC);
+		PayloadTypeRegistry.clientboundPlay().registerLarge(Ledger.TYPE, Ledger.CODEC, BIG);
 		PayloadTypeRegistry.clientboundPlay().register(OpenBook.TYPE, OpenBook.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(BookMessage.TYPE, BookMessage.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(ScreenFx.TYPE, ScreenFx.CODEC);

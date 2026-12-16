@@ -950,6 +950,145 @@ public class OmnispellClientTest implements FabricClientGameTest {
 		context.waitTicks(5);
 	}
 
+	/** The creative ledger writes down creative mode, what the creative menu hands out and operator commands; Wayfinder trails lead to a map's mark. */
+	private static void ledgerAndWayfinder(ClientGameTestContext context, TestServerContext server) {
+		var ledger = com.omnispell.player.CreativeLedger.entries();
+		int[] start = new int[1];
+		server.runOnServer(s -> player(s).setGameMode(net.minecraft.world.level.GameType.SURVIVAL));
+		context.waitTicks(15);
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			start[0] = ledger.size();
+			p.getInventory().setItem(0, ItemStack.EMPTY);
+			p.getInventory().setItem(1, ItemStack.EMPTY);
+			p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+		});
+		context.waitTicks(15);
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			var last = ledger.get(ledger.size() - 1);
+			check(ledger.size() == start[0] + 1 && last.kind.equals("creative") && last.who.equals(p.getName().getString()) && last.text.contains("switched to creative"),
+					"switching to creative goes in the ledger (" + last.who + " " + last.text + ")");
+		});
+		// the creative menu hands out five diamonds, then the player moves them along the hotbar: five taken, not ten
+		context.runOnClient(c -> c.getConnection().send(new net.minecraft.network.protocol.game.ServerboundSetCreativeModeSlotPacket(36, new ItemStack(Items.DIAMOND, 5))));
+		context.waitTicks(5);
+		context.runOnClient(c -> {
+			c.getConnection().send(new net.minecraft.network.protocol.game.ServerboundSetCreativeModeSlotPacket(36, ItemStack.EMPTY));
+			c.getConnection().send(new net.minecraft.network.protocol.game.ServerboundSetCreativeModeSlotPacket(37, new ItemStack(Items.DIAMOND, 5)));
+		});
+		context.waitTicks(5);
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			check(p.getInventory().getItem(1).is(Items.DIAMOND) && p.getInventory().getItem(0).isEmpty(), "the diamonds moved to the second hotbar slot");
+			var taking = ledger.get(ledger.size() - 1);
+			check(taking.kind.equals("items") && taking.items != null && taking.items.getOrDefault("minecraft:diamond", 0) == 5,
+					"the ledger counts the five diamonds taken from the creative menu once, moving them about adds nothing (" + taking.items + ")");
+			var source = p.createCommandSourceStack().withPermission(net.minecraft.server.permissions.LevelBasedPermissionSet.OWNER);
+			s.getCommands().performPrefixedCommand(source, "give @s minecraft:emerald 3");
+			s.getCommands().performPrefixedCommand(source, "give @s minecraft:emerald 3");
+			s.getCommands().performPrefixedCommand(source, "help");
+			int before = ledger.size();
+			s.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(net.minecraft.server.permissions.PermissionSet.NO_PERMISSIONS), "give @s minecraft:diamond 64");
+			check(ledger.size() == before, "a player who may not use /give leaves no line by trying");
+			var cmd = ledger.get(ledger.size() - 1);
+			check(cmd.kind.equals("command") && cmd.text.equals("ran /give @s minecraft:emerald 3") && cmd.times == 2,
+					"an operator's /give goes in the ledger, twice in a row as one line (" + cmd.text + " x" + cmd.times + "); /help does not");
+			p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+		});
+		context.waitTicks(15);
+		server.runOnServer(s -> check(ledger.get(ledger.size() - 1).text.contains("went back to survival"), "going back to survival is written down too"));
+		int size = ledger.size();
+		check(context.computeOnClient(c -> com.omnispell.client.ClientState.ledger.size() == size), "every player's book has the whole ledger");
+		check(context.computeOnClient(c -> com.omnispell.client.Guide.withLedger(com.omnispell.client.Guide.sections()).keySet().iterator().next().equals(com.omnispell.client.Guide.LEDGER)),
+				"the ledger is the guide's first page");
+		check(context.computeOnClient(c -> String.join(" ", com.omnispell.client.Guide.ledger()).contains("5 Diamond")), "its page names what was taken (5 Diamond)");
+		context.runOnClient(c -> {
+			BookScreen.showGuide(com.omnispell.client.Guide.LEDGER);
+			c.gui.setScreen(BookScreen.onTab(3));
+		});
+		context.waitTicks(5);
+		context.takeScreenshot("creative-ledger");
+		context.runOnClient(c -> {
+			c.gui.setScreen(null);
+			BookScreen.showGuide("Getting started");
+		});
+		// a stored ledger survives the world being closed: read back from the file it wrote
+		server.runOnServer(s -> {
+			int had = ledger.size();
+			com.omnispell.player.CreativeLedger.started(s);
+			check(com.omnispell.player.CreativeLedger.entries().size() == had, "the ledger reads back whole from the world's files (" + com.omnispell.player.CreativeLedger.entries().size() + " of " + had + ")");
+		});
+
+		// ---- Wayfinder
+		ItemStack[] kept = new ItemStack[3];
+		ItemStack[] marked = new ItemStack[1];
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			ServerLevel level = p.level();
+			kept[0] = p.getMainHandItem().copy();
+			kept[1] = p.getOffhandItem().copy();
+			kept[2] = p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).copy();
+			var wayfinder = wayfinder(level);
+			BlockPos mark = p.blockPosition().offset(300, 0, 120);
+			ItemStack map = net.minecraft.world.item.MapItem.create(level, mark.getX(), mark.getZ(), (byte) 2, true, true);
+			net.minecraft.world.level.saveddata.maps.MapItemSavedData.addTargetDecoration(map, mark, "+", net.minecraft.world.level.saveddata.maps.MapDecorationTypes.WOODLAND_MANSION);
+			marked[0] = map;
+			p.getInventory().setItem(p.getInventory().getSelectedSlot(), map.copy());
+			p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, ItemStack.EMPTY);
+			p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND, ItemStack.EMPTY);
+			check(!com.soulbind.SoulBind.showWayfinderTrail(p), "a map alone shows no trail");
+			ItemStack helmet = new ItemStack(Items.IRON_HELMET);
+			helmet.enchant(wayfinder, 1);
+			p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, helmet);
+			check(com.soulbind.SoulBind.showWayfinderTrail(p), "with Wayfinder on the helmet, holding a marked map shows the trail (no sneaking needed)");
+			p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, ItemStack.EMPTY);
+			ItemStack enchantedMap = map.copy();
+			enchantedMap.enchant(wayfinder, 1);
+			p.getInventory().setItem(p.getInventory().getSelectedSlot(), enchantedMap);
+			check(com.soulbind.SoulBind.showWayfinderTrail(p), "a map with Wayfinder on it shows the trail by itself");
+			// a Spyglass wand in hand follows a marked map on the hotbar
+			int other = (p.getInventory().getSelectedSlot() + 1) % 9;
+			ItemStack was = p.getInventory().getItem(other).copy();
+			p.getInventory().setItem(other, map.copy());
+			p.getInventory().setItem(p.getInventory().getSelectedSlot(), WandItem.create("oak", "flint"));
+			check(!com.soulbind.SoulBind.showWayfinderTrail(p), "a plain wand does not");
+			p.getInventory().setItem(p.getInventory().getSelectedSlot(), WandItem.create("oak", "spyglass"));
+			check(com.soulbind.SoulBind.showWayfinderTrail(p), "a Spyglass wand in hand follows the explorer map on the hotbar");
+			p.getInventory().setItem(other, was);
+			check(!com.soulbind.SoulBind.showWayfinderTrail(p), "and with no map to follow, shows nothing");
+			p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND, map.copy());
+			p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, Vec3.atCenterOf(mark));
+		});
+		context.waitTicks(25);
+		context.runOnClient(c -> c.options.chatVisibility().set(net.minecraft.world.entity.player.ChatVisiblity.HIDDEN));
+		context.takeScreenshot("wayfinder-trail");
+		context.runOnClient(c -> c.options.chatVisibility().set(net.minecraft.world.entity.player.ChatVisiblity.FULL));
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			// at the mark, a map's own Wayfinder is spent
+			ItemStack enchantedMap = marked[0].copy();
+			enchantedMap.enchant(wayfinder(p.level()), 1);
+			p.getInventory().setItem(p.getInventory().getSelectedSlot(), enchantedMap);
+			p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND, ItemStack.EMPTY);
+			var deco = enchantedMap.get(net.minecraft.core.component.DataComponents.MAP_DECORATIONS).decorations().values().iterator().next();
+			Vec3 back = p.position();
+			p.teleportTo(p.level(), deco.x(), p.getY(), deco.z(), java.util.Set.of(), p.getYRot(), p.getXRot(), true);
+			com.soulbind.SoulBind.showWayfinderTrail(p);
+			check(com.soulbind.SoulBind.enchantmentLevel(p.getMainHandItem(), com.soulbind.SoulBind.WAYFINDER_ID) == 0, "arriving spends the map's own Wayfinder");
+			p.teleportTo(p.level(), back.x, back.y, back.z, java.util.Set.of(), p.getYRot(), p.getXRot(), true);
+			p.getInventory().setItem(p.getInventory().getSelectedSlot(), kept[0]);
+			p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND, kept[1]);
+			p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, kept[2]);
+		});
+		context.waitTicks(5);
+	}
+
+	private static net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> wayfinder(ServerLevel level) {
+		return level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
+				.getOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ENCHANTMENT, net.minecraft.resources.Identifier.parse("soulbind:wayfinder")));
+	}
+
 	/** Every block of a kind turned for a while; hostile creatures turned to stone; a villager made an iron golem; a mantle of fire. */
 	private static void changingKinds(ClientGameTestContext context, TestServerContext server) {
 		Vec3[] back = new Vec3[1];
@@ -1396,6 +1535,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			if (System.getenv("OMNISPELL_LOOKS") != null) { // the newest spells' looks alone
 				server.runCommand("gamemode survival @a");
 				context.waitTicks(10);
+				ledgerAndWayfinder(context, server);
 				conjureLooks(context, server);
 				changingKinds(context, server);
 				return;
@@ -6446,6 +6586,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			roomAndGround(context, server);
 			changingKinds(context, server);
 			conjureLooks(context, server);
+			ledgerAndWayfinder(context, server);
 
 			// ---- a lost spellbook comes back: /spellbook restore gathers spells from the saves and from every wand carried
 			server.runOnServer(s -> {

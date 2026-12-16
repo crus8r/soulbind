@@ -52,6 +52,7 @@ public class OmnispellClient implements ClientModInitializer {
 		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
 			ClientState.forgetCreatures();
 			com.omnispell.spell.Transfigure.CLIENT.clear();
+			ClientState.ledger = new java.util.ArrayList<>();
 		});
 		VeinLayer.register();
 		ElementLayer.register();
@@ -139,6 +140,7 @@ public class OmnispellClient implements ClientModInitializer {
 		BOOK = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.omnispell.book", InputConstants.KEY_G, CATEGORY));
 
 		ClientPlayNetworking.registerGlobalReceiver(OmniNet.SyncState.TYPE, (payload, context) -> ClientState.readState(payload.json()));
+		ClientPlayNetworking.registerGlobalReceiver(OmniNet.Ledger.TYPE, (payload, context) -> ClientState.readLedger(payload.json()));
 		ClientPlayNetworking.registerGlobalReceiver(OmniNet.SyncVitals.TYPE, (payload, context) -> ClientState.readVitals(payload.json()));
 		ClientPlayNetworking.registerGlobalReceiver(OmniNet.BookMessage.TYPE, (payload, context) -> ClientState.say(payload.ok(), payload.text()));
 		ClientPlayNetworking.registerGlobalReceiver(OmniNet.OpenBook.TYPE, (payload, context) -> context.client().gui.setScreen(new BookScreen()));

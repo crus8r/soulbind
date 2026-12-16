@@ -18,6 +18,13 @@ public final class ClientState {
 	public static List<Spell> spells = new ArrayList<>();
 	public static Spell pending;
 	public static Set<String> bosses = new LinkedHashSet<>();
+	/** The world's creative ledger: empty until someone uses creative mode or an operator's command. */
+	public static List<com.omnispell.player.CreativeLedger.Entry> ledger = new ArrayList<>();
+
+	public static void readLedger(String text) {
+		List<com.omnispell.player.CreativeLedger.Entry> read = WordBank.GSON.fromJson(text, new TypeToken<ArrayList<com.omnispell.player.CreativeLedger.Entry>>() { }.getType());
+		ledger = read == null ? new ArrayList<>() : read;
+	}
 	public static int maxWords = 3;
 	/** Where the diamond on the experience bar points: this player's Reliquary, or the portal toward it. */
 	public static boolean cacheActive;

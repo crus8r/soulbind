@@ -255,7 +255,7 @@ public class BookScreen extends Screen {
 			case 0 -> dictionary(g);
 			case 1 -> craft(g);
 			case 2 -> spellbook(g);
-			case 3 -> guide(g, Guide.sections(), false);
+			case 3 -> guide(g, Guide.withLedger(Guide.sections()), false);
 			case 4 -> guide(g, Guide.lore(), true);
 			default -> bosses(g);
 		}
@@ -1283,6 +1283,10 @@ public class BookScreen extends Screen {
 		g.enableScissor(dx - 4, top, px + pw - 6, bottom - 2);
 		int y = top + 2 - detailScroll * 10;
 		for (String p : paragraphs) {
+			if (p.startsWith(Guide.MARKED)) { // a line of the creative ledger
+				y = wrapped(g, p.substring(1), dx, y, dw, 0xFFFF7A6A) + 3;
+				continue;
+			}
 			boolean heading = p.equals(p.toUpperCase()) && p.length() < 24;
 			y = wrapped(g, p, dx, y, dw, heading ? GOLD : TEXT) + 5;
 		}

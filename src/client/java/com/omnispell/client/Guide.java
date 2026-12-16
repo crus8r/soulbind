@@ -13,6 +13,64 @@ public final class Guide {
 	private Guide() {
 	}
 
+	/** Marks a paragraph to be drawn in red: a line of the creative ledger. */
+	public static final String MARKED = "\u0001";
+	public static final String LEDGER = "⚠ Creative ledger";
+
+	/** The guide, with the creative ledger first if anyone has used creative mode in this world. */
+	public static Map<String, List<String>> withLedger(Map<String, List<String>> guide) {
+		if (ClientState.ledger.isEmpty()) return guide;
+		Map<String, List<String>> s = new LinkedHashMap<>();
+		s.put(LEDGER, ledger());
+		s.putAll(guide);
+		return s;
+	}
+
+	/** The ledger's page: every use of creative mode and operator commands in this world, as it happened. */
+	public static List<String> ledger() {
+		List<String> lines = new ArrayList<>();
+		lines.add("CREATIVE LEDGER");
+		lines.add("Creative mode or an operator's commands have been used in this world. Everything below was written down as it happened, and nothing in the game can erase it.");
+		java.time.format.DateTimeFormatter dayFormat = java.time.format.DateTimeFormatter.ofPattern("MMM d, yyyy", java.util.Locale.ENGLISH);
+		java.time.format.DateTimeFormatter timeFormat = java.time.format.DateTimeFormatter.ofPattern("HH:mm", java.util.Locale.ENGLISH);
+		String lastDay = "";
+		for (com.omnispell.player.CreativeLedger.Entry e : ClientState.ledger) {
+			java.time.ZonedDateTime when = java.time.Instant.ofEpochMilli(e.t).atZone(java.time.ZoneId.systemDefault());
+			String day = when.format(dayFormat).toUpperCase(java.util.Locale.ENGLISH);
+			if (!day.equals(lastDay)) {
+				lines.add(day);
+				lastDay = day;
+			}
+			StringBuilder line = new StringBuilder(MARKED).append(when.format(timeFormat)).append(" · world day ").append(e.day + 1).append(" · ")
+					.append(e.who).append(' ').append(e.text);
+			if (e.times > 1) line.append("  (×").append(e.times).append(')');
+			if (e.items != null && !e.items.isEmpty()) {
+				line.append(' ');
+				boolean first = true;
+				for (var item : e.items.entrySet()) {
+					if (!first) line.append(", ");
+					first = false;
+					line.append(item.getValue()).append(' ').append(itemName(item.getKey()));
+				}
+				line.append('.');
+			}
+			lines.add(line.toString());
+		}
+		return lines;
+	}
+
+	private static String itemName(String key) {
+		boolean special = key.endsWith("*");
+		String id = special ? key.substring(0, key.length() - 1) : key;
+		String name = id;
+		try {
+			var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(net.minecraft.resources.Identifier.parse(id));
+			if (item.isPresent()) name = new net.minecraft.world.item.ItemStack(item.get()).getHoverName().getString();
+		} catch (RuntimeException ignored) {
+		}
+		return special ? name + " (enchanted)" : name;
+	}
+
 	public static Map<String, List<String>> sections() {
 		Map<String, List<String>> s = new LinkedHashMap<>();
 		s.put("Getting started", List.of(
@@ -286,7 +344,7 @@ public final class Guide {
 				"SOUL BIND",
 				"Soul Bind I-III. The item stays with you when you die, at a cost in durability or levels. Books drop from endermen and lie in dungeon chests.",
 				"WAYFINDER",
-				"Wayfinder, on helmets and filled maps. Sneak while holding a map and a dotted trail points to the map's target. On a helmet it works with any map and costs durability; on a map it is free and is used up on arrival.",
+				"Wayfinder, on helmets and filled maps. Hold a map and a trail of golden dots, seen only by you, runs toward the place it marks: an explorer map's structure, a treasure map's X, or a plain map's middle. Sneak to read how far it is. On a map it is free and is used up on arrival; on a helmet it works with every map and wears the helmet a little. A wand with a Spyglass core does the same for free, and follows a marked map carried on your hotbar too. Cartographer villagers sell explorer maps.",
 				"RESERVOIR",
 				"Reservoir I-III, on armor. +10% to every mana reserve per level, per piece.",
 				"WELLSPRING",

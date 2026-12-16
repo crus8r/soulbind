@@ -232,6 +232,7 @@ public class Omnispell implements ModInitializer {
 			com.omnispell.spell.RitualWorks.showArmorTo(player); // armor of light already worn by others
 			com.omnispell.spell.Mantles.showTo(player); // mantles already worn
 			com.omnispell.spell.Transfigure.showTo(player); // creatures turned to stone
+			com.omnispell.player.CreativeLedger.sendTo(player); // who has used creative mode here, for all to see
 			var book = PlayerStore.get(player);
 			if (book.healed != null) { // the book had lost spells its backup still held: say so, once
 				var healed = book.healed;
@@ -247,6 +248,7 @@ public class Omnispell implements ModInitializer {
 		});
 		ServerPlayerEvents.LEAVE.register(player -> {
 			PlayerStore.unload(player);
+			com.omnispell.player.CreativeLedger.left(player);
 			Casting.forget(player);
 			com.omnispell.player.AirWalk.forget(player);
 			com.omnispell.spell.Weapons.forget(player);
@@ -304,6 +306,7 @@ public class Omnispell implements ModInitializer {
 		ServerLifecycleEvents.SERVER_STARTING.register(com.omnispell.world.ThreatScale::started);
 		// what a crash left of spells that were only meant to last a while is put back as it was
 		ServerLifecycleEvents.SERVER_STARTED.register(com.omnispell.spell.Leftovers::started);
+		ServerLifecycleEvents.SERVER_STARTED.register(com.omnispell.player.CreativeLedger::started);
 		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
 			com.omnispell.spell.RitualCast.clear(); // what rituals raised goes back as it was before the world is saved
 			com.omnispell.player.BookBackup.forgetCache();
@@ -323,6 +326,7 @@ public class Omnispell implements ModInitializer {
 			com.omnispell.spell.Mantles.clear();
 			Tasks.flush(); // conjured blocks and creatures vanish before the world is saved
 			com.omnispell.spell.Leftovers.stopped(); // everything is back: no notes needed for the next start
+			com.omnispell.player.CreativeLedger.stopped();
 			com.omnispell.waypoint.Waypoints.unload();
 			com.omnispell.boss.Bosses.clear();
 			com.omnispell.familiar.Familiars.clear();
@@ -340,6 +344,7 @@ public class Omnispell implements ModInitializer {
 			com.omnispell.spell.RitualBuild.tickGates();
 			com.omnispell.spell.Transfigure.tick(server);
 			com.omnispell.spell.Leftovers.tick(server);
+			com.omnispell.player.CreativeLedger.tick(server);
 			com.omnispell.spell.Mantles.tick(server);
 			com.omnispell.spell.Trails.tick(server);
 			com.omnispell.spell.Zones.tick(server);

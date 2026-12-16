@@ -10,7 +10,10 @@ import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -101,14 +104,15 @@ public class SoulBind implements ModInitializer {
 	public static final int STARTER_UNBREAKING = 2;
 
 	/** Wayfinder: how far the dotted trail reaches, and the gap between dots, in blocks. */
-	public static final double TRAIL_LENGTH = 14.0;
-	public static final double TRAIL_SPACING = 1.5;
+	public static final double TRAIL_LENGTH = 24.0;
+	public static final double TRAIL_SPACING = 1.25;
 
 	/** Wayfinder: within this many blocks of the target you have arrived. The trail stops, and a map's Wayfinder is used up. */
 	public static final double ARRIVAL_DISTANCE = 8.0;
 
-	/** Wayfinder: helmet durability lost per second while the trail is showing. */
+	/** Wayfinder: helmet durability lost each time, and how often (in ticks), while the trail is showing. */
 	public static final int HELMET_COST_PER_SECOND = 1;
+	public static final int HELMET_COST_EVERY = 200;
 
 	// ---------------------------------------------------------------
 
@@ -153,7 +157,7 @@ public class SoulBind implements ModInitializer {
 			restoreXp(oldPlayer, newPlayer);
 		});
 
-		// Once a second, for every player: starter bundle, book stacking, Wayfinder trail.
+		// Once a second, for every player: starter bundle, book stacking.
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			if (server.getTickCount() % 20 != 0) return;
 			for (ServerPlayer player : server.getPlayerList().getPlayers()) {
@@ -166,8 +170,12 @@ public class SoulBind implements ModInitializer {
 						stack.set(DataComponents.MAX_STACK_SIZE, BOOK_STACK_SIZE);
 					}
 				}
-				showWayfinderTrail(player);
 			}
+		});
+		// Twice a second: the Wayfinder trail.
+		ServerTickEvents.END_SERVER_TICK.register(server -> {
+			if (server.getTickCount() % 10 != 0) return;
+			for (ServerPlayer player : server.getPlayerList().getPlayers()) showWayfinderTrail(player);
 		});
 	}
 
@@ -378,48 +386,72 @@ public class SoulBind implements ModInitializer {
 	// ----- Wayfinder -----
 
 	/**
-	 * While a player sneaks holding a map, draw a short dotted line of particles
-	 * from them toward the map's target. Needs Wayfinder on the helmet (costs
-	 * durability) or on the map itself (used up on arrival).
+	 * Holding a map, a dotted trail of light runs from the player toward the map's mark (an explorer map's structure, a
+	 * treasure map's X; a plain map's middle). Only the holder sees it. Sneak to read how far it is. It needs Wayfinder on
+	 * the map (free, used up on arrival), on the helmet (a little durability now and then), or a Wayfinder wand core in
+	 * hand, which also follows a marked map carried on the hotbar. True if a trail was drawn.
 	 */
-	private static void showWayfinderTrail(ServerPlayer player) {
-		if (!player.isShiftKeyDown()) return;
+	public static boolean showWayfinderTrail(ServerPlayer player) {
 		ItemStack map = player.getMainHandItem();
 		if (!map.is(Items.FILLED_MAP)) map = player.getOffhandItem();
-		if (!map.is(Items.FILLED_MAP)) return;
+		boolean byWand = com.omnispell.item.CoreAbilities.holding(player, "wayfinder");
+		if (!map.is(Items.FILLED_MAP) && byWand) map = markedMapOnHotbar(player);
+		if (!map.is(Items.FILLED_MAP)) return false;
 
 		ItemStack helmet = player.getItemBySlot(EquipmentSlot.HEAD);
 		boolean onHelmet = enchantmentLevel(helmet, WAYFINDER_ID) > 0;
 		boolean onMap = enchantmentLevel(map, WAYFINDER_ID) > 0;
-		if (!onHelmet && !onMap) return;
+		if (!onHelmet && !onMap && !byWand) return false;
 
 		ServerLevel level = player.level();
+		MapItemSavedData data = MapItem.getSavedData(map, level);
+		if (data != null && !data.dimension.equals(level.dimension())) {
+			if (player.isShiftKeyDown()) player.sendOverlayMessage(Component.literal("This map is of another world.").withStyle(ChatFormatting.GRAY));
+			return false;
+		}
 		double[] target = mapTarget(map, level);
-		if (target == null) return;
+		if (target == null) return false;
 
 		double dx = target[0] - player.getX();
 		double dz = target[1] - player.getZ();
 		double distance = Math.sqrt(dx * dx + dz * dz);
 		if (distance <= ARRIVAL_DISTANCE) {
-			if (!onHelmet) {
+			if (onMap && !onHelmet && !byWand) {
 				EnchantmentHelper.updateEnchantments(map, enchantments ->
 						enchantments.removeIf(holder -> WAYFINDER_ID.equals(holder.getRegisteredName())));
 			}
-			return;
+			if (player.isShiftKeyDown()) player.sendOverlayMessage(Component.literal("You are here: " + map.getHoverName().getString()).withStyle(ChatFormatting.GOLD));
+			return false;
 		}
 
 		double stepX = dx / distance;
 		double stepZ = dz / distance;
-		double y = player.getY() + 0.6;
-		for (double d = 2.0; d <= Math.min(TRAIL_LENGTH, distance); d += TRAIL_SPACING) {
-			level.sendParticles(ParticleTypes.END_ROD,
-					player.getX() + stepX * d, y, player.getZ() + stepZ * d,
-					1, 0.0, 0.0, 0.0, 0.0);
+		double y = player.getY() + 1.0;
+		DustParticleOptions dot = new DustParticleOptions(byWand ? 0x9FE8FF : 0xFFD24A, 1.1f);
+		for (double d = 1.5; d <= Math.min(TRAIL_LENGTH, distance); d += TRAIL_SPACING) {
+			level.sendParticles(player, dot, true, false, player.getX() + stepX * d, y, player.getZ() + stepZ * d, 1, 0.0, 0.0, 0.0, 0.0);
+		}
+		if (player.isShiftKeyDown()) {
+			player.sendOverlayMessage(Component.literal(map.getHoverName().getString() + ": " + String.format(java.util.Locale.ROOT, "%,d", Math.round(distance)) + " blocks")
+					.withStyle(ChatFormatting.GOLD));
 		}
 
-		if (onHelmet && HELMET_COST_PER_SECOND > 0) {
+		// a helmet alone pays for the way, a little at a time
+		if (onHelmet && !onMap && !byWand && HELMET_COST_PER_SECOND > 0 && player.tickCount % HELMET_COST_EVERY < 10) {
 			helmet.hurtAndBreak(HELMET_COST_PER_SECOND, player, EquipmentSlot.HEAD);
 		}
+		return true;
+	}
+
+	/** The first map on the hotbar that marks a place (an explorer or treasure map), for a Wayfinder wand to follow. */
+	private static ItemStack markedMapOnHotbar(ServerPlayer player) {
+		for (int i = 0; i < 9; i++) {
+			ItemStack stack = player.getInventory().getItem(i);
+			if (!stack.is(Items.FILLED_MAP)) continue;
+			MapDecorations decorations = stack.get(DataComponents.MAP_DECORATIONS);
+			if (decorations != null && !decorations.decorations().isEmpty()) return stack;
+		}
+		return ItemStack.EMPTY;
 	}
 
 	/** Where a map points: its marked target (treasure X, structure icon) if it has one, else its center. */

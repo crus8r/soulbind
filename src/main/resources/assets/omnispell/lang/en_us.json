@@ -8,7 +8,6 @@
   "item.omnispell.reliquary": "Reliquary",
   "item.omnispell.pet_shell": "Pet Shell",
   "entity.omnispell.conjured_serpent": "Conjured Serpent",
-  "entity.omnispell.conjured_eagle": "Conjured Eagle",
   "block.omnispell.waypoint": "Waypoint",
   "block.omnispell.boss_altar": "Boss Seal",
   "block.omnispell.alchemy_cauldron": "Alchemy Cauldron",
@@ -65,8 +64,5 @@
   "block.omnispell.mythwood_leaves": "Mythwood Leaves",
   "block.omnispell.wand_bench": "Wandwright's Bench",
   "block.omnispell.summoned_waypoint": "Summoned Waypoint",
-  "block.omnispell.razza_exit": "Razza's Exit",
-  "block.omnispell.unmade_lava": "Unmade Lava",
-  "block.omnispell.unmade_water": "Unmade Water",
-  "block.omnispell.unmade_stone": "Unmade Stone"
+  "block.omnispell.razza_exit": "Razza's Exit"
 }
