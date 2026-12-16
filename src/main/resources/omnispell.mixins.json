@@ -30,7 +30,8 @@
 		"ConjuredPassMixin",
 		"LedgerSlotMixin",
 		"LedgerPickMixin",
-		"LedgerCommandMixin"
+		"LedgerCommandMixin",
+		"LegacyDataMixin"
 	],
 	"client": [
 		"DarkSightMixin",

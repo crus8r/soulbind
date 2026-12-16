@@ -2380,6 +2380,23 @@ public class OmnispellClientTest implements FabricClientGameTest {
 					check(silkDrops.stream().anyMatch(d -> d.is(com.omnispell.item.OmniItems.ARCANE_WELL_ITEM)), "with Silk Touch it comes away whole");
 				}
 
+				// Older mods' data files are read in the 26.3 format.
+				{
+					var loot = com.google.gson.JsonParser.parseString("{\"pools\":[{\"rolls\":{\"min\":1,\"max\":2},\"conditions\":[{\"condition\":\"minecraft:survives_explosion\"},{\"condition\":\"minecraft:random_chance\",\"chance\":0.5}],"
+							+ "\"entries\":[{\"type\":\"minecraft:item\",\"name\":\"minecraft:stone\",\"conditions\":[{\"condition\":\"minecraft:inverted\",\"term\":{\"condition\":\"minecraft:survives_explosion\"}}]}]}]}");
+					com.omnispell.compat.LegacyData.upgrade(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, net.minecraft.resources.Identifier.parse("oldmod:blocks/x")), loot);
+					var pool = loot.getAsJsonObject().getAsJsonArray("pools").get(0).getAsJsonObject();
+					var entry = pool.getAsJsonArray("entries").get(0).getAsJsonObject();
+					check(!pool.has("conditions") && "minecraft:all_of".equals(pool.getAsJsonObject("condition").get("type").getAsString())
+							&& "minecraft:uniform".equals(pool.getAsJsonObject("rolls").get("type").getAsString())
+							&& "minecraft:survives_explosion".equals(entry.getAsJsonObject("condition").getAsJsonObject("term").get("type").getAsString()),
+							"an older mod's loot table is read in the 26.3 format (" + loot + ")");
+					var pool2 = com.google.gson.JsonParser.parseString("{\"elements\":[{\"element\":{\"processors\":{\"processors\":[{\"rules\":[{\"output_state\":{\"Name\":\"minecraft:mossy_cobblestone\",\"Properties\":{}}}]}]}}}]}");
+					com.omnispell.compat.LegacyData.upgrade(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.TEMPLATE_POOL, net.minecraft.resources.Identifier.parse("oldmod:x")), pool2);
+					check(pool2.toString().contains("\"id\":\"minecraft:mossy_cobblestone\"") && pool2.toString().contains("\"properties\"") && !pool2.toString().contains("Name"),
+							"and its block states use the new names (" + pool2 + ")");
+				}
+
 				// Air flings and the other movement spells pay Phase mana.
 				{
 					com.omnispell.spell.Spell fling = new com.omnispell.spell.Spell();

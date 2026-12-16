@@ -6,3 +6,4 @@ run/
 pack/mods/
 pack/try/
 pack/*.mrpack
+__pycache__/

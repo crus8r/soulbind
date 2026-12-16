@@ -6,6 +6,8 @@ Wand woods and cores are read from WandParts.java so there is one list to edit.
 """
 import io, json, os, re
 from PIL import Image
+import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import loot26
 
 ROOT = os.path.join(os.path.dirname(__file__), '..', 'src', 'main', 'resources')
 ASSETS = os.path.join(ROOT, 'assets', 'omnispell')
@@ -13,6 +15,8 @@ DATA = os.path.join(ROOT, 'data', 'omnispell')
 
 def write(path, obj):
     os.makedirs(os.path.dirname(path), exist_ok=True)
+    if not isinstance(obj, str) and os.sep + 'loot_table' + os.sep in path:
+        obj = loot26.modern(obj)  # 26.3 loot keys: condition / modifier / type
     with open(path, 'w') as f:
         if isinstance(obj, str): f.write(obj)
         else: json.dump(obj, f, indent=2)
