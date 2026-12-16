@@ -138,6 +138,8 @@ public class OmnispellClient implements ClientModInitializer {
 		}
 		HUD = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.omnispell.hud", InputConstants.KEY_H, CATEGORY));
 		BOOK = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.omnispell.book", InputConstants.KEY_G, CATEGORY));
+		// another mod's key that sits on a spell key out of the box is moved aside, once
+		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STARTED.register(KeyClash::settle);
 
 		ClientPlayNetworking.registerGlobalReceiver(OmniNet.SyncState.TYPE, (payload, context) -> ClientState.readState(payload.json()));
 		ClientPlayNetworking.registerGlobalReceiver(OmniNet.Ledger.TYPE, (payload, context) -> ClientState.readLedger(payload.json()));
