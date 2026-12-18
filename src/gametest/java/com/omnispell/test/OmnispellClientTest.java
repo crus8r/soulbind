@@ -4243,6 +4243,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 
 			// ---- the forest portal: a frame of mossy stone, woken with an ender pearl, walked through both ways
 			BlockPos[] fpOrigin = new BlockPos[1];
+			net.minecraft.world.phys.Vec3[] fpArrival = new net.minecraft.world.phys.Vec3[1];
 			server.runOnServer(s -> {
 				ServerPlayer p = player(s);
 				ServerLevel fpLevel = p.level();
@@ -4292,12 +4293,13 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				ServerPlayer p = player(s);
 				check(com.omnispell.realm.Realms.isForest(p.level()), "walking into it carries you to the Enchanted Forest");
 				check(p.level().getBlockState(p.blockPosition()).is(OmniItems.FOREST_PORTAL), "a portal back stands where you arrive");
+				fpArrival[0] = p.position();
 				p.teleportTo(p.level(), p.getX() + 0.0, p.getY(), p.getZ() + 3.0, java.util.Set.of(), 0f, 0f, true);
 			});
 			context.waitTicks(40);
 			server.runOnServer(s -> {
-				ServerPlayer p = player(s);
-				p.teleportTo(p.level(), p.getX(), p.getY(), p.getZ() - 3.0, java.util.Set.of(), 0f, 0f, true);
+				ServerPlayer p = player(s); // back to where you came out (stepping aside can drop you off the portal's ledge)
+				p.teleportTo(p.level(), fpArrival[0].x, fpArrival[0].y, fpArrival[0].z, java.util.Set.of(), 0f, 0f, true);
 			});
 			context.waitTicks(60);
 			server.runOnServer(s -> {
