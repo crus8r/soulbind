@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Builds the Omnispell content pack: a Modrinth pack file (.mrpack) that lists
-Omnispell's companion mods for the Modrinth app, Prism Launcher and similar.
+"""Builds the Omnispell pack: a Modrinth pack file (.mrpack) with the Omnispell jar that lists
+the mods Omnispell builds on, for the Modrinth app, Prism Launcher and similar.
 
 The pack only points at each mod's own download on Modrinth; nothing is copied
 or changed, so every mod stays under its own licence.
@@ -73,7 +73,7 @@ def main():
         report.append(f"{project['title']} | {version['version_number']} | {project['license']['id']} | {project['slug']}")
 
     index = {'formatVersion': 1, 'game': 'minecraft', 'versionId': '0.1.0', 'name': 'Omnispell World',
-             'summary': 'Omnispell with its companion structure, biome and creature mods.',
+             'summary': 'Omnispell with the mods it builds on: creatures for its bosses and familiars, Aerial Hell, threats it scales, performance and e4mc.',
              'files': files, 'dependencies': {'minecraft': GAME, 'fabric-loader': LOADER_VERSION}}
     os.makedirs(PACK, exist_ok=True)
     out = os.path.join(PACK, 'omnispell-pack.mrpack')

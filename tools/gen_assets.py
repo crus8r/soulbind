@@ -1363,43 +1363,6 @@ for level, offers in ARCANIST.items():
     write(os.path.join(DATA, 'trade_set', 'arcanist', f'level_{level}.json'),
           {'amount': 2 if level < 5 else 3, 'random_sequence': f'omnispell:trade_set/arcanist/level_{level}', 'trades': f'#omnispell:arcanist/level_{level}'})
 write(os.path.join(ROOT, 'data', 'minecraft', 'tags', 'point_of_interest_type', 'acquirable_job_site.json'), {'replace': False, 'values': ['omnispell:arcanist']})
-# ----- The same trades for VillagersTradingPlus (in the content pack), which replaces the game's villager trading
-# with its own data and shows each level's trades in its Catalog. Without these, the Arcanist's later trades would
-# not show there, and the scroll trades of librarians, clerics, alchemists and wandering traders would be lost.
-LEVEL_NAMES = {1: 'novice', 2: 'apprentice', 3: 'journeyman', 4: 'expert', 5: 'master'}
-def vtp_item(gives):
-    out = {'item': gives['id'], 'count': gives.get('count', 1)}
-    comps = gives.get('components', {})
-    if 'minecraft:item_name' in comps: out['name'] = json.dumps({'text': comps['minecraft:item_name'], 'italic': False})
-    data = comps.get('minecraft:custom_data')
-    if data: out['nbt'] = '{' + ','.join(f'{k}:{json.dumps(v) if isinstance(v, str) else v}' for k, v in data.items()) + '}'
-    ench = comps.get('minecraft:enchantments')
-    if ench: out['enchantments'] = [{'id': k, 'lvl': v} for k, v in ench.items()]
-    return out
-def vtp_sell(price, gives, uses, xp):
-    return {'type': 'villagertradingplus:sell_item', 'sell': vtp_item(gives), 'priceIn': {'item': 'minecraft:emerald', 'count': price},
-            'max_uses': uses, 'villager_experience': xp, 'price_multiplier': 0.05}
-def vtp_buy(item, count, xp):
-    return {'type': 'villagertradingplus:buy_item', 'buy': {'item': item, 'count': count}, 'reward': {'item': 'minecraft:emerald', 'count': 1},
-            'max_uses': 16, 'villager_experience': xp, 'price_multiplier': 0.05}
-VTP = os.path.join(DATA)
-arcanist = {'profession': 'omnispell:arcanist', 'trades': {}}
-for level, offers in ARCANIST.items():
-    arcanist['trades'][LEVEL_NAMES[level]] = [vtp_buy(o[1], o[2], 2 * level) if o[0] == 'buy' else vtp_sell(o[1], o[2], o[3], 5 * level) for o in offers]
-write(os.path.join(VTP, 'default_villager_trades', 'arcanist.json'), arcanist)
-extra = {'minecraft:librarian': {}, 'minecraft:cleric': {}}
-for tag, trades in TRADES.items():
-    who, lvl = tag.split('/')
-    if who == 'wandering_trader': continue
-    extra['minecraft:' + who].setdefault(LEVEL_NAMES[int(lvl[-1])], []).extend(vtp_sell(cost, gives, uses, 10) for _, cost, gives, uses in trades)
-# The Villagers Plus alchemist deals in rare scrolls and arcane potions too.
-extra['villagersplus:alchemist'] = {'apprentice': [vtp_sell(4, {'id': 'omnispell:arcane_potion'}, 8, 10)],
-                                    'expert': [vtp_sell(22, scroll(3), 1, 15)], 'master': [vtp_sell(38, scroll(4), 1, 20)]}
-for prof, levels in extra.items():
-    write(os.path.join(VTP, 'villager_trades', prof.split(':')[1] + '.json'), {'profession': prof, 'trades': levels})
-write(os.path.join(VTP, 'wandering_trader_trades', 'omnispell.json'), {'replace': False, 'trades': {
-    'common': [vtp_sell(10, scroll(2), 2, 1)],
-    'rare': [vtp_sell(20, scroll(3), 1, 1), vtp_sell(36, scroll(4), 1, 1)]}})
 # The Arcanist's robe: violet with a gold hem, over the ordinary villager.
 def robe(x, y):
     star = noise(x, y, 67) > 0.93

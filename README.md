@@ -6,15 +6,18 @@ and its description is kept below.
 
 **Status: playable, still growing.** Built: wands, the Book of Words, word scrolls,
 spell crafting and casting, mana, arcane essence, waypoints, potion brewing, arcane
-shrines and boss lairs that generate in the world, eleven lair bosses and Razza, and a
-content pack of companion mods. Not built yet: runes and charms, familiars, the sky and
-enchanted-forest realms, and villager trades for scrolls.
+shrines and boss lairs that generate in the world, eleven lair bosses and Razza, runes and
+charms, familiars, the enchanted-forest realm, villager trades for scrolls, and a pack
+of the few mods Omnispell builds on.
 
 ## Install
 
-Put `omnispell-<version>.jar` in your `mods` folder next to Fabric API. Everyone who
-plays needs it (it adds screens and key binds). Remove the old `soulbind` jar: Omnispell
-replaces it.
+The easy way: import `omnispell-pack.mrpack` from a release into the Modrinth app or Prism
+Launcher. It sets up Fabric and brings Omnispell itself with every mod it builds on.
+
+By hand: put `omnispell-<version>.jar` in your `mods` folder next to Fabric API. Everyone
+who plays needs it (it adds screens and key binds). Remove the old `soulbind` jar:
+Omnispell replaces it.
 
 ## How it plays
 
@@ -107,14 +110,18 @@ open your world with *Open to LAN* and it prints a public address your friends c
 with no port forwarding and no server to run. Omnispell also runs on a dedicated Fabric
 server.
 
-## The content pack
+## The pack
 
-`pack/mods.txt` lists the companion mods (structures, villages, terrain, biomes,
-creatures, a sky dimension). `python3 tools/make_pack.py` turns it into
-`pack/omnispell-pack.mrpack`, which the Modrinth app and Prism Launcher can install in
-one step; each release on GitHub includes it. The pack only points at each mod's own
-download. Mods that crashed with Minecraft 26.3 in testing are listed at the bottom of
-`pack/mods.txt` with the reason. Omnispell works with or without the pack.
+`pack/mods.txt` lists only what Omnispell builds on: the creatures that give its bosses
+and familiars their bodies, Aerial Hell (the sky realm, its bosses and spirits), It Takes
+a Pillage (the Ravager Horn wand core), the horde nights and blood moons Omnispell scales
+to the players, e4mc for playing together, and performance mods. Mods that only brought
+content of their own (structure, dungeon, village, terrain and biome mods) were taken out
+on 2026-12-18 and are listed at the bottom of the file. `python3 tools/make_pack.py`
+turns it into `pack/omnispell-pack.mrpack` with the Omnispell jar inside, which the
+Modrinth app and Prism Launcher install in one step; each release on GitHub includes it.
+The pack only points at each mod's own download. Omnispell works with or without the
+pack: a boss or familiar whose mod is missing takes a vanilla body.
 
 ## Settings
 

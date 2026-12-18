@@ -1,88 +1,24 @@
-# The Omnispell content pack. One Modrinth slug per line.
+# The Omnispell pack: Omnispell plus only the mods it builds on. One Modrinth slug per line.
 # Rebuild with: python3 tools/make_pack.py
 
 fabric-api
 
-# --- structures and dungeons
-dungeons-and-taverns
-moogs-voyager-structures
-repurposed-structures-fabric
-explorify
-structory
-structory-towers
-mes-moogs-end-structures
-mns-moogs-nether-structures
-better-archeology
-
-# --- villages and villagers
-towns-and-towers
-ct-overhaul-village
-villagersplus
-villager-names-serilum
-real-working-villagers
-
-# --- terrain and biomes
-terralith
-tectonic
-biomes-o-plenty
-promenade
-wilder-wild
-nyctophobia
-
-# --- creatures and bosses
+# --- bodies for Omnispell's bosses and familiars (each has a vanilla stand-in if the mod is missing)
 mutant-monsters
 friends-and-foes
 variants-and-ventures
 naturalist
 useless-reptile
 
-# --- sky realm
+# --- the sky realm: Aerial Hell's islands, its bosses (Omnispell gives them their own bars and loot) and its spirits
 aerial-hell
 
-# --- more to explore: added to make up for the mods left out below
-incendium                  # Nether biomes, castles and bosses (in place of BetterNether)
-villages-and-pillages
-adorabuild-structures
-explorations
-tidal-towns
-ati-structures-vanilla-edition
-decubed-dungeons
+# --- the Ravager Horn wand core comes from here
 it-takes-a-pillage-continuation
-ecologics                  # creatures
-natures-compass
-explorers-compass
 
-# --- more to meet at night: a handful of vanilla-styled monsters, some of them magical
-ender-zoology
-
-# --- a world that fights back (2026-12-02): threats big enough to call for rituals
-adventurez                 # new bosses and creatures (its red fungus needs Omnispell's tempt-range mend)
+# --- threats Omnispell scales to how strong the players are
 undead-nights              # zombie horde nights (Omnispell gives it its saved state early, or a new world can crash)
 enhanced-celestials-2-default-lunar-events  # blood moons and other lunar events
-more-raids                 # four new raids with stronger enemies
-armored-foes               # mobs spawn wearing gear
-naturally-trimmed          # ...and that gear comes trimmed
-mob-civil-war              # hostile mobs fight each other, illagers included
-illager-warship            # illager and villager fleets on the oceans
-illager-war-trireme
-illager-viking-longship
-villager-warship
-illager-arena
-grand-capitals             # rebuilt villages and illager strongholds
-
-# --- more to find, face and do (2026-12-16)
-enderscape                 # the End remade: new biomes, creatures and blocks
-voidz                      # bosses for AdventureZ
-mtr-moogs-temples-reimagined   # large, rare temples with hard fights inside
-mss-moogs-soaring-structures   # floating islands with loot and dungeons
-underground-worlds         # underground biomes and dungeons
-katters-structures         # 30+ vanilla-style structures
-grim-kingdoms-lost-structures-ruins-vanilla-edition  # forts, citadels and castles
-hopo-better-underwater-ruins
-trek                       # more structures across the overworld
-mmv-moogs-missing-villages # jungle and swamp villages
-farmers-delight-refabricated   # cooking, farming and new crops
-field-guide                # spot creatures and plants with a spyglass and fill in a field guide
 
 # --- performance
 sodium                     # much faster rendering
@@ -91,7 +27,6 @@ ferrite-core               # less memory
 entityculling              # skips drawing creatures and chests you cannot see
 moreculling
 immediatelyfast            # faster HUD and text
-structure-layout-optimizer # faster generation of large structures
 zfastnoise                 # faster terrain noise
 badoptimizations
 dynamic-fps                # eases off when the window is in the background
@@ -101,6 +36,22 @@ spark                      # /spark profiler: shows what is causing lag
 
 # --- playing together
 e4mc                       # Open to LAN gives a public address friends can join: no port forwarding, no server to run
+
+# --- taken out (2026-12-18): content of their own that Omnispell does not build on
+# Roguelike Dungeons and DungeonZ (were carried inside the Omnispell jar)
+# structures and dungeons: dungeons-and-taverns, moogs-voyager-structures, repurposed-structures-fabric, explorify,
+#   structory, structory-towers, mes-moogs-end-structures, mns-moogs-nether-structures, better-archeology,
+#   villages-and-pillages, adorabuild-structures, explorations, tidal-towns, ati-structures-vanilla-edition,
+#   decubed-dungeons, grand-capitals, mtr-moogs-temples-reimagined, mss-moogs-soaring-structures, katters-structures,
+#   grim-kingdoms-lost-structures-ruins-vanilla-edition, hopo-better-underwater-ruins, trek, mmv-moogs-missing-villages,
+#   illager-warship, illager-war-trireme, illager-viking-longship, villager-warship, illager-arena,
+#   structure-layout-optimizer (only there for the big structures)
+# villages and villagers: towns-and-towers, ct-overhaul-village, villagersplus (and VillagersTradingPlus),
+#   villager-names-serilum, real-working-villagers
+# terrain and biomes: terralith, tectonic, biomes-o-plenty, promenade, wilder-wild, nyctophobia, incendium
+# realms and creatures: enderscape, adventurez, voidz, ender-zoology, ecologics, underground-worlds
+# other: more-raids, armored-foes, naturally-trimmed, mob-civil-war, farmers-delight-refabricated, field-guide,
+#   natures-compass, explorers-compass
 
 # --- tried and left out (2026-11-26)
 # nullscape   replaced by Enderscape (2026-12-16): both reshape the End, and Enderscape brings biomes, creatures and blocks with it
