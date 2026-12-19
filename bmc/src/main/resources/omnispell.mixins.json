@@ -3,6 +3,7 @@
   "package": "com.omnispell.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "BundleFeatureMixin",
     "compat.EntityCompatMixin",
     "compat.PlayerCompatMixin",
     "compat.LevelCompatMixin",

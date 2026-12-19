@@ -197,6 +197,10 @@ public final class OmniItems {
 
 	public static void register() {
 		registerCreativeTab();
+		// Bundles are experimental in 1.21.1, so the vanilla tab leaves them out; the port makes them a normal item.
+		net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents.modifyEntriesEvent(net.minecraft.world.item.CreativeModeTabs.TOOLS_AND_UTILITIES).register(entries -> {
+			if (!entries.getContext().enabledFeatures().contains(net.minecraft.world.flag.FeatureFlags.BUNDLE)) entries.accept(net.minecraft.world.item.Items.BUNDLE);
+		});
 		// Touching the class registers the items.
 	}
 }

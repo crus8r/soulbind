@@ -1,0 +1,100 @@
+package com.omnispell.test.shim;
+
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.minecraft.client.Minecraft;
+import net.minecraft.server.MinecraftServer;
+
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.function.Predicate;
+
+/** Moving work between the test thread, the client thread and the server thread, and counting client ticks. */
+public final class Threads {
+	private static final Object LOCK = new Object();
+	private static long ticks;
+
+	private Threads() {
+	}
+
+	static void register() {
+		ClientTickEvents.END_CLIENT_TICK.register(client -> {
+			synchronized (LOCK) {
+				ticks++;
+				LOCK.notifyAll();
+			}
+		});
+	}
+
+	public static void waitTicks(int count) {
+		if (Minecraft.getInstance().isSameThread()) throw new IllegalStateException("waitTicks on the client thread");
+		synchronized (LOCK) {
+			long until = ticks + Math.max(1, count);
+			while (ticks < until) {
+				try {
+					LOCK.wait(1000);
+				} catch (InterruptedException e) {
+					throw new RuntimeException(e);
+				}
+			}
+		}
+	}
+
+	private static RuntimeException unwrap(Throwable t) {
+		while ((t instanceof ExecutionException || t instanceof java.util.concurrent.CompletionException) && t.getCause() != null) t = t.getCause();
+		if (t instanceof RuntimeException r) return r;
+		if (t instanceof Error e) throw e;
+		return new RuntimeException(t);
+	}
+
+	public static <T> T computeOnClient(Function<Minecraft, T> action) {
+		Minecraft client = Minecraft.getInstance();
+		if (client.isSameThread()) return action.apply(client);
+		CompletableFuture<T> future = new CompletableFuture<>();
+		client.execute(() -> {
+			try {
+				future.complete(action.apply(client));
+			} catch (Throwable t) {
+				future.completeExceptionally(t);
+			}
+		});
+		try {
+			return future.get();
+		} catch (Throwable t) {
+			throw unwrap(t);
+		}
+	}
+
+	public static void runOnClient(Consumer<Minecraft> action) {
+		computeOnClient(c -> {
+			action.accept(c);
+			return null;
+		});
+	}
+
+	public static <T> T onServer(MinecraftServer server, Function<MinecraftServer, T> action) {
+		if (server.isSameThread()) return action.apply(server);
+		CompletableFuture<T> future = new CompletableFuture<>();
+		server.execute(() -> {
+			try {
+				future.complete(action.apply(server));
+			} catch (Throwable t) {
+				future.completeExceptionally(t);
+			}
+		});
+		try {
+			return future.get();
+		} catch (Throwable t) {
+			throw unwrap(t);
+		}
+	}
+
+	public static void waitUntilClient(Predicate<Minecraft> condition, int timeout) {
+		for (int i = 0; i <= timeout; i++) {
+			if (computeOnClient(condition::test)) return;
+			waitTicks(1);
+		}
+		throw new AssertionError("Timed out waiting for the client");
+	}
+}
