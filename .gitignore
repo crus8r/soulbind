@@ -9,3 +9,6 @@ pack/*.mrpack
 __pycache__/
 bmc/pack/mods/
 bmc/pack/*.mrpack
+bmc/pack/all/
+bmc/pack/bmcmods/
+bmc/pack/testonly/
