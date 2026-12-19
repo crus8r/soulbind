@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "W": "minecraft:lightning_rod",
+    "C": "minecraft:glistering_melon_slice"
+  },
+  "pattern": [
+    "W",
+    "C",
+    "W"
+  ],
+  "result": {
+    "id": "omnispell:wand",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_wood": "lightning_rod",
+        "omni_core": "glistering_melon_slice"
+      },
+      "minecraft:item_name": "Lightning Rod Wand",
+      "minecraft:custom_model_data": {
+        "colors": [
+          13203023,
+          15913306
+        ]
+      }
+    }
+  }
+}

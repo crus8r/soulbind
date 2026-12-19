@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "W": "minecraft:lightning_rod",
+    "C": "minecraft:flint"
+  },
+  "pattern": [
+    "W",
+    "C",
+    "W"
+  ],
+  "result": {
+    "id": "omnispell:wand",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_wood": "lightning_rod",
+        "omni_core": "flint"
+      },
+      "minecraft:item_name": "Lightning Rod Wand",
+      "minecraft:custom_model_data": {
+        "colors": [
+          13203023,
+          5658198
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "omnispell:block/forest_gate"
+      }
+    }
+  ]
+}

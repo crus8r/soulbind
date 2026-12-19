@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "W": "minecraft:bone",
+    "C": "minecraft:snowball"
+  },
+  "pattern": [
+    "W",
+    "C",
+    "W"
+  ],
+  "result": {
+    "id": "omnispell:wand",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_wood": "bone",
+        "omni_core": "snowball"
+      },
+      "minecraft:item_name": "Bone Wand",
+      "minecraft:custom_model_data": {
+        "colors": [
+          14933963,
+          15923194
+        ]
+      }
+    }
+  }
+}

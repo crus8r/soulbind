@@ -1,0 +1,54 @@
+{
+	"schemaVersion": 1,
+	"id": "omnispell",
+	"version": "${version}",
+	"name": "Omnispell",
+	"description": "Craft your own spells from words of power. Includes the Soul Bind enchantment.",
+	"authors": [],
+	"license": "MIT",
+	"environment": "*",
+	"provides": [
+		"soulbind"
+	],
+	"entrypoints": {
+		"main": [
+			"com.soulbind.SoulBind",
+			"com.omnispell.Omnispell"
+		],
+		"client": [
+			"com.omnispell.client.OmnispellClient"
+		]
+	},
+	"mixins": [
+		"soulbind.mixins.json",
+		"omnispell.mixins.json"
+	],
+	"depends": {
+		"fabricloader": ">=0.16.0",
+		"minecraft": "~1.21.1",
+		"java": ">=21",
+		"fabric-api": "*"
+	},
+	"custom": {
+		"loom:injected_interfaces": {
+			"net/minecraft/class_1297": [
+				"com/omnispell/compat/EntityCompat"
+			],
+			"net/minecraft/class_1657": [
+				"com/omnispell/compat/PlayerCompat"
+			],
+			"net/minecraft/class_1937": [
+				"com/omnispell/compat/LevelCompat"
+			],
+			"net/minecraft/class_2487": [
+				"com/omnispell/compat/TagCompat"
+			],
+			"net/minecraft/class_2499": [
+				"com/omnispell/compat/ListTagCompat"
+			],
+			"net/minecraft/class_1309": [
+				"com/omnispell/compat/LivingCompat"
+			]
+		}
+	}
+}

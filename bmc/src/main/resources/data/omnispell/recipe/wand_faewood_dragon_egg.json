@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "W": "omnispell:faewood_planks",
+    "C": "minecraft:dragon_egg"
+  },
+  "pattern": [
+    "W",
+    "C",
+    "W"
+  ],
+  "result": {
+    "id": "omnispell:wand",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_wood": "faewood",
+        "omni_core": "dragon_egg"
+      },
+      "minecraft:item_name": "Faewood Wand",
+      "minecraft:custom_model_data": {
+        "colors": [
+          10125000,
+          2757176
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "omnispell:arcane_well",
+    "omnispell:waypoint",
+    "omnispell:alchemy_cauldron",
+    "omnispell:forest_gate"
+  ]
+}

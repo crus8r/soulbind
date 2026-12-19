@@ -1,0 +1,37 @@
+{
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:all_mods_loaded",
+      "values": [
+        "takesapillage"
+      ]
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "W": "minecraft:lightning_rod",
+    "C": "takesapillage:ravager_horn"
+  },
+  "pattern": [
+    "W",
+    "C",
+    "W"
+  ],
+  "result": {
+    "id": "omnispell:wand",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_wood": "lightning_rod",
+        "omni_core": "ravager_horn"
+      },
+      "minecraft:item_name": "Lightning Rod Wand",
+      "minecraft:custom_model_data": {
+        "colors": [
+          13203023,
+          7035466
+        ]
+      }
+    }
+  }
+}

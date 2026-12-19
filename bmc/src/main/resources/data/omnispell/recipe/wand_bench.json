@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "A": "minecraft:amethyst_shard",
+    "S": "minecraft:smithing_table",
+    "O": "minecraft:obsidian"
+  },
+  "pattern": [
+    "AAA",
+    "OSO",
+    "OOO"
+  ],
+  "result": {
+    "id": "omnispell:wand_bench"
+  }
+}

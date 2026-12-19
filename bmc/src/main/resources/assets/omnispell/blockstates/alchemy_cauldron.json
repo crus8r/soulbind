@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "contents=0": {
+      "model": "minecraft:block/cauldron"
+    },
+    "contents=1": {
+      "model": "omnispell:block/alchemy_cauldron_1"
+    },
+    "contents=2": {
+      "model": "omnispell:block/alchemy_cauldron_2"
+    },
+    "contents=3": {
+      "model": "omnispell:block/alchemy_cauldron_3"
+    },
+    "contents=4": {
+      "model": "omnispell:block/alchemy_cauldron_4"
+    },
+    "contents=5": {
+      "model": "omnispell:block/alchemy_cauldron_5"
+    },
+    "contents=6": {
+      "model": "omnispell:block/alchemy_cauldron_6"
+    },
+    "contents=7": {
+      "model": "omnispell:block/alchemy_cauldron_7"
+    },
+    "contents=8": {
+      "model": "omnispell:block/alchemy_cauldron_8"
+    },
+    "contents=9": {
+      "model": "omnispell:block/alchemy_cauldron_9"
+    }
+  }
+}

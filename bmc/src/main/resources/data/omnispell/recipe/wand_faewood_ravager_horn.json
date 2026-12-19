@@ -1,0 +1,37 @@
+{
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:all_mods_loaded",
+      "values": [
+        "takesapillage"
+      ]
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "W": "omnispell:faewood_planks",
+    "C": "takesapillage:ravager_horn"
+  },
+  "pattern": [
+    "W",
+    "C",
+    "W"
+  ],
+  "result": {
+    "id": "omnispell:wand",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_wood": "faewood",
+        "omni_core": "ravager_horn"
+      },
+      "minecraft:item_name": "Faewood Wand",
+      "minecraft:custom_model_data": {
+        "colors": [
+          10125000,
+          7035466
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "W": "minecraft:crimson_planks",
+    "C": "minecraft:spider_eye"
+  },
+  "pattern": [
+    "W",
+    "C",
+    "W"
+  ],
+  "result": {
+    "id": "omnispell:wand",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_wood": "crimson",
+        "omni_core": "spider_eye"
+      },
+      "minecraft:item_name": "Crimson Wand",
+      "minecraft:custom_model_data": {
+        "colors": [
+          8272470,
+          9183022
+        ]
+      }
+    }
+  }
+}

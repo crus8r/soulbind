@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "W": "omnispell:mythwood_planks",
+    "C": "minecraft:ghast_tear"
+  },
+  "pattern": [
+    "W",
+    "C",
+    "W"
+  ],
+  "result": {
+    "id": "omnispell:wand",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_wood": "mythwood",
+        "omni_core": "ghast_tear"
+      },
+      "minecraft:item_name": "Mythwood Wand",
+      "minecraft:custom_model_data": {
+        "colors": [
+          6963120,
+          13625062
+        ]
+      }
+    }
+  }
+}

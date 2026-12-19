@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "W": "minecraft:end_rod",
+    "C": "minecraft:quartz"
+  },
+  "pattern": [
+    "W",
+    "C",
+    "W"
+  ],
+  "result": {
+    "id": "omnispell:wand",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_wood": "end_rod",
+        "omni_core": "quartz"
+      },
+      "minecraft:item_name": "End Rod Wand",
+      "minecraft:custom_model_data": {
+        "colors": [
+          15920886,
+          15656670
+        ]
+      }
+    }
+  }
+}

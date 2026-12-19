@@ -1,0 +1,691 @@
+{
+ "arcanist": {
+  "1": [
+   {
+    "wants": {
+     "id": "minecraft:amethyst_shard",
+     "count": 8
+    },
+    "gives": {
+     "id": "minecraft:emerald"
+    },
+    "max_uses": 16,
+    "xp": 2,
+    "reputation_discount": 0.05
+   },
+   {
+    "wants": {
+     "id": "minecraft:paper",
+     "count": 20
+    },
+    "gives": {
+     "id": "minecraft:emerald"
+    },
+    "max_uses": 16,
+    "xp": 2,
+    "reputation_discount": 0.05
+   },
+   {
+    "wants": {
+     "id": "minecraft:emerald",
+     "count": 5
+    },
+    "gives": {
+     "id": "omnispell:word_scroll",
+     "components": {
+      "minecraft:custom_data": {
+       "omni_rarity": 1
+      },
+      "minecraft:item_name": "Common Word Scroll",
+      "minecraft:rarity": "common",
+      "minecraft:lore": [
+       {
+        "text": "Read it to learn a word of power.",
+        "color": "gray",
+        "italic": true
+       }
+      ]
+     }
+    },
+    "max_uses": 6,
+    "xp": 5,
+    "reputation_discount": 0.05
+   },
+   {
+    "wants": {
+     "id": "minecraft:emerald",
+     "count": 3
+    },
+    "gives": {
+     "id": "omnispell:arcane_potion"
+    },
+    "max_uses": 8,
+    "xp": 5,
+    "reputation_discount": 0.05
+   }
+  ],
+  "2": [
+   {
+    "wants": {
+     "id": "minecraft:lapis_lazuli",
+     "count": 10
+    },
+    "gives": {
+     "id": "minecraft:emerald"
+    },
+    "max_uses": 16,
+    "xp": 4,
+    "reputation_discount": 0.05
+   },
+   {
+    "wants": {
+     "id": "minecraft:glass_bottle",
+     "count": 9
+    },
+    "gives": {
+     "id": "minecraft:emerald"
+    },
+    "max_uses": 16,
+    "xp": 4,
+    "reputation_discount": 0.05
+   },
+   {
+    "wants": {
+     "id": "minecraft:emerald",
+     "count": 10
+    },
+    "gives": {
+     "id": "omnispell:word_scroll",
+     "components": {
+      "minecraft:custom_data": {
+       "omni_rarity": 2
+      },
+      "minecraft:item_name": "Uncommon Word Scroll",
+      "minecraft:rarity": "common",
+      "minecraft:lore": [
+       {
+        "text": "Read it to learn a word of power.",
+        "color": "gray",
+        "italic": true
+       }
+      ]
+     }
+    },
+    "max_uses": 5,
+    "xp": 10,
+    "reputation_discount": 0.05
+   },
+   {
+    "wants": {
+     "id": "minecraft:emerald",
+     "count": 6
+    },
+    "gives": {
+     "id": "minecraft:amethyst_shard",
+     "count": 4
+    },
+    "max_uses": 8,
+    "xp": 10,
+    "reputation_discount": 0.05
+   }
+  ],
+  "3": [
+   {
+    "wants": {
+     "id": "omnispell:fae_dust",
+     "count": 4
+    },
+    "gives": {
+     "id": "minecraft:emerald"
+    },
+    "max_uses": 16,
+    "xp": 6,
+    "reputation_discount": 0.05
+   },
+   {
+    "wants": {
+     "id": "minecraft:emerald",
+     "count": 20
+    },
+    "gives": {
+     "id": "omnispell:word_scroll",
+     "components": {
+      "minecraft:custom_data": {
+       "omni_rarity": 3
+      },
+      "minecraft:item_name": "Rare Word Scroll",
+      "minecraft:rarity": "uncommon",
+      "minecraft:lore": [
+       {
+        "text": "Read it to learn a word of power.",
+        "color": "gray",
+        "italic": true
+       }
+      ]
+     }
+    },
+    "max_uses": 1,
+    "xp": 15,
+    "reputation_discount": 0.05
+   },
+   {
+    "wants": {
+     "id": "minecraft:emerald",
+     "count": 16
+    },
+    "gives": {
+     "id": "omnispell:arcane_focus"
+    },
+    "max_uses": 1,
+    "xp": 15,
+    "reputation_discount": 0.05
+   },
+   {
+    "wants": {
+     "id": "minecraft:emerald",
+     "count": 18
+    },
+    "gives": {
+     "id": "minecraft:emerald",
+     "components": {
+      "minecraft:enchantments": {
+       "omnispell:fortune": 1
+      }
+     }
+    },
+    "max_uses": 1,
+    "xp": 15,
+    "reputation_discount": 0.05
+   },
+   {
+    "wants": {
+     "id": "minecraft:emerald",
+     "count": 18
+    },
+    "gives": {
+     "id": "minecraft:amethyst_shard",
+     "components": {
+      "minecraft:enchantments": {
+       "omnispell:flow": 2
+      }
+     }
+    },
+    "max_uses": 1,
+    "xp": 15,
+    "reputation_discount": 0.05
+   }
+  ],
+  "4": [
+   {
+    "wants": {
+     "id": "minecraft:ender_pearl",
+     "count": 2
+    },
+    "gives": {
+     "id": "minecraft:emerald"
+    },
+    "max_uses": 16,
+    "xp": 8,
+    "reputation_discount": 0.05
+   },
+   {
+    "wants": {
+     "id": "minecraft:emerald",
+     "count": 34
+    },
+    "gives": {
+     "id": "omnispell:word_scroll",
+     "components": {
+      "minecraft:custom_data": {
+       "omni_rarity": 4
+      },
+      "minecraft:item_name": "Ancient Word Scroll",
+      "minecraft:rarity": "rare",
+      "minecraft:lore": [
+       {
+        "text": "Read it to learn a word of power.",
+        "color": "gray",
+        "italic": true
+       }
+      ]
+     }
+    },
+    "max_uses": 1,
+    "xp": 20,
+    "reputation_discount": 0.05
+   },
+   {
+    "wants": {
+     "id": "minecraft:emerald",
+     "count": 30
+    },
+    "gives": {
+     "id": "minecraft:diamond",
+     "components": {
+      "minecraft:enchantments": {
+       "omnispell:warding": 2
+      }
+     }
+    },
+    "max_uses": 1,
+    "xp": 20,
+    "reputation_discount": 0.05
+   },
+   {
+    "wants": {
+     "id": "minecraft:emerald",
+     "count": 30
+    },
+    "gives": {
+     "id": "minecraft:echo_shard",
+     "components": {
+      "minecraft:enchantments": {
+       "omnispell:leech": 2
+      }
+     }
+    },
+    "max_uses": 1,
+    "xp": 20,
+    "reputation_discount": 0.05
+   },
+   {
+    "wants": {
+     "id": "minecraft:emerald",
+     "count": 28
+    },
+    "gives": {
+     "id": "minecraft:quartz",
+     "components": {
+      "minecraft:enchantments": {
+       "omnispell:potency": 2
+      }
+     }
+    },
+    "max_uses": 1,
+    "xp": 20,
+    "reputation_discount": 0.05
+   }
+  ],
+  "5": [
+   {
+    "wants": {
+     "id": "minecraft:emerald",
+     "count": 56
+    },
+    "gives": {
+     "id": "omnispell:word_scroll",
+     "components": {
+      "minecraft:custom_data": {
+       "omni_rarity": 5
+      },
+      "minecraft:item_name": "Forbidden Word Scroll",
+      "minecraft:rarity": "epic",
+      "minecraft:lore": [
+       {
+        "text": "Read it to learn a word of power.",
+        "color": "gray",
+        "italic": true
+       }
+      ]
+     }
+    },
+    "max_uses": 1,
+    "xp": 25,
+    "reputation_discount": 0.05
+   },
+   {
+    "wants": {
+     "id": "minecraft:emerald",
+     "count": 48
+    },
+    "gives": {
+     "id": "omnispell:word_scroll",
+     "components": {
+      "minecraft:custom_data": {
+       "omni_type": "conjuration"
+      },
+      "minecraft:item_name": "Treatise on Conjuration",
+      "minecraft:rarity": "epic"
+     }
+    },
+    "max_uses": 1,
+    "xp": 25,
+    "reputation_discount": 0.05
+   },
+   {
+    "wants": {
+     "id": "minecraft:emerald",
+     "count": 52
+    },
+    "gives": {
+     "id": "omnispell:word_scroll",
+     "components": {
+      "minecraft:custom_data": {
+       "omni_word": "charge:Sparsus (Area of effect)"
+      },
+      "minecraft:item_name": "Scroll of Sparsus",
+      "minecraft:rarity": "epic"
+     }
+    },
+    "max_uses": 1,
+    "xp": 25,
+    "reputation_discount": 0.05
+   },
+   {
+    "wants": {
+     "id": "minecraft:emerald",
+     "count": 44
+    },
+    "gives": {
+     "id": "minecraft:diamond",
+     "components": {
+      "minecraft:enchantments": {
+       "omnispell:vigor": 3
+      }
+     }
+    },
+    "max_uses": 1,
+    "xp": 25,
+    "reputation_discount": 0.05
+   }
+  ]
+ },
+ "cleric": {
+  "2": [
+   {
+    "gives": {
+     "id": "omnispell:arcane_potion"
+    },
+    "max_uses": 8,
+    "reputation_discount": 0.05,
+    "xp": 10,
+    "wants": {
+     "id": "minecraft:emerald",
+     "count": 4
+    }
+   }
+  ],
+  "4": [
+   {
+    "gives": {
+     "id": "omnispell:word_scroll",
+     "components": {
+      "minecraft:custom_data": {
+       "omni_rarity": 2
+      },
+      "minecraft:item_name": "Uncommon Word Scroll",
+      "minecraft:rarity": "common",
+      "minecraft:lore": [
+       {
+        "text": "Read it to learn a word of power.",
+        "color": "gray",
+        "italic": true
+       }
+      ]
+     }
+    },
+    "max_uses": 3,
+    "reputation_discount": 0.05,
+    "xp": 10,
+    "wants": {
+     "id": "minecraft:emerald",
+     "count": 14
+    }
+   }
+  ],
+  "5": [
+   {
+    "gives": {
+     "id": "omnispell:word_scroll",
+     "components": {
+      "minecraft:custom_data": {
+       "omni_rarity": 3
+      },
+      "minecraft:item_name": "Rare Word Scroll",
+      "minecraft:rarity": "uncommon",
+      "minecraft:lore": [
+       {
+        "text": "Read it to learn a word of power.",
+        "color": "gray",
+        "italic": true
+       }
+      ]
+     }
+    },
+    "max_uses": 1,
+    "reputation_discount": 0.05,
+    "xp": 10,
+    "wants": {
+     "id": "minecraft:emerald",
+     "count": 28
+    }
+   }
+  ]
+ },
+ "librarian": {
+  "1": [
+   {
+    "gives": {
+     "id": "omnispell:word_scroll",
+     "components": {
+      "minecraft:custom_data": {
+       "omni_rarity": 1
+      },
+      "minecraft:item_name": "Common Word Scroll",
+      "minecraft:rarity": "common",
+      "minecraft:lore": [
+       {
+        "text": "Read it to learn a word of power.",
+        "color": "gray",
+        "italic": true
+       }
+      ]
+     }
+    },
+    "max_uses": 4,
+    "reputation_discount": 0.05,
+    "xp": 10,
+    "wants": {
+     "id": "minecraft:emerald",
+     "count": 6
+    }
+   }
+  ],
+  "2": [
+   {
+    "gives": {
+     "id": "omnispell:word_scroll",
+     "components": {
+      "minecraft:custom_data": {
+       "omni_rarity": 1
+      },
+      "minecraft:item_name": "Common Word Scroll",
+      "minecraft:rarity": "common",
+      "minecraft:lore": [
+       {
+        "text": "Read it to learn a word of power.",
+        "color": "gray",
+        "italic": true
+       }
+      ]
+     }
+    },
+    "max_uses": 6,
+    "reputation_discount": 0.05,
+    "xp": 10,
+    "wants": {
+     "id": "minecraft:emerald",
+     "count": 5
+    }
+   }
+  ],
+  "3": [
+   {
+    "gives": {
+     "id": "omnispell:word_scroll",
+     "components": {
+      "minecraft:custom_data": {
+       "omni_rarity": 2
+      },
+      "minecraft:item_name": "Uncommon Word Scroll",
+      "minecraft:rarity": "common",
+      "minecraft:lore": [
+       {
+        "text": "Read it to learn a word of power.",
+        "color": "gray",
+        "italic": true
+       }
+      ]
+     }
+    },
+    "max_uses": 4,
+    "reputation_discount": 0.05,
+    "xp": 10,
+    "wants": {
+     "id": "minecraft:emerald",
+     "count": 12
+    }
+   }
+  ],
+  "4": [
+   {
+    "gives": {
+     "id": "omnispell:word_scroll",
+     "components": {
+      "minecraft:custom_data": {
+       "omni_rarity": 3
+      },
+      "minecraft:item_name": "Rare Word Scroll",
+      "minecraft:rarity": "uncommon",
+      "minecraft:lore": [
+       {
+        "text": "Read it to learn a word of power.",
+        "color": "gray",
+        "italic": true
+       }
+      ]
+     }
+    },
+    "max_uses": 1,
+    "reputation_discount": 0.05,
+    "xp": 10,
+    "wants": {
+     "id": "minecraft:emerald",
+     "count": 24
+    }
+   }
+  ],
+  "5": [
+   {
+    "gives": {
+     "id": "omnispell:word_scroll",
+     "components": {
+      "minecraft:custom_data": {
+       "omni_rarity": 4
+      },
+      "minecraft:item_name": "Ancient Word Scroll",
+      "minecraft:rarity": "rare",
+      "minecraft:lore": [
+       {
+        "text": "Read it to learn a word of power.",
+        "color": "gray",
+        "italic": true
+       }
+      ]
+     }
+    },
+    "max_uses": 1,
+    "reputation_discount": 0.05,
+    "xp": 10,
+    "wants": {
+     "id": "minecraft:emerald",
+     "count": 40
+    }
+   }
+  ]
+ },
+ "wandering_trader": {
+  "1": [
+   {
+    "gives": {
+     "id": "omnispell:word_scroll",
+     "components": {
+      "minecraft:custom_data": {
+       "omni_rarity": 2
+      },
+      "minecraft:item_name": "Uncommon Word Scroll",
+      "minecraft:rarity": "common",
+      "minecraft:lore": [
+       {
+        "text": "Read it to learn a word of power.",
+        "color": "gray",
+        "italic": true
+       }
+      ]
+     }
+    },
+    "max_uses": 2,
+    "reputation_discount": 0.05,
+    "xp": 10,
+    "wants": {
+     "id": "minecraft:emerald",
+     "count": 10
+    }
+   }
+  ],
+  "2": [
+   {
+    "gives": {
+     "id": "omnispell:word_scroll",
+     "components": {
+      "minecraft:custom_data": {
+       "omni_rarity": 3
+      },
+      "minecraft:item_name": "Rare Word Scroll",
+      "minecraft:rarity": "uncommon",
+      "minecraft:lore": [
+       {
+        "text": "Read it to learn a word of power.",
+        "color": "gray",
+        "italic": true
+       }
+      ]
+     }
+    },
+    "max_uses": 1,
+    "reputation_discount": 0.05,
+    "xp": 10,
+    "wants": {
+     "id": "minecraft:emerald",
+     "count": 20
+    }
+   },
+   {
+    "gives": {
+     "id": "omnispell:word_scroll",
+     "components": {
+      "minecraft:custom_data": {
+       "omni_rarity": 4
+      },
+      "minecraft:item_name": "Ancient Word Scroll",
+      "minecraft:rarity": "rare",
+      "minecraft:lore": [
+       {
+        "text": "Read it to learn a word of power.",
+        "color": "gray",
+        "italic": true
+       }
+      ]
+     }
+    },
+    "max_uses": 1,
+    "reputation_discount": 0.05,
+    "xp": 10,
+    "wants": {
+     "id": "minecraft:emerald",
+     "count": 36
+    }
+   }
+  ]
+ }
+}

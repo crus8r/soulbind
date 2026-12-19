@@ -1,0 +1,16 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "omnispell:item/wizard_robe",
+    "tints": [
+      {
+        "type": "minecraft:dye",
+        "default": -6305385
+      },
+      {
+        "type": "minecraft:constant",
+        "value": -1
+      }
+    ]
+  }
+}
