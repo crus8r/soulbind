@@ -2,8 +2,12 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "W": "minecraft:spruce_planks",
-    "C": "minecraft:breeze_rod"
+    "W": {
+      "item": "minecraft:spruce_planks"
+    },
+    "C": {
+      "item": "minecraft:breeze_rod"
+    }
   },
   "pattern": [
     "W",
@@ -17,13 +21,11 @@
         "omni_wood": "spruce",
         "omni_core": "breeze_rod"
       },
-      "minecraft:item_name": "Spruce Wand",
-      "minecraft:custom_model_data": {
-        "colors": [
-          8018483,
-          12175336
-        ]
-      }
+      "minecraft:item_name": "{\"text\": \"Spruce Wand\"}",
+      "omnispell:tints": [
+        8018483,
+        12175336
+      ]
     }
   }
 }

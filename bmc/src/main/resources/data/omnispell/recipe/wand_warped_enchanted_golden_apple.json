@@ -2,8 +2,12 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "W": "minecraft:warped_planks",
-    "C": "minecraft:enchanted_golden_apple"
+    "W": {
+      "item": "minecraft:warped_planks"
+    },
+    "C": {
+      "item": "minecraft:enchanted_golden_apple"
+    }
   },
   "pattern": [
     "W",
@@ -17,13 +21,11 @@
         "omni_wood": "warped",
         "omni_core": "enchanted_golden_apple"
       },
-      "minecraft:item_name": "Warped Wand",
-      "minecraft:custom_model_data": {
-        "colors": [
-          3769218,
-          16245339
-        ]
-      }
+      "minecraft:item_name": "{\"text\": \"Warped Wand\"}",
+      "omnispell:tints": [
+        3769218,
+        16245339
+      ]
     }
   }
 }

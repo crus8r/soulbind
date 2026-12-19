@@ -10,8 +10,12 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "W": "minecraft:jungle_planks",
-    "C": "takesapillage:ravager_horn"
+    "W": {
+      "item": "minecraft:jungle_planks"
+    },
+    "C": {
+      "item": "takesapillage:ravager_horn"
+    }
   },
   "pattern": [
     "W",
@@ -25,13 +29,11 @@
         "omni_wood": "jungle",
         "omni_core": "ravager_horn"
       },
-      "minecraft:item_name": "Jungle Wand",
-      "minecraft:custom_model_data": {
-        "colors": [
-          12093284,
-          7035466
-        ]
-      }
+      "minecraft:item_name": "{\"text\": \"Jungle Wand\"}",
+      "omnispell:tints": [
+        12093284,
+        7035466
+      ]
     }
   }
 }

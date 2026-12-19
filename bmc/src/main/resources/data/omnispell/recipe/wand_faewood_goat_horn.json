@@ -2,8 +2,12 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "W": "omnispell:faewood_planks",
-    "C": "minecraft:goat_horn"
+    "W": {
+      "item": "omnispell:faewood_planks"
+    },
+    "C": {
+      "item": "minecraft:goat_horn"
+    }
   },
   "pattern": [
     "W",
@@ -17,13 +21,11 @@
         "omni_wood": "faewood",
         "omni_core": "goat_horn"
       },
-      "minecraft:item_name": "Faewood Wand",
-      "minecraft:custom_model_data": {
-        "colors": [
-          10125000,
-          13221800
-        ]
-      }
+      "minecraft:item_name": "{\"text\": \"Faewood Wand\"}",
+      "omnispell:tints": [
+        10125000,
+        13221800
+      ]
     }
   }
 }

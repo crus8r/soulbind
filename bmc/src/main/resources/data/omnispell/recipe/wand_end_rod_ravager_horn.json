@@ -10,8 +10,12 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "W": "minecraft:end_rod",
-    "C": "takesapillage:ravager_horn"
+    "W": {
+      "item": "minecraft:end_rod"
+    },
+    "C": {
+      "item": "takesapillage:ravager_horn"
+    }
   },
   "pattern": [
     "W",
@@ -25,13 +29,11 @@
         "omni_wood": "end_rod",
         "omni_core": "ravager_horn"
       },
-      "minecraft:item_name": "End Rod Wand",
-      "minecraft:custom_model_data": {
-        "colors": [
-          15920886,
-          7035466
-        ]
-      }
+      "minecraft:item_name": "{\"text\": \"End Rod Wand\"}",
+      "omnispell:tints": [
+        15920886,
+        7035466
+      ]
     }
   }
 }

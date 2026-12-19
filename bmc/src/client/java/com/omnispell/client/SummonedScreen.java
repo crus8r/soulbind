@@ -8,10 +8,9 @@ import com.omnispell.waypoint.Waypoints;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
 /**
@@ -92,7 +91,7 @@ public class SummonedScreen extends Screen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partial) {
+	public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
 		Font font = Minecraft.getInstance().font;
 		g.fill(px, py, px + PW, py + ph, 0xF0141824);
 		g.outline(px, py, PW, ph, 0xFFB48CFF);
@@ -123,18 +122,18 @@ public class SummonedScreen extends Screen {
 			if (!realmOk[i] && mouseX >= bx && mouseX < bx + 106 && mouseY >= by && mouseY < by + 18) hover = realmWhy[i];
 		}
 		if (!hover.isEmpty()) g.text(font, hover, px + 10, py + ph - 14, 0xFFD8E0F0, false);
-		super.extractRenderState(g, mouseX, mouseY, partial);
+		super.render(g, mouseX, mouseY, partial);
 	}
 
 	@Override
-	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+	public boolean mouseClicked(double mouseX, double mouseY, int button) {
 		for (int i = 0; i < Waypoints.COLORS.length; i++) {
 			int cx = cellX(i), cy = cellY(i);
-			if (counts[i] > 0 && event.x() >= cx && event.x() < cx + CW - 6 && event.y() >= cy && event.y() < cy + 16) {
+			if (counts[i] > 0 && mouseX >= cx && mouseX < cx + CW - 6 && mouseY >= cy && mouseY < cy + 16) {
 				choose("c", i);
 				return true;
 			}
 		}
-		return super.mouseClicked(event, doubleClick);
+		return super.mouseClicked(mouseX, mouseY, button);
 	}
 }

@@ -2,8 +2,12 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "W": "minecraft:mangrove_planks",
-    "C": "minecraft:spyglass"
+    "W": {
+      "item": "minecraft:mangrove_planks"
+    },
+    "C": {
+      "item": "minecraft:spyglass"
+    }
   },
   "pattern": [
     "W",
@@ -17,13 +21,11 @@
         "omni_wood": "mangrove",
         "omni_core": "spyglass"
       },
-      "minecraft:item_name": "Mangrove Wand",
-      "minecraft:custom_model_data": {
-        "colors": [
-          8074806,
-          13208142
-        ]
-      }
+      "minecraft:item_name": "{\"text\": \"Mangrove Wand\"}",
+      "omnispell:tints": [
+        8074806,
+        13208142
+      ]
     }
   }
 }

@@ -4,8 +4,8 @@ import com.omnispell.Omnispell;
 import com.omnispell.familiar.FamiliarEntity;
 import com.omnispell.familiar.Familiars;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
-import net.minecraft.client.model.EntityModel;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityModelLayerRegistry;
+import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -15,7 +15,6 @@ import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
-import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
@@ -32,12 +31,8 @@ public final class FamiliarRender {
 	}
 
 	public static void register() {
-		ModelLayerRegistry.registerModelLayer(LAYER, FamiliarRender::layer);
+		EntityModelLayerRegistry.registerModelLayer(LAYER, FamiliarRender::layer);
 		EntityRendererRegistry.register(Familiars.TYPE, Renderer::new);
-	}
-
-	public static final class State extends LivingEntityRenderState {
-		public String species = "griffin";
 	}
 
 	static LayerDefinition layer() {
@@ -64,12 +59,13 @@ public final class FamiliarRender {
 		return LayerDefinition.create(mesh, 64, 64);
 	}
 
-	public static final class Model extends EntityModel<State> {
+	public static final class Model extends HierarchicalModel<FamiliarEntity> {
+		private final ModelPart root;
 		private final ModelPart body, head, snout, beak, ears, horns, antlers, crest, wingLeft, wingRight, tail, shell, orb;
 		private final ModelPart[] legs;
 
 		public Model(ModelPart root) {
-			super(root);
+			this.root = root;
 			body = root.getChild("body");
 			head = root.getChild("head");
 			snout = head.getChild("snout");
@@ -87,10 +83,14 @@ public final class FamiliarRender {
 		}
 
 		@Override
-		public void setupAnim(State state) {
-			super.setupAnim(state);
-			resetPose();
-			String species = state.species == null ? "griffin" : state.species;
+		public ModelPart root() {
+			return root;
+		}
+
+		@Override
+		public void setupAnim(FamiliarEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
+			root.getAllParts().forEach(ModelPart::resetPose);
+			String species = entity.species() == null ? "griffin" : entity.species();
 			boolean wisp = species.equals("wisp");
 			boolean bird = species.equals("phoenix");
 			boolean winged = species.equals("griffin") || bird || species.equals("drake");
@@ -157,46 +157,35 @@ public final class FamiliarRender {
 			}
 
 			// Movement.
-			float swing = Mth.cos(state.walkAnimationPos * 0.6662f) * 1.2f * Math.min(1f, state.walkAnimationSpeed);
+			float swing = Mth.cos(limbSwing * 0.6662f) * 1.2f * Math.min(1f, limbSwingAmount);
 			legs[0].xRot = swing;
 			legs[1].xRot = -swing;
 			legs[2].xRot = -swing;
 			legs[3].xRot = swing;
-			head.yRot = state.yRot * Mth.DEG_TO_RAD;
-			head.xRot = state.xRot * Mth.DEG_TO_RAD;
-			float moving = Math.min(1f, state.walkAnimationSpeed);
-			float flap = Mth.sin(state.ageInTicks * (0.15f + 0.35f * moving));
+			head.yRot = netHeadYaw * Mth.DEG_TO_RAD;
+			head.xRot = headPitch * Mth.DEG_TO_RAD;
+			float moving = Math.min(1f, limbSwingAmount);
+			float flap = Mth.sin(ageInTicks * (0.15f + 0.35f * moving));
 			float fold = bird ? 0.35f : 0.9f; // a griffin and a drake hold their wings half folded; a phoenix holds them out
 			wingLeft.zRot = -fold * (1f - moving) - flap * (0.15f + 0.45f * moving) - (bird ? 0.2f : 0f);
 			wingRight.zRot = -wingLeft.zRot;
-			tail.xRot = (species.equals("direwolf") ? -0.2f : bird ? 0.35f : -0.45f) + Mth.sin(state.ageInTicks * 0.1f) * 0.06f;
-			tail.yRot = Mth.sin(state.ageInTicks * (species.equals("direwolf") ? 0.4f : 0.12f)) * (species.equals("direwolf") ? 0.35f : 0.12f);
+			tail.xRot = (species.equals("direwolf") ? -0.2f : bird ? 0.35f : -0.45f) + Mth.sin(ageInTicks * 0.1f) * 0.06f;
+			tail.yRot = Mth.sin(ageInTicks * (species.equals("direwolf") ? 0.4f : 0.12f)) * (species.equals("direwolf") ? 0.35f : 0.12f);
 			if (wisp) {
-				orb.y += Mth.sin(state.ageInTicks * 0.12f) * 1.5f - 3f;
-				orb.yRot = state.ageInTicks * 0.05f;
+				orb.y += Mth.sin(ageInTicks * 0.12f) * 1.5f - 3f;
+				orb.yRot = ageInTicks * 0.05f;
 			}
 		}
 	}
 
-	public static final class Renderer extends MobRenderer<FamiliarEntity, State, Model> {
+	public static final class Renderer extends MobRenderer<FamiliarEntity, Model> {
 		public Renderer(EntityRendererProvider.Context context) {
 			super(context, new Model(context.bakeLayer(LAYER)), 0.35f);
 		}
 
 		@Override
-		public State createRenderState() {
-			return new State();
-		}
-
-		@Override
-		public void extractRenderState(FamiliarEntity entity, State state, float partialTick) {
-			super.extractRenderState(entity, state, partialTick);
-			state.species = entity.species();
-		}
-
-		@Override
-		public ResourceLocation getTextureLocation(State state) {
-			String species = Familiars.SPECIES.containsKey(state.species) ? state.species : "griffin";
+		public ResourceLocation getTextureLocation(FamiliarEntity entity) {
+			String species = Familiars.SPECIES.containsKey(entity.species()) ? entity.species() : "griffin";
 			return Omnispell.id("textures/entity/familiar/" + species + ".png");
 		}
 	}

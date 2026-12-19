@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(Entity.class)
 public abstract class InertEntityMixin {
 	@Inject(method = "canBeCollidedWith", at = @At("HEAD"), cancellable = true)
-	private void omnispell$stoneIsSolid(Entity other, CallbackInfoReturnable<Boolean> cir) {
+	private void omnispell$stoneIsSolid(CallbackInfoReturnable<Boolean> cir) {
 		if (com.omnispell.spell.Transfigure.solid((Entity) (Object) this)) cir.setReturnValue(true);
 	}
 

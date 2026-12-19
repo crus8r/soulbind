@@ -2,8 +2,12 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "W": "minecraft:dark_oak_planks",
-    "C": "minecraft:recovery_compass"
+    "W": {
+      "item": "minecraft:dark_oak_planks"
+    },
+    "C": {
+      "item": "minecraft:recovery_compass"
+    }
   },
   "pattern": [
     "W",
@@ -17,13 +21,11 @@
         "omni_wood": "dark_oak",
         "omni_core": "recovery_compass"
       },
-      "minecraft:item_name": "Dark Oak Wand",
-      "minecraft:custom_model_data": {
-        "colors": [
-          5190168,
-          2059891
-        ]
-      }
+      "minecraft:item_name": "{\"text\": \"Dark Oak Wand\"}",
+      "omnispell:tints": [
+        5190168,
+        2059891
+      ]
     }
   }
 }

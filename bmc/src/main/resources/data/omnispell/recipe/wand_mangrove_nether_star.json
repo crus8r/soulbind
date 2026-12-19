@@ -2,8 +2,12 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "W": "minecraft:mangrove_planks",
-    "C": "minecraft:nether_star"
+    "W": {
+      "item": "minecraft:mangrove_planks"
+    },
+    "C": {
+      "item": "minecraft:nether_star"
+    }
   },
   "pattern": [
     "W",
@@ -17,13 +21,11 @@
         "omni_wood": "mangrove",
         "omni_core": "nether_star"
       },
-      "minecraft:item_name": "Mangrove Wand",
-      "minecraft:custom_model_data": {
-        "colors": [
-          8074806,
-          16185544
-        ]
-      }
+      "minecraft:item_name": "{\"text\": \"Mangrove Wand\"}",
+      "omnispell:tints": [
+        8074806,
+        16185544
+      ]
     }
   }
 }

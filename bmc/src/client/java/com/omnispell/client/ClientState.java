@@ -31,15 +31,10 @@ public final class ClientState {
 	public static double cacheX, cacheY, cacheZ;
 	/** Conjured creatures' colours, by entity id, as the server sent them. Lightened so the creature's markings still show. */
 	public static final java.util.Map<Integer, Integer> conjureTints = new java.util.HashMap<>();
-	/** The render states this frame that belong to a tinted creature. */
-	public static final java.util.Map<Object, Integer> tintedStates = new java.util.WeakHashMap<>();
-	/** Conjured creatures' elements, by entity id, for the markings they wear; and the render states that wear them. */
+	/** Conjured creatures' elements, by entity id, for the markings they wear. */
 	public static final java.util.Map<Integer, String> conjureElements = new java.util.HashMap<>();
-	public static final java.util.Map<Object, String> elementStates = new java.util.WeakHashMap<>();
 	/** Other players' corruption, by entity id, as the server sent it. */
 	public static final java.util.Map<Integer, Integer> corruptionLevels = new java.util.HashMap<>();
-	/** The render states this frame that belong to a player with veins, and which stage. */
-	public static final java.util.Map<Object, Integer> veinStates = new java.util.WeakHashMap<>();
 
 	/** How corrupted a player looks: your own from your vitals, anyone else's from the server's word. */
 	public static int corruptionOf(net.minecraft.world.entity.Entity entity) {
@@ -66,11 +61,8 @@ public final class ClientState {
 	public static void forgetCreatures() {
 		conjureTints.clear();
 		com.omnispell.spell.Conjuring.CLIENT_CONJURED.clear();
-		tintedStates.clear();
 		conjureElements.clear();
-		elementStates.clear();
 		corruptionLevels.clear();
-		veinStates.clear();
 		shrouded.clear();
 	}
 

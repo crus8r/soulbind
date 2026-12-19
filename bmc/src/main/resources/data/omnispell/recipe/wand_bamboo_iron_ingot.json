@@ -2,8 +2,12 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "W": "minecraft:bamboo_planks",
-    "C": "minecraft:iron_ingot"
+    "W": {
+      "item": "minecraft:bamboo_planks"
+    },
+    "C": {
+      "item": "minecraft:iron_ingot"
+    }
   },
   "pattern": [
     "W",
@@ -17,13 +21,11 @@
         "omni_wood": "bamboo",
         "omni_core": "iron_ingot"
       },
-      "minecraft:item_name": "Bamboo Wand",
-      "minecraft:custom_model_data": {
-        "colors": [
-          13876570,
-          14211288
-        ]
-      }
+      "minecraft:item_name": "{\"text\": \"Bamboo Wand\"}",
+      "omnispell:tints": [
+        13876570,
+        14211288
+      ]
     }
   }
 }

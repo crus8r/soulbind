@@ -2,8 +2,12 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "W": "minecraft:jungle_planks",
-    "C": "minecraft:recovery_compass"
+    "W": {
+      "item": "minecraft:jungle_planks"
+    },
+    "C": {
+      "item": "minecraft:recovery_compass"
+    }
   },
   "pattern": [
     "W",
@@ -17,13 +21,11 @@
         "omni_wood": "jungle",
         "omni_core": "recovery_compass"
       },
-      "minecraft:item_name": "Jungle Wand",
-      "minecraft:custom_model_data": {
-        "colors": [
-          12093284,
-          2059891
-        ]
-      }
+      "minecraft:item_name": "{\"text\": \"Jungle Wand\"}",
+      "omnispell:tints": [
+        12093284,
+        2059891
+      ]
     }
   }
 }

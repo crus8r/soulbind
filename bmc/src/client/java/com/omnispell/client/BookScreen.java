@@ -9,10 +9,9 @@ import com.omnispell.spell.SpellCrafting;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
@@ -178,7 +177,7 @@ public class BookScreen extends Screen {
 		return mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h;
 	}
 
-	private void button(GuiGraphicsExtractor g, int x, int y, int w, int h, String label, boolean enabled, boolean lit, Runnable action) {
+	private void button(GuiGraphics g, int x, int y, int w, int h, String label, boolean enabled, boolean lit, Runnable action) {
 		boolean hover = enabled && over(x, y, w, h);
 		g.fill(x, y, x + w, y + h, lit ? 0xFF2A3E78 : hover ? 0xFF222C4A : INSET);
 		g.outline(x, y, w, h, lit ? ACCENT : hover ? 0xFF5A6AA0 : LINE);
@@ -192,7 +191,7 @@ public class BookScreen extends Screen {
 		return f.plainSubstrByWidth(text, Math.max(4, width - f.width("…"))) + "…";
 	}
 
-	private int wrapped(GuiGraphicsExtractor g, String text, int x, int y, int width, int color) {
+	private int wrapped(GuiGraphics g, String text, int x, int y, int width, int color) {
 		for (FormattedCharSequence line : font().split(Component.literal(text), width)) {
 			g.text(font(), line, x, y, color, false);
 			y += 10;
@@ -222,7 +221,7 @@ public class BookScreen extends Screen {
 	// ------------------------------------------------------------------ frame
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float partial) {
+	public void render(GuiGraphics g, int mx, int my, float partial) {
 		mouseX = mx;
 		mouseY = my;
 		regions.clear();
@@ -265,13 +264,13 @@ public class BookScreen extends Screen {
 			g.text(font(), fit(ClientState.message, pw - 16), px + 8, py + ph - 12, ClientState.messageOk ? GOOD : BAD, false);
 		}
 
-		super.extractRenderState(g, mx, my, partial);
+		super.render(g, mx, my, partial);
 		if (tooltip != null) g.setComponentTooltipForNextFrame(font(), tooltip, mx, my);
 	}
 
 	// ------------------------------------------------------------------ dictionary
 
-	private void dictionary(GuiGraphicsExtractor g) {
+	private void dictionary(GuiGraphics g) {
 		search.setY(py + 30);
 		int x = px + 8, y = py + 30;
 		int bw = 37;
@@ -372,7 +371,7 @@ public class BookScreen extends Screen {
 		return have < (wordType.equals("attribute") ? 2 : 1); // empty slots cost nothing: the wand's limit is on the words actually used
 	}
 
-	private void craft(GuiGraphicsExtractor g) {
+	private void craft(GuiGraphics g) {
 		if (ClientState.pending != null) {
 			pending(g);
 			return;
@@ -592,7 +591,7 @@ public class BookScreen extends Screen {
 	}
 
 	/** The ritual screen: its kind, its parts on the left, and on the right the words or book spells for the part in hand. */
-	private void ritual(GuiGraphicsExtractor g) {
+	private void ritual(GuiGraphics g) {
 		int sx = px + 8, sw = 150;
 		// the kind of ritual
 		int kw = (sw - 6) / 4;
@@ -852,7 +851,7 @@ public class BookScreen extends Screen {
 		return out;
 	}
 
-	private void pending(GuiGraphicsExtractor g) {
+	private void pending(GuiGraphics g) {
 		Spell spell = ClientState.pending;
 		int x = px + 16, y = py + 34, w = pw - 32;
 		g.centeredText(font(), "A NEW SPELL", px + pw / 2, y, DIM);
@@ -864,7 +863,7 @@ public class BookScreen extends Screen {
 	}
 
 	/** Draws a spell's name, tier line, description and effect. Returns the y below the text. */
-	private int spellDetails(GuiGraphicsExtractor g, Spell spell, int x, int y, int w, int maxY) {
+	private int spellDetails(GuiGraphics g, Spell spell, int x, int y, int w, int maxY) {
 		g.text(font(), fit(spell.nickname == null || spell.nickname.isBlank() ? spell.name : spell.nickname + "  (" + spell.name + ")", w), x, y, SpellLook.tierColor(spell.tier), false);
 		y += 12;
 		String typeName = spell.isRitual() ? "Ritual · " + com.omnispell.spell.Ritual.kindName(com.omnispell.spell.Ritual.kind(spell))
@@ -931,7 +930,7 @@ public class BookScreen extends Screen {
 	}
 
 	/** Two rows under the spell list: which folder is shown, and what can be done with it. */
-	private void folderBar(GuiGraphicsExtractor g, int x, int y, int w, com.omnispell.player.PlayerData.Folder viewing) {
+	private void folderBar(GuiGraphics g, int x, int y, int w, com.omnispell.player.PlayerData.Folder viewing) {
 		String title = viewing == null ? "Spellbook" : viewing.name;
 		button(g, x, y, 14, 12, "<", !ClientState.folders.isEmpty(), false, () -> {
 			List<com.omnispell.player.PlayerData.Folder> folders = ClientState.folders;
@@ -991,13 +990,13 @@ public class BookScreen extends Screen {
 	/** The legacy spell whose Forget was clicked once: a second click forgets it for good. */
 	private String confirmForget;
 
-	private void spellbook(GuiGraphicsExtractor g) {
+	private void spellbook(GuiGraphics g) {
 		moveMenu = null;
 		spellbookPage(g);
 		if (moveMenu != null) moveMenu.run();
 	}
 
-	private void spellbookPage(GuiGraphicsExtractor g) {
+	private void spellbookPage(GuiGraphics g) {
 		com.omnispell.player.PlayerData.Folder viewing = null;
 		for (com.omnispell.player.PlayerData.Folder folder : ClientState.folders) if (folder.name.equalsIgnoreCase(viewFolder)) viewing = folder;
 		if (viewing == null) viewFolder = null;
@@ -1259,7 +1258,7 @@ public class BookScreen extends Screen {
 	/** How far the guide's (or the lore's) list of sections is scrolled: it is longer than the page. */
 	private static int sectionScroll;
 
-	private void guide(GuiGraphicsExtractor g, Map<String, List<String>> sections, boolean lore) {
+	private void guide(GuiGraphics g, Map<String, List<String>> sections, boolean lore) {
 		String current = lore ? loreSection : guideSection;
 		int lx = px + 8, top = py + 32, lw = 104;
 		int bottom = py + ph - 16;
@@ -1297,7 +1296,7 @@ public class BookScreen extends Screen {
 
 	// ------------------------------------------------------------------ bosses
 
-	private void bosses(GuiGraphicsExtractor g) {
+	private void bosses(GuiGraphics g) {
 		int x = px + 10, top = py + 30, w = pw - 20, bottom = py + ph - 16;
 		g.enableScissor(px + 4, top, px + pw - 4, bottom);
 		int y = top + 2 - detailScroll * 10;
@@ -1356,29 +1355,29 @@ public class BookScreen extends Screen {
 	// ------------------------------------------------------------------ input
 
 	@Override
-	public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
+	public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
 		if (capturing >= 0) {
 			net.minecraft.client.KeyMapping mapping = OmnispellClient.CAST[capturing];
-			if (!event.isEscape()) {
-				boolean clear = event.key() == com.mojang.blaze3d.platform.InputConstants.KEY_DELETE;
-				mapping.setKey(clear ? com.mojang.blaze3d.platform.InputConstants.UNKNOWN : com.mojang.blaze3d.platform.InputConstants.getKey(event));
+			if (keyCode != org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) {
+				boolean clear = keyCode == com.mojang.blaze3d.platform.InputConstants.KEY_DELETE;
+				mapping.setKey(clear ? com.mojang.blaze3d.platform.InputConstants.UNKNOWN : com.mojang.blaze3d.platform.InputConstants.getKey(keyCode, scanCode));
 				net.minecraft.client.KeyMapping.resetMapping();
 				minecraft.options.save();
 			}
 			capturing = -1;
 			return true;
 		}
-		return super.keyPressed(event);
+		return super.keyPressed(keyCode, scanCode, modifiers);
 	}
 
 	@Override
-	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-		if (super.mouseClicked(event, doubleClick)) return true;
-		boolean right = event.buttonInfo().button() == 1;
+	public boolean mouseClicked(double mouseX, double mouseY, int button) {
+		if (super.mouseClicked(mouseX, mouseY, button)) return true;
+		boolean right = button == 1;
 		// Later regions are drawn on top, so they get the click first.
 		for (int i = regions.size() - 1; i >= 0; i--) {
 			Region region = regions.get(i);
-			if (!region.has(event.x(), event.y())) continue;
+			if (!region.has(mouseX, mouseY)) continue;
 			Runnable action = right ? region.alt : region.action;
 			if (action == null) continue;
 			action.run();

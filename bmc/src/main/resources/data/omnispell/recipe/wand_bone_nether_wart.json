@@ -2,8 +2,12 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "W": "minecraft:bone",
-    "C": "minecraft:nether_wart"
+    "W": {
+      "item": "minecraft:bone"
+    },
+    "C": {
+      "item": "minecraft:nether_wart"
+    }
   },
   "pattern": [
     "W",
@@ -17,13 +21,11 @@
         "omni_wood": "bone",
         "omni_core": "nether_wart"
       },
-      "minecraft:item_name": "Bone Wand",
-      "minecraft:custom_model_data": {
-        "colors": [
-          14933963,
-          9314090
-        ]
-      }
+      "minecraft:item_name": "{\"text\": \"Bone Wand\"}",
+      "omnispell:tints": [
+        14933963,
+        9314090
+      ]
     }
   }
 }

@@ -2,8 +2,12 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "W": "minecraft:warped_planks",
-    "C": "minecraft:iron_ingot"
+    "W": {
+      "item": "minecraft:warped_planks"
+    },
+    "C": {
+      "item": "minecraft:iron_ingot"
+    }
   },
   "pattern": [
     "W",
@@ -17,13 +21,11 @@
         "omni_wood": "warped",
         "omni_core": "iron_ingot"
       },
-      "minecraft:item_name": "Warped Wand",
-      "minecraft:custom_model_data": {
-        "colors": [
-          3769218,
-          14211288
-        ]
-      }
+      "minecraft:item_name": "{\"text\": \"Warped Wand\"}",
+      "omnispell:tints": [
+        3769218,
+        14211288
+      ]
     }
   }
 }

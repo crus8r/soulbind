@@ -2,8 +2,12 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "W": "minecraft:lightning_rod",
-    "C": "minecraft:beacon"
+    "W": {
+      "item": "minecraft:lightning_rod"
+    },
+    "C": {
+      "item": "minecraft:beacon"
+    }
   },
   "pattern": [
     "W",
@@ -17,13 +21,11 @@
         "omni_wood": "lightning_rod",
         "omni_core": "beacon"
       },
-      "minecraft:item_name": "Lightning Rod Wand",
-      "minecraft:custom_model_data": {
-        "colors": [
-          13203023,
-          9434602
-        ]
-      }
+      "minecraft:item_name": "{\"text\": \"Lightning Rod Wand\"}",
+      "omnispell:tints": [
+        13203023,
+        9434602
+      ]
     }
   }
 }

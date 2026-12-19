@@ -2,8 +2,12 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "W": "minecraft:crimson_planks",
-    "C": "minecraft:ender_eye"
+    "W": {
+      "item": "minecraft:crimson_planks"
+    },
+    "C": {
+      "item": "minecraft:ender_eye"
+    }
   },
   "pattern": [
     "W",
@@ -17,13 +21,11 @@
         "omni_wood": "crimson",
         "omni_core": "ender_eye"
       },
-      "minecraft:item_name": "Crimson Wand",
-      "minecraft:custom_model_data": {
-        "colors": [
-          8272470,
-          5151854
-        ]
-      }
+      "minecraft:item_name": "{\"text\": \"Crimson Wand\"}",
+      "omnispell:tints": [
+        8272470,
+        5151854
+      ]
     }
   }
 }

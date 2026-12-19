@@ -29,7 +29,6 @@
     "StatueMixin",
     "ConjuredBlastMixin",
     "ConjuredPistonMixin",
-    "TemptRangeMixin",
     "HordeGateMixin",
     "LunarGateMixin",
     "SpiritBossMixin",
@@ -37,9 +36,7 @@
     "InertLivingMixin",
     "ConjuredPassMixin",
     "LedgerSlotMixin",
-    "LedgerPickMixin",
     "LedgerCommandMixin",
-    "LegacyDataMixin",
     "GemEnchantMixin"
   ],
   "client": [
@@ -48,7 +45,8 @@
     "CorruptHeartsMixin",
     "WandNameMixin",
     "ShroudMixin",
-    "PetrifiedRenderMixin"
+    "PetrifiedRenderMixin",
+    "compat.GuiCompatMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -1,120 +1,12 @@
 {
-  "attributes": {
-    "minecraft:audio/background_music": {
-      "default": {
-        "max_delay": 24000,
-        "min_delay": 12000,
-        "sound": "minecraft:music.overworld.forest"
-      }
-    },
-    "minecraft:visual/sky_color": "#241a52",
-    "minecraft:visual/fog_color": "#5a4a9a",
-    "minecraft:gameplay/natural_mob_spawns": {
-      "modifier": "overlay",
-      "argument": {
-        "spawn_costs": {},
-        "spawns_by_category": {
-          "ambient": [
-            {
-              "type": "minecraft:bat",
-              "count": 8,
-              "weight": 10
-            }
-          ],
-          "creature": [
-            {
-              "type": "minecraft:fox",
-              "count": 2,
-              "weight": 8
-            },
-            {
-              "type": "minecraft:rabbit",
-              "count": 3,
-              "weight": 8
-            },
-            {
-              "type": "minecraft:wolf",
-              "count": 3,
-              "weight": 5
-            },
-            {
-              "type": "minecraft:frog",
-              "count": 3,
-              "weight": 6
-            },
-            {
-              "type": "minecraft:parrot",
-              "count": 2,
-              "weight": 6
-            }
-          ],
-          "monster": [
-            {
-              "type": "minecraft:witch",
-              "count": 1,
-              "weight": 40
-            },
-            {
-              "type": "minecraft:cave_spider",
-              "count": 3,
-              "weight": 60
-            },
-            {
-              "type": "minecraft:enderman",
-              "count": 2,
-              "weight": 40
-            },
-            {
-              "type": "minecraft:bogged",
-              "count": 3,
-              "weight": 70
-            },
-            {
-              "type": "minecraft:stray",
-              "count": 3,
-              "weight": 50
-            },
-            {
-              "type": "minecraft:spider",
-              "count": 3,
-              "weight": 60
-            },
-            {
-              "type": "minecraft:skeleton",
-              "count": 3,
-              "weight": 50
-            },
-            {
-              "type": "minecraft:creeper",
-              "count": 2,
-              "weight": 40
-            },
-            {
-              "type": "minecraft:phantom",
-              "count": 1,
-              "weight": 15
-            },
-            {
-              "type": "minecraft:vindicator",
-              "count": 1,
-              "weight": 15
-            }
-          ]
-        }
-      }
-    }
+  "carvers": {
+    "air": [
+      "minecraft:cave",
+      "minecraft:cave_extra_underground",
+      "minecraft:canyon"
+    ]
   },
-  "carvers": [
-    "minecraft:cave",
-    "minecraft:cave_extra_underground",
-    "minecraft:canyon"
-  ],
   "downfall": 0.8,
-  "effects": {
-    "grass_color": "#2f7f6a",
-    "foliage_color": "#3f6f8f",
-    "water_color": "#3a4fd0"
-  },
   "features": [
     [],
     [
@@ -174,10 +66,8 @@
       "minecraft:patch_grass_forest",
       "minecraft:brown_mushroom_normal",
       "minecraft:red_mushroom_normal",
-      "minecraft:patch_leaf_litter",
       "minecraft:patch_pumpkin",
       "minecraft:patch_sugar_cane",
-      "minecraft:patch_firefly_bush_near_water",
       "omnispell:trees_faewood_sparse"
     ],
     [
@@ -185,5 +75,135 @@
     ]
   ],
   "has_precipitation": true,
-  "temperature": 0.7
+  "temperature": 0.7,
+  "spawners": {
+    "monster": [
+      {
+        "type": "minecraft:witch",
+        "weight": 40,
+        "minCount": 1,
+        "maxCount": 1
+      },
+      {
+        "type": "minecraft:cave_spider",
+        "weight": 60,
+        "minCount": 1,
+        "maxCount": 3
+      },
+      {
+        "type": "minecraft:enderman",
+        "weight": 40,
+        "minCount": 2,
+        "maxCount": 2
+      },
+      {
+        "type": "minecraft:bogged",
+        "weight": 70,
+        "minCount": 1,
+        "maxCount": 3
+      },
+      {
+        "type": "minecraft:stray",
+        "weight": 50,
+        "minCount": 1,
+        "maxCount": 3
+      },
+      {
+        "type": "minecraft:spider",
+        "weight": 60,
+        "minCount": 1,
+        "maxCount": 3
+      },
+      {
+        "type": "minecraft:skeleton",
+        "weight": 50,
+        "minCount": 1,
+        "maxCount": 3
+      },
+      {
+        "type": "minecraft:creeper",
+        "weight": 40,
+        "minCount": 2,
+        "maxCount": 2
+      },
+      {
+        "type": "minecraft:phantom",
+        "weight": 15,
+        "minCount": 1,
+        "maxCount": 1
+      },
+      {
+        "type": "minecraft:vindicator",
+        "weight": 15,
+        "minCount": 1,
+        "maxCount": 1
+      }
+    ],
+    "creature": [
+      {
+        "type": "minecraft:fox",
+        "weight": 8,
+        "minCount": 2,
+        "maxCount": 2
+      },
+      {
+        "type": "minecraft:rabbit",
+        "weight": 8,
+        "minCount": 1,
+        "maxCount": 3
+      },
+      {
+        "type": "minecraft:wolf",
+        "weight": 5,
+        "minCount": 1,
+        "maxCount": 3
+      },
+      {
+        "type": "minecraft:frog",
+        "weight": 6,
+        "minCount": 1,
+        "maxCount": 3
+      },
+      {
+        "type": "minecraft:parrot",
+        "weight": 6,
+        "minCount": 2,
+        "maxCount": 2
+      }
+    ],
+    "ambient": [
+      {
+        "type": "minecraft:bat",
+        "weight": 10,
+        "minCount": 4,
+        "maxCount": 8
+      }
+    ],
+    "axolotls": [],
+    "underground_water_creature": [],
+    "water_creature": [],
+    "water_ambient": [],
+    "misc": []
+  },
+  "spawn_costs": {},
+  "effects": {
+    "grass_color": 3112810,
+    "foliage_color": 4157327,
+    "water_color": 3821520,
+    "water_fog_color": 3821520,
+    "sky_color": 2366034,
+    "fog_color": 5917338,
+    "mood_sound": {
+      "block_search_extent": 8,
+      "offset": 2.0,
+      "sound": "minecraft:ambient.cave",
+      "tick_delay": 6000
+    },
+    "music": {
+      "sound": "minecraft:music.overworld.forest",
+      "min_delay": 12000,
+      "max_delay": 24000,
+      "replace_current_music": false
+    }
+  }
 }

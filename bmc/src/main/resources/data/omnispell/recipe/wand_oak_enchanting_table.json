@@ -2,8 +2,12 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "W": "minecraft:oak_planks",
-    "C": "minecraft:enchanting_table"
+    "W": {
+      "item": "minecraft:oak_planks"
+    },
+    "C": {
+      "item": "minecraft:enchanting_table"
+    }
   },
   "pattern": [
     "W",
@@ -17,13 +21,11 @@
         "omni_wood": "oak",
         "omni_core": "enchanting_table"
       },
-      "minecraft:item_name": "Oak Wand",
-      "minecraft:custom_model_data": {
-        "colors": [
-          12096607,
-          2364986
-        ]
-      }
+      "minecraft:item_name": "{\"text\": \"Oak Wand\"}",
+      "omnispell:tints": [
+        12096607,
+        2364986
+      ]
     }
   }
 }

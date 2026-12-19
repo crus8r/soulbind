@@ -2,8 +2,12 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "W": "minecraft:birch_planks",
-    "C": "minecraft:lapis_lazuli"
+    "W": {
+      "item": "minecraft:birch_planks"
+    },
+    "C": {
+      "item": "minecraft:lapis_lazuli"
+    }
   },
   "pattern": [
     "W",
@@ -17,13 +21,11 @@
         "omni_wood": "birch",
         "omni_core": "lapis_lazuli"
       },
-      "minecraft:item_name": "Birch Wand",
-      "minecraft:custom_model_data": {
-        "colors": [
-          14142349,
-          3038161
-        ]
-      }
+      "minecraft:item_name": "{\"text\": \"Birch Wand\"}",
+      "omnispell:tints": [
+        14142349,
+        3038161
+      ]
     }
   }
 }

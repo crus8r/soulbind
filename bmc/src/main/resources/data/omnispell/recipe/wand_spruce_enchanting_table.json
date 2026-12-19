@@ -2,8 +2,12 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "W": "minecraft:spruce_planks",
-    "C": "minecraft:enchanting_table"
+    "W": {
+      "item": "minecraft:spruce_planks"
+    },
+    "C": {
+      "item": "minecraft:enchanting_table"
+    }
   },
   "pattern": [
     "W",
@@ -17,13 +21,11 @@
         "omni_wood": "spruce",
         "omni_core": "enchanting_table"
       },
-      "minecraft:item_name": "Spruce Wand",
-      "minecraft:custom_model_data": {
-        "colors": [
-          8018483,
-          2364986
-        ]
-      }
+      "minecraft:item_name": "{\"text\": \"Spruce Wand\"}",
+      "omnispell:tints": [
+        8018483,
+        2364986
+      ]
     }
   }
 }

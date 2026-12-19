@@ -2,8 +2,12 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "W": "omnispell:mythwood_planks",
-    "C": "minecraft:clock"
+    "W": {
+      "item": "omnispell:mythwood_planks"
+    },
+    "C": {
+      "item": "minecraft:clock"
+    }
   },
   "pattern": [
     "W",
@@ -17,13 +21,11 @@
         "omni_wood": "mythwood",
         "omni_core": "clock"
       },
-      "minecraft:item_name": "Mythwood Wand",
-      "minecraft:custom_model_data": {
-        "colors": [
-          6963120,
-          15057226
-        ]
-      }
+      "minecraft:item_name": "{\"text\": \"Mythwood Wand\"}",
+      "omnispell:tints": [
+        6963120,
+        15057226
+      ]
     }
   }
 }

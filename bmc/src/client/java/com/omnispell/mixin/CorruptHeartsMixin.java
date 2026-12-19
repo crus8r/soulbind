@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /** Deep in corruption, your hearts turn purple. */
-@Mixin(targets = "net.minecraft.client.gui.Hud$HeartType")
+@Mixin(targets = "net.minecraft.client.gui.Gui$HeartType")
 public abstract class CorruptHeartsMixin {
 	@Inject(method = "getSprite", at = @At("HEAD"), cancellable = true)
 	private void omnispell$purple(boolean hardcore, boolean half, boolean blinking, CallbackInfoReturnable<ResourceLocation> cir) {

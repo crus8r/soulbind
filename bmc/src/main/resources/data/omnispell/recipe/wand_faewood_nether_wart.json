@@ -2,8 +2,12 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "W": "omnispell:faewood_planks",
-    "C": "minecraft:nether_wart"
+    "W": {
+      "item": "omnispell:faewood_planks"
+    },
+    "C": {
+      "item": "minecraft:nether_wart"
+    }
   },
   "pattern": [
     "W",
@@ -17,13 +21,11 @@
         "omni_wood": "faewood",
         "omni_core": "nether_wart"
       },
-      "minecraft:item_name": "Faewood Wand",
-      "minecraft:custom_model_data": {
-        "colors": [
-          10125000,
-          9314090
-        ]
-      }
+      "minecraft:item_name": "{\"text\": \"Faewood Wand\"}",
+      "omnispell:tints": [
+        10125000,
+        9314090
+      ]
     }
   }
 }

@@ -2,8 +2,12 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "W": "minecraft:mangrove_planks",
-    "C": "minecraft:heart_of_the_sea"
+    "W": {
+      "item": "minecraft:mangrove_planks"
+    },
+    "C": {
+      "item": "minecraft:heart_of_the_sea"
+    }
   },
   "pattern": [
     "W",
@@ -17,13 +21,11 @@
         "omni_wood": "mangrove",
         "omni_core": "heart_of_the_sea"
       },
-      "minecraft:item_name": "Mangrove Wand",
-      "minecraft:custom_model_data": {
-        "colors": [
-          8074806,
-          4171992
-        ]
-      }
+      "minecraft:item_name": "{\"text\": \"Mangrove Wand\"}",
+      "omnispell:tints": [
+        8074806,
+        4171992
+      ]
     }
   }
 }

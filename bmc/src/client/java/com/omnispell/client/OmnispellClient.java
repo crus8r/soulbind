@@ -7,17 +7,16 @@ import com.omnispell.item.WandItem;
 import com.omnispell.net.OmniNet;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
 public class OmnispellClient implements ClientModInitializer {
-	public static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(Omnispell.id("omnispell"));
+	public static final String CATEGORY = "key.category.omnispell.omnispell";
 	public static final KeyMapping[] CAST = new KeyMapping[WandItem.SLOTS];
 	public static KeyMapping HUD;
 	public static KeyMapping BOOK;
@@ -56,6 +55,7 @@ public class OmnispellClient implements ClientModInitializer {
 		});
 		VeinLayer.register();
 		ElementLayer.register();
+		ItemTints.register();
 		RitualArmorLayer.register();
 		// Double-tap sprint while in the air with a wand: walk on air.
 		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(client -> {
@@ -64,7 +64,7 @@ public class OmnispellClient implements ClientModInitializer {
 			sprintTicks++;
 			if (down && !sprintWasDown) {
 				boolean wand = WandItem.isWand(client.player.getMainHandItem()) || WandItem.isWand(client.player.getOffhandItem());
-				if (sprintTicks <= 7 && wand && !client.player.onGround() && client.gui.screen() == null) {
+				if (sprintTicks <= 7 && wand && !client.player.onGround() && client.screen == null) {
 					ClientPlayNetworking.send(new OmniNet.CastSpell(-3));
 					sprintTicks = 100;
 				} else {
@@ -101,7 +101,7 @@ public class OmnispellClient implements ClientModInitializer {
 					}
 					ClientPlayNetworking.send(new OmniNet.CastSpell(single));
 				}
-				player.swing(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, true);
+				player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
 			}
 			return true;
 		});
@@ -110,7 +110,7 @@ public class OmnispellClient implements ClientModInitializer {
 			if (world.isClientSide() && hand == net.minecraft.world.InteractionHand.MAIN_HAND && !player.isShiftKeyDown() && eggWand(player) && ClientSettings.get().eggBlink) {
 				ClientPlayNetworking.send(new OmniNet.CastSpell(-5));
 			}
-			return net.minecraft.world.InteractionResult.PASS;
+			return net.minecraft.world.InteractionResultHolder.pass(player.getItemInHand(hand));
 		});
 		// Armor shows its charm slots, and what is set in them.
 		net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> {
@@ -134,10 +134,10 @@ public class OmnispellClient implements ClientModInitializer {
 		});
 		int[] defaults = {InputConstants.KEY_Z, InputConstants.KEY_X, InputConstants.KEY_C, InputConstants.KEY_V, InputConstants.KEY_B};
 		for (int i = 0; i < CAST.length; i++) {
-			CAST[i] = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.omnispell.cast_" + (i + 1), defaults[i], CATEGORY));
+			CAST[i] = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.omnispell.cast_" + (i + 1), defaults[i], CATEGORY));
 		}
-		HUD = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.omnispell.hud", InputConstants.KEY_H, CATEGORY));
-		BOOK = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.omnispell.book", InputConstants.KEY_G, CATEGORY));
+		HUD = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.omnispell.hud", InputConstants.KEY_H, CATEGORY));
+		BOOK = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.omnispell.book", InputConstants.KEY_G, CATEGORY));
 		// another mod's key that sits on a spell key out of the box is moved aside, once
 		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STARTED.register(KeyClash::settle);
 
@@ -145,10 +145,10 @@ public class OmnispellClient implements ClientModInitializer {
 		ClientPlayNetworking.registerGlobalReceiver(OmniNet.Ledger.TYPE, (payload, context) -> ClientState.readLedger(payload.json()));
 		ClientPlayNetworking.registerGlobalReceiver(OmniNet.SyncVitals.TYPE, (payload, context) -> ClientState.readVitals(payload.json()));
 		ClientPlayNetworking.registerGlobalReceiver(OmniNet.BookMessage.TYPE, (payload, context) -> ClientState.say(payload.ok(), payload.text()));
-		ClientPlayNetworking.registerGlobalReceiver(OmniNet.OpenBook.TYPE, (payload, context) -> context.client().gui.setScreen(new BookScreen()));
+		ClientPlayNetworking.registerGlobalReceiver(OmniNet.OpenBook.TYPE, (payload, context) -> context.client().setScreen(new BookScreen()));
 		ClientPlayNetworking.registerGlobalReceiver(OmniNet.OpenWaypoint.TYPE, (payload, context) ->
-				context.client().gui.setScreen(new WaypointScreen(payload.pairId(), payload.name(), payload.color())));
-		ClientPlayNetworking.registerGlobalReceiver(OmniNet.OpenSummoned.TYPE, (payload, context) -> context.client().gui.setScreen(new SummonedScreen(payload.json())));
+				context.client().setScreen(new WaypointScreen(payload.pairId(), payload.name(), payload.color())));
+		ClientPlayNetworking.registerGlobalReceiver(OmniNet.OpenSummoned.TYPE, (payload, context) -> context.client().setScreen(new SummonedScreen(payload.json())));
 		ClientPlayNetworking.registerGlobalReceiver(OmniNet.Shroud.TYPE, (payload, context) -> {
 			if (payload.ticks() <= 0) ClientState.shrouded.remove(payload.entityId());
 			else ClientState.shrouded.put(payload.entityId(), ClientState.clientTick + payload.ticks());
@@ -188,7 +188,7 @@ public class OmnispellClient implements ClientModInitializer {
 			ClientState.flashAtTick = ClientState.clientTick;
 		});
 
-		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Omnispell.id("mana"), ManaHud::extract);
+		HudRenderCallback.EVENT.register(ManaHud::extract);
 
 		ClientTickEvents.END_CLIENT_TICK.register(OmnispellClient::tick);
 	}
@@ -203,17 +203,17 @@ public class OmnispellClient implements ClientModInitializer {
 			client.player.sendOverlayMessage(Component.literal(settings.showMana ? "Mana shown" : "Mana hidden"));
 		}
 		while (BOOK.consumeClick()) {
-			if (client.gui.screen() != null) continue;
+			if (client.screen != null) continue;
 			if (hasBook(client)) {
 				ClientPlayNetworking.send(new OmniNet.BookAction("sync", ""));
-				client.gui.setScreen(new BookScreen());
+				client.setScreen(new BookScreen());
 			} else {
 				client.player.sendOverlayMessage(Component.literal("You need a Book of Words."));
 			}
 		}
 		for (int i = 0; i < CAST.length; i++) {
 			while (CAST[i].consumeClick()) {
-				if (client.gui.screen() != null) continue;
+				if (client.screen != null) continue;
 				net.minecraft.world.item.ItemStack wand = WandItem.heldWand(client.player);
 				if (wand.isEmpty()) continue;
 				pressSpellKey(client, wand, i, settings);
@@ -244,7 +244,7 @@ public class OmnispellClient implements ClientModInitializer {
 		if (WandItem.spell(wand, slot) == null) return;
 		if (!settings.doubleTap || second) {
 			ClientPlayNetworking.send(new OmniNet.CastSpell(slot));
-			client.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, true);
+			client.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
 			// After a cast the next press starts over: name first, then cast.
 			if (settings.doubleTap) ClientState.shownAtTick = ClientState.clientTick - settings.doubleTapTicks - 1 + 12;
 			ClientState.castAtTick = ClientState.clientTick;
@@ -261,8 +261,8 @@ public class OmnispellClient implements ClientModInitializer {
 			if (stack.is(OmniItems.GRIMOIRE)) return true;
 			net.minecraft.world.item.component.BundleContents contents = stack.get(net.minecraft.core.component.DataComponents.BUNDLE_CONTENTS);
 			if (contents != null) {
-				for (net.minecraft.world.item.ItemStackTemplate inside : contents.items()) {
-					if (inside.item().value() == OmniItems.GRIMOIRE) return true;
+				for (net.minecraft.world.item.ItemStack inside : contents.items()) {
+					if (inside.is(OmniItems.GRIMOIRE)) return true;
 				}
 			}
 		}

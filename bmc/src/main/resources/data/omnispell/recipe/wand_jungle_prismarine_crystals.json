@@ -2,8 +2,12 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "W": "minecraft:jungle_planks",
-    "C": "minecraft:prismarine_crystals"
+    "W": {
+      "item": "minecraft:jungle_planks"
+    },
+    "C": {
+      "item": "minecraft:prismarine_crystals"
+    }
   },
   "pattern": [
     "W",
@@ -17,13 +21,11 @@
         "omni_wood": "jungle",
         "omni_core": "prismarine_crystals"
       },
-      "minecraft:item_name": "Jungle Wand",
-      "minecraft:custom_model_data": {
-        "colors": [
-          12093284,
-          11132107
-        ]
-      }
+      "minecraft:item_name": "{\"text\": \"Jungle Wand\"}",
+      "omnispell:tints": [
+        12093284,
+        11132107
+      ]
     }
   }
 }

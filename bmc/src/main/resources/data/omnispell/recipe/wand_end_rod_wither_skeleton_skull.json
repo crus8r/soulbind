@@ -2,8 +2,12 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "W": "minecraft:end_rod",
-    "C": "minecraft:wither_skeleton_skull"
+    "W": {
+      "item": "minecraft:end_rod"
+    },
+    "C": {
+      "item": "minecraft:wither_skeleton_skull"
+    }
   },
   "pattern": [
     "W",
@@ -17,13 +21,11 @@
         "omni_wood": "end_rod",
         "omni_core": "wither_skeleton_skull"
       },
-      "minecraft:item_name": "End Rod Wand",
-      "minecraft:custom_model_data": {
-        "colors": [
-          15920886,
-          1842204
-        ]
-      }
+      "minecraft:item_name": "{\"text\": \"End Rod Wand\"}",
+      "omnispell:tints": [
+        15920886,
+        1842204
+      ]
     }
   }
 }

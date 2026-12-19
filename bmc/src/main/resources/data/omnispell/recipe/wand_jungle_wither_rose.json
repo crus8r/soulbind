@@ -2,8 +2,12 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "W": "minecraft:jungle_planks",
-    "C": "minecraft:wither_rose"
+    "W": {
+      "item": "minecraft:jungle_planks"
+    },
+    "C": {
+      "item": "minecraft:wither_rose"
+    }
   },
   "pattern": [
     "W",
@@ -17,13 +21,11 @@
         "omni_wood": "jungle",
         "omni_core": "wither_rose"
       },
-      "minecraft:item_name": "Jungle Wand",
-      "minecraft:custom_model_data": {
-        "colors": [
-          12093284,
-          2763306
-        ]
-      }
+      "minecraft:item_name": "{\"text\": \"Jungle Wand\"}",
+      "omnispell:tints": [
+        12093284,
+        2763306
+      ]
     }
   }
 }

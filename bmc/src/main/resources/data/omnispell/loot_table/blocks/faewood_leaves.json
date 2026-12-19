@@ -3,10 +3,12 @@
   "pools": [
     {
       "rolls": 1,
-      "condition": {
-        "chance": 0.25,
-        "type": "minecraft:random_chance"
-      },
+      "conditions": [
+        {
+          "condition": "minecraft:random_chance",
+          "chance": 0.25
+        }
+      ],
       "entries": [
         {
           "type": "minecraft:item",

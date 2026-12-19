@@ -5,11 +5,10 @@ import com.omnispell.waypoint.Waypoints;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
 /** Rename a waypoint pair and pick its colour. Both ends change together. */
@@ -53,7 +52,7 @@ public class WaypointScreen extends Screen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partial) {
+	public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
 		Font font = Minecraft.getInstance().font;
 		g.fill(px, py, px + PW, py + PH, 0xF0141824);
 		g.outline(px, py, PW, PH, 0xFF000000 | Waypoints.COLORS[color]);
@@ -65,19 +64,19 @@ public class WaypointScreen extends Screen {
 			g.fill(cx, cy, cx + CELL - 3, cy + CELL - 3, 0xFF000000 | Waypoints.COLORS[i]);
 			g.outline(cx - 1, cy - 1, CELL - 1, CELL - 1, i == color ? 0xFFFFFFFF : 0xFF2A3350);
 		}
-		super.extractRenderState(g, mouseX, mouseY, partial);
+		super.render(g, mouseX, mouseY, partial);
 	}
 
 	@Override
-	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+	public boolean mouseClicked(double mouseX, double mouseY, int button) {
 		for (int i = 0; i < Waypoints.COLORS.length; i++) {
 			int cx = px + 16 + (i % 10) * CELL;
 			int cy = py + 52 + (i / 10) * CELL;
-			if (event.x() >= cx && event.x() < cx + CELL - 3 && event.y() >= cy && event.y() < cy + CELL - 3) {
+			if (mouseX >= cx && mouseX < cx + CELL - 3 && mouseY >= cy && mouseY < cy + CELL - 3) {
 				color = i;
 				return true;
 			}
 		}
-		return super.mouseClicked(event, doubleClick);
+		return super.mouseClicked(mouseX, mouseY, button);
 	}
 }

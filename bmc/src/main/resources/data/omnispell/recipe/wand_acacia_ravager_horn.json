@@ -10,8 +10,12 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "W": "minecraft:acacia_planks",
-    "C": "takesapillage:ravager_horn"
+    "W": {
+      "item": "minecraft:acacia_planks"
+    },
+    "C": {
+      "item": "takesapillage:ravager_horn"
+    }
   },
   "pattern": [
     "W",
@@ -25,13 +29,11 @@
         "omni_wood": "acacia",
         "omni_core": "ravager_horn"
       },
-      "minecraft:item_name": "Acacia Wand",
-      "minecraft:custom_model_data": {
-        "colors": [
-          12215095,
-          7035466
-        ]
-      }
+      "minecraft:item_name": "{\"text\": \"Acacia Wand\"}",
+      "omnispell:tints": [
+        12215095,
+        7035466
+      ]
     }
   }
 }

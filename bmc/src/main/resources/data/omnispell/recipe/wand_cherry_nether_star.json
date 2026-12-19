@@ -2,8 +2,12 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "W": "minecraft:cherry_planks",
-    "C": "minecraft:nether_star"
+    "W": {
+      "item": "minecraft:cherry_planks"
+    },
+    "C": {
+      "item": "minecraft:nether_star"
+    }
   },
   "pattern": [
     "W",
@@ -17,13 +21,11 @@
         "omni_wood": "cherry",
         "omni_core": "nether_star"
       },
-      "minecraft:item_name": "Cherry Wand",
-      "minecraft:custom_model_data": {
-        "colors": [
-          15188667,
-          16185544
-        ]
-      }
+      "minecraft:item_name": "{\"text\": \"Cherry Wand\"}",
+      "omnispell:tints": [
+        15188667,
+        16185544
+      ]
     }
   }
 }

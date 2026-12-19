@@ -2,8 +2,12 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "W": "minecraft:warped_planks",
-    "C": "minecraft:turtle_scute"
+    "W": {
+      "item": "minecraft:warped_planks"
+    },
+    "C": {
+      "item": "minecraft:turtle_scute"
+    }
   },
   "pattern": [
     "W",
@@ -17,13 +21,11 @@
         "omni_wood": "warped",
         "omni_core": "turtle_scute"
       },
-      "minecraft:item_name": "Warped Wand",
-      "minecraft:custom_model_data": {
-        "colors": [
-          3769218,
-          4702026
-        ]
-      }
+      "minecraft:item_name": "{\"text\": \"Warped Wand\"}",
+      "omnispell:tints": [
+        3769218,
+        4702026
+      ]
     }
   }
 }

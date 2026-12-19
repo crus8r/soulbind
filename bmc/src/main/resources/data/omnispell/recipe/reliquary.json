@@ -2,8 +2,12 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    "minecraft:bundle",
-    "minecraft:totem_of_undying"
+    {
+      "item": "minecraft:bundle"
+    },
+    {
+      "item": "minecraft:totem_of_undying"
+    }
   ],
   "result": {
     "id": "omnispell:reliquary"

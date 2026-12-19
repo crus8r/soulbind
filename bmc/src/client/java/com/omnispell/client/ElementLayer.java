@@ -5,14 +5,14 @@ import com.omnispell.Omnispell;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
-import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegistrationCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback;
 import net.minecraft.client.model.EntityModel;
-import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
-import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.resources.ResourceLocation;
 
 /**
@@ -21,7 +21,7 @@ import net.minecraft.resources.ResourceLocation;
  * water, vines, storm forks, runes...). The bright elements glow in
  * the dark and pulse slowly. Every other creature draws nothing.
  */
-public final class ElementLayer extends RenderLayer<LivingEntityRenderState, EntityModel<LivingEntityRenderState>> {
+public final class ElementLayer extends RenderLayer<LivingEntity, EntityModel<LivingEntity>> {
 	private static final Set<String> ELEMENTS = Set.of("fire", "water", "ice", "wind", "storm", "stone", "nature", "light", "shadow", "void", "blood", "arcane");
 	private static final Set<String> GLOWING = Set.of("fire", "light", "storm", "void", "arcane", "ice");
 	private static final Map<String, ResourceLocation> TEXTURES = new HashMap<>();
@@ -37,7 +37,7 @@ public final class ElementLayer extends RenderLayer<LivingEntityRenderState, Ent
 		}
 	}
 
-	public ElementLayer(RenderLayerParent<LivingEntityRenderState, EntityModel<LivingEntityRenderState>> parent) {
+	public ElementLayer(RenderLayerParent<LivingEntity, EntityModel<LivingEntity>> parent) {
 		super(parent);
 	}
 
@@ -46,32 +46,33 @@ public final class ElementLayer extends RenderLayer<LivingEntityRenderState, Ent
 	}
 
 	public static void register() {
-		LivingEntityRenderLayerRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
+		LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
 			@SuppressWarnings({"unchecked", "rawtypes"})
-			RenderLayerParent<LivingEntityRenderState, EntityModel<LivingEntityRenderState>> parent = (RenderLayerParent) renderer;
+			RenderLayerParent<LivingEntity, EntityModel<LivingEntity>> parent = (RenderLayerParent) renderer;
 			helper.register(new ElementLayer(parent));
 		});
 	}
 
 	@Override
-	public void submit(PoseStack pose, SubmitNodeCollector collector, int light, LivingEntityRenderState state, float yRot, float xRot) {
-		String element = ClientState.elementStates.get(state);
-		if (element == null || state.isInvisible) return;
+	public void render(PoseStack pose, MultiBufferSource buffers, int light, LivingEntity entity, float limbSwing, float limbSwingAmount, float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
+		String element = ClientState.conjureElements.get(entity.getId());
+		if (element == null || entity.isInvisible()) return;
 		ResourceLocation texture = TEXTURES.get(element);
 		if (texture == null) return;
 		int color = -1;
 		boolean glows = GLOWING.contains(element);
+		int overlay = LivingEntityRenderer.getOverlayCoords(entity, 0f);
 		// its coat: the element's own stuff over the creature's shape, so a fire fox looks made of magma, not a fox in a red light
 		int alpha = Math.round(255 * (1f - SHOWS.getOrDefault(element, 0.15f)));
 		boolean burning = element.equals("fire") || element.equals("light");
-		collector.order(2).submitModel(getParentModel(), state, pose, burning ? RenderTypes.entityTranslucentEmissive(COATS.get(element)) : RenderTypes.entityTranslucent(COATS.get(element)),
-				burning ? FULL_BRIGHT : light, LivingEntityRenderer.getOverlayCoords(state, 0f), alpha << 24 | 0xFFFFFF, null, state.outlineColor);
+		RenderType coat = burning ? RenderType.entityTranslucentEmissive(COATS.get(element)) : RenderType.entityTranslucent(COATS.get(element));
+		getParentModel().renderToBuffer(pose, buffers.getBuffer(coat), burning ? FULL_BRIGHT : light, overlay, alpha << 24 | 0xFFFFFF);
 		if (glows) {
 			// a slow pulse, as if the magic in it breathes
-			double pulse = 0.78 + 0.22 * Math.sin(state.ageInTicks * 0.12);
+			double pulse = 0.78 + 0.22 * Math.sin(ageInTicks * 0.12);
 			int v = (int) Math.round(255 * pulse);
 			color = 0xFF000000 | v << 16 | v << 8 | v;
 		}
-		renderColoredCutoutModel(getParentModel(), texture, pose, collector, glows ? FULL_BRIGHT : light, state, color, 3);
+		renderColoredCutoutModel(getParentModel(), texture, pose, buffers, glows ? FULL_BRIGHT : light, entity, color);
 	}
 }

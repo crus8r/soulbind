@@ -6,7 +6,7 @@ import com.omnispell.spell.Spell;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -21,11 +21,11 @@ public final class ManaHud {
 	private ManaHud() {
 	}
 
-	public static void extract(GuiGraphicsExtractor g, DeltaTracker delta) {
+	public static void extract(GuiGraphics g, DeltaTracker delta) {
 		Minecraft client = Minecraft.getInstance();
-		if (client.player == null || client.gui.hud.isHidden()) return;
+		if (client.player == null || client.options.hideGui) return;
 		flash(g);
-		if (ClientSettings.get().showCoords && !client.debugEntries.isOverlayVisible()) {
+		if (ClientSettings.get().showCoords && !client.getDebugOverlay().showDebugScreen()) {
 			String at = client.player.getBlockX() + "  " + client.player.getBlockY() + "  " + client.player.getBlockZ();
 			g.text(client.font, at, 4, 4, 0xC0E8ECF8, true);
 		}
@@ -45,7 +45,7 @@ public final class ManaHud {
 	 * player's dot. Pinned to the edge, and dimmed, when it lies behind you; a small arrow shows when it
 	 * is well above or below.
 	 */
-	private static void locator(GuiGraphicsExtractor g, Minecraft client) {
+	private static void locator(GuiGraphics g, Minecraft client) {
 		if (!ClientState.cacheActive) return;
 		double dx = ClientState.cacheX - client.player.getX();
 		double dz = ClientState.cacheZ - client.player.getZ();
@@ -78,9 +78,9 @@ public final class ManaHud {
 	private static int lastSlot = -1;
 	private static long wandNameAt = -1000;
 
-	private static void wandName(GuiGraphicsExtractor g, Minecraft client, Font font, ItemStack wand, int x0, int y0) {
+	private static void wandName(GuiGraphics g, Minecraft client, Font font, ItemStack wand, int x0, int y0) {
 		String name = wand.getHoverName().getString();
-		int slot = client.player.getInventory().getSelectedSlot();
+		int slot = client.player.getInventory().selected;
 		if (!name.equals(lastWandName) || slot != lastSlot) {
 			lastWandName = name;
 			lastSlot = slot;
@@ -110,7 +110,7 @@ public final class ManaHud {
 		return y;
 	}
 
-	private static void spellBar(GuiGraphicsExtractor g, Minecraft client, Font font, ItemStack wand, int w, int h) {
+	private static void spellBar(GuiGraphics g, Minecraft client, Font font, ItemStack wand, int w, int h) {
 		int x0 = barX(w);
 		int y0 = barY(client, h);
 		if (WandItem.isWand(client.player.getMainHandItem())) wandName(g, client, font, wand, x0, y0);
@@ -161,7 +161,7 @@ public final class ManaHud {
 	}
 
 	/** The mana panel. With the panel switched off, a reserve still shows for a moment whenever it is drawn on. */
-	private static void mana(GuiGraphicsExtractor g, Font font, int h, boolean all) {
+	private static void mana(GuiGraphics g, Font font, int h, boolean all) {
 		int x = 6;
 		ManaPool[] pools = ManaPool.values();
 		int y = h / 2 - pools.length * 11 / 2;
@@ -207,7 +207,7 @@ public final class ManaHud {
 	}
 
 	/** A brief tint of the whole screen for spells whose visuals call for a flash, pulse or darkening. */
-	private static void flash(GuiGraphicsExtractor g) {
+	private static void flash(GuiGraphics g) {
 		long age = ClientState.clientTick - ClientState.flashAtTick;
 		if (age < 0 || age > 8 || ClientState.flashKind.equals("none")) return;
 		float strength = (1f - age / 8f) * (0.08f + 0.04f * ClientState.flashIntensity);

@@ -2,8 +2,12 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "W": "minecraft:bone",
-    "C": "minecraft:rabbit_foot"
+    "W": {
+      "item": "minecraft:bone"
+    },
+    "C": {
+      "item": "minecraft:rabbit_foot"
+    }
   },
   "pattern": [
     "W",
@@ -17,13 +21,11 @@
         "omni_wood": "bone",
         "omni_core": "rabbit_foot"
       },
-      "minecraft:item_name": "Bone Wand",
-      "minecraft:custom_model_data": {
-        "colors": [
-          14933963,
-          13148282
-        ]
-      }
+      "minecraft:item_name": "{\"text\": \"Bone Wand\"}",
+      "omnispell:tints": [
+        14933963,
+        13148282
+      ]
     }
   }
 }

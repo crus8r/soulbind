@@ -2,8 +2,12 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "W": "omnispell:faewood_planks",
-    "C": "minecraft:ominous_bottle"
+    "W": {
+      "item": "omnispell:faewood_planks"
+    },
+    "C": {
+      "item": "minecraft:ominous_bottle"
+    }
   },
   "pattern": [
     "W",
@@ -17,13 +21,11 @@
         "omni_wood": "faewood",
         "omni_core": "ominous_bottle"
       },
-      "minecraft:item_name": "Faewood Wand",
-      "minecraft:custom_model_data": {
-        "colors": [
-          10125000,
-          3104623
-        ]
-      }
+      "minecraft:item_name": "{\"text\": \"Faewood Wand\"}",
+      "omnispell:tints": [
+        10125000,
+        3104623
+      ]
     }
   }
 }

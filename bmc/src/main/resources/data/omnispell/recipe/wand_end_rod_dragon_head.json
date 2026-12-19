@@ -2,8 +2,12 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "W": "minecraft:end_rod",
-    "C": "minecraft:dragon_head"
+    "W": {
+      "item": "minecraft:end_rod"
+    },
+    "C": {
+      "item": "minecraft:dragon_head"
+    }
   },
   "pattern": [
     "W",
@@ -17,13 +21,11 @@
         "omni_wood": "end_rod",
         "omni_core": "dragon_head"
       },
-      "minecraft:item_name": "End Rod Wand",
-      "minecraft:custom_model_data": {
-        "colors": [
-          15920886,
-          2826035
-        ]
-      }
+      "minecraft:item_name": "{\"text\": \"End Rod Wand\"}",
+      "omnispell:tints": [
+        15920886,
+        2826035
+      ]
     }
   }
 }

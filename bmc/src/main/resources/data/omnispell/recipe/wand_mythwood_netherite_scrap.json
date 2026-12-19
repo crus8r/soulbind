@@ -2,8 +2,12 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "W": "omnispell:mythwood_planks",
-    "C": "minecraft:netherite_scrap"
+    "W": {
+      "item": "omnispell:mythwood_planks"
+    },
+    "C": {
+      "item": "minecraft:netherite_scrap"
+    }
   },
   "pattern": [
     "W",
@@ -17,13 +21,11 @@
         "omni_wood": "mythwood",
         "omni_core": "netherite_scrap"
       },
-      "minecraft:item_name": "Mythwood Wand",
-      "minecraft:custom_model_data": {
-        "colors": [
-          6963120,
-          6179396
-        ]
-      }
+      "minecraft:item_name": "{\"text\": \"Mythwood Wand\"}",
+      "omnispell:tints": [
+        6963120,
+        6179396
+      ]
     }
   }
 }

@@ -48,6 +48,9 @@
 			],
 			"net/minecraft/class_1309": [
 				"com/omnispell/compat/LivingCompat"
+			],
+			"net/minecraft/class_332": [
+				"com/omnispell/compat/GuiCompat"
 			]
 		}
 	}

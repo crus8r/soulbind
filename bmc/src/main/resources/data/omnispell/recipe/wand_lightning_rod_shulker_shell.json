@@ -2,8 +2,12 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "W": "minecraft:lightning_rod",
-    "C": "minecraft:shulker_shell"
+    "W": {
+      "item": "minecraft:lightning_rod"
+    },
+    "C": {
+      "item": "minecraft:shulker_shell"
+    }
   },
   "pattern": [
     "W",
@@ -17,13 +21,11 @@
         "omni_wood": "lightning_rod",
         "omni_core": "shulker_shell"
       },
-      "minecraft:item_name": "Lightning Rod Wand",
-      "minecraft:custom_model_data": {
-        "colors": [
-          13203023,
-          9922967
-        ]
-      }
+      "minecraft:item_name": "{\"text\": \"Lightning Rod Wand\"}",
+      "omnispell:tints": [
+        13203023,
+        9922967
+      ]
     }
   }
 }

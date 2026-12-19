@@ -2,8 +2,12 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "W": "minecraft:bamboo_planks",
-    "C": "minecraft:turtle_scute"
+    "W": {
+      "item": "minecraft:bamboo_planks"
+    },
+    "C": {
+      "item": "minecraft:turtle_scute"
+    }
   },
   "pattern": [
     "W",
@@ -17,13 +21,11 @@
         "omni_wood": "bamboo",
         "omni_core": "turtle_scute"
       },
-      "minecraft:item_name": "Bamboo Wand",
-      "minecraft:custom_model_data": {
-        "colors": [
-          13876570,
-          4702026
-        ]
-      }
+      "minecraft:item_name": "{\"text\": \"Bamboo Wand\"}",
+      "omnispell:tints": [
+        13876570,
+        4702026
+      ]
     }
   }
 }

@@ -2,8 +2,12 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "W": "omnispell:faewood_planks",
-    "C": "minecraft:pointed_dripstone"
+    "W": {
+      "item": "omnispell:faewood_planks"
+    },
+    "C": {
+      "item": "minecraft:pointed_dripstone"
+    }
   },
   "pattern": [
     "W",
@@ -17,13 +21,11 @@
         "omni_wood": "faewood",
         "omni_core": "pointed_dripstone"
       },
-      "minecraft:item_name": "Faewood Wand",
-      "minecraft:custom_model_data": {
-        "colors": [
-          10125000,
-          10254946
-        ]
-      }
+      "minecraft:item_name": "{\"text\": \"Faewood Wand\"}",
+      "omnispell:tints": [
+        10125000,
+        10254946
+      ]
     }
   }
 }

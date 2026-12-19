@@ -2,8 +2,12 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "W": "minecraft:birch_planks",
-    "C": "minecraft:wither_skeleton_skull"
+    "W": {
+      "item": "minecraft:birch_planks"
+    },
+    "C": {
+      "item": "minecraft:wither_skeleton_skull"
+    }
   },
   "pattern": [
     "W",
@@ -17,13 +21,11 @@
         "omni_wood": "birch",
         "omni_core": "wither_skeleton_skull"
       },
-      "minecraft:item_name": "Birch Wand",
-      "minecraft:custom_model_data": {
-        "colors": [
-          14142349,
-          1842204
-        ]
-      }
+      "minecraft:item_name": "{\"text\": \"Birch Wand\"}",
+      "omnispell:tints": [
+        14142349,
+        1842204
+      ]
     }
   }
 }

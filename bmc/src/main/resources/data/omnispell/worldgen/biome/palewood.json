@@ -1,115 +1,12 @@
 {
-  "attributes": {
-    "minecraft:audio/background_music": {},
-    "minecraft:audio/music_volume": 0.0,
-    "minecraft:visual/sky_color": "#4a4a78",
-    "minecraft:visual/fog_color": "#a0a0c8",
-    "minecraft:gameplay/natural_mob_spawns": {
-      "modifier": "overlay",
-      "argument": {
-        "spawn_costs": {},
-        "spawns_by_category": {
-          "ambient": [
-            {
-              "type": "minecraft:bat",
-              "count": 8,
-              "weight": 10
-            }
-          ],
-          "creature": [
-            {
-              "type": "minecraft:fox",
-              "count": 2,
-              "weight": 8
-            },
-            {
-              "type": "minecraft:rabbit",
-              "count": 3,
-              "weight": 8
-            },
-            {
-              "type": "minecraft:wolf",
-              "count": 3,
-              "weight": 5
-            },
-            {
-              "type": "minecraft:frog",
-              "count": 3,
-              "weight": 6
-            },
-            {
-              "type": "minecraft:parrot",
-              "count": 2,
-              "weight": 6
-            }
-          ],
-          "monster": [
-            {
-              "type": "minecraft:witch",
-              "count": 1,
-              "weight": 40
-            },
-            {
-              "type": "minecraft:cave_spider",
-              "count": 3,
-              "weight": 60
-            },
-            {
-              "type": "minecraft:enderman",
-              "count": 2,
-              "weight": 40
-            },
-            {
-              "type": "minecraft:bogged",
-              "count": 3,
-              "weight": 70
-            },
-            {
-              "type": "minecraft:stray",
-              "count": 3,
-              "weight": 50
-            },
-            {
-              "type": "minecraft:spider",
-              "count": 3,
-              "weight": 60
-            },
-            {
-              "type": "minecraft:skeleton",
-              "count": 3,
-              "weight": 50
-            },
-            {
-              "type": "minecraft:creeper",
-              "count": 2,
-              "weight": 40
-            },
-            {
-              "type": "minecraft:phantom",
-              "count": 1,
-              "weight": 15
-            },
-            {
-              "type": "minecraft:vindicator",
-              "count": 1,
-              "weight": 15
-            }
-          ]
-        }
-      }
-    }
+  "carvers": {
+    "air": [
+      "minecraft:cave",
+      "minecraft:cave_extra_underground",
+      "minecraft:canyon"
+    ]
   },
-  "carvers": [
-    "minecraft:cave",
-    "minecraft:cave_extra_underground",
-    "minecraft:canyon"
-  ],
   "downfall": 0.8,
-  "effects": {
-    "grass_color": "#a8b8c8",
-    "foliage_color": "#c8c0e0",
-    "water_color": "#8a8fd0"
-  },
   "features": [
     [],
     [
@@ -163,14 +60,9 @@
     ],
     [
       "minecraft:glow_lichen",
-      "minecraft:pale_garden_vegetation",
-      "minecraft:pale_moss_patch",
-      "minecraft:pale_garden_flowers",
-      "minecraft:flower_pale_garden",
       "minecraft:patch_grass_forest",
       "minecraft:patch_pumpkin",
       "minecraft:patch_sugar_cane",
-      "minecraft:patch_firefly_bush_near_water",
       "omnispell:trees_faewood_sparse"
     ],
     [
@@ -178,5 +70,129 @@
     ]
   ],
   "has_precipitation": true,
-  "temperature": 0.7
+  "temperature": 0.7,
+  "spawners": {
+    "monster": [
+      {
+        "type": "minecraft:witch",
+        "weight": 40,
+        "minCount": 1,
+        "maxCount": 1
+      },
+      {
+        "type": "minecraft:cave_spider",
+        "weight": 60,
+        "minCount": 1,
+        "maxCount": 3
+      },
+      {
+        "type": "minecraft:enderman",
+        "weight": 40,
+        "minCount": 2,
+        "maxCount": 2
+      },
+      {
+        "type": "minecraft:bogged",
+        "weight": 70,
+        "minCount": 1,
+        "maxCount": 3
+      },
+      {
+        "type": "minecraft:stray",
+        "weight": 50,
+        "minCount": 1,
+        "maxCount": 3
+      },
+      {
+        "type": "minecraft:spider",
+        "weight": 60,
+        "minCount": 1,
+        "maxCount": 3
+      },
+      {
+        "type": "minecraft:skeleton",
+        "weight": 50,
+        "minCount": 1,
+        "maxCount": 3
+      },
+      {
+        "type": "minecraft:creeper",
+        "weight": 40,
+        "minCount": 2,
+        "maxCount": 2
+      },
+      {
+        "type": "minecraft:phantom",
+        "weight": 15,
+        "minCount": 1,
+        "maxCount": 1
+      },
+      {
+        "type": "minecraft:vindicator",
+        "weight": 15,
+        "minCount": 1,
+        "maxCount": 1
+      }
+    ],
+    "creature": [
+      {
+        "type": "minecraft:fox",
+        "weight": 8,
+        "minCount": 2,
+        "maxCount": 2
+      },
+      {
+        "type": "minecraft:rabbit",
+        "weight": 8,
+        "minCount": 1,
+        "maxCount": 3
+      },
+      {
+        "type": "minecraft:wolf",
+        "weight": 5,
+        "minCount": 1,
+        "maxCount": 3
+      },
+      {
+        "type": "minecraft:frog",
+        "weight": 6,
+        "minCount": 1,
+        "maxCount": 3
+      },
+      {
+        "type": "minecraft:parrot",
+        "weight": 6,
+        "minCount": 2,
+        "maxCount": 2
+      }
+    ],
+    "ambient": [
+      {
+        "type": "minecraft:bat",
+        "weight": 10,
+        "minCount": 4,
+        "maxCount": 8
+      }
+    ],
+    "axolotls": [],
+    "underground_water_creature": [],
+    "water_creature": [],
+    "water_ambient": [],
+    "misc": []
+  },
+  "spawn_costs": {},
+  "effects": {
+    "grass_color": 11057352,
+    "foliage_color": 13156576,
+    "water_color": 9080784,
+    "water_fog_color": 9080784,
+    "sky_color": 4868728,
+    "fog_color": 10526920,
+    "mood_sound": {
+      "block_search_extent": 8,
+      "offset": 2.0,
+      "sound": "minecraft:ambient.cave",
+      "tick_delay": 6000
+    }
+  }
 }

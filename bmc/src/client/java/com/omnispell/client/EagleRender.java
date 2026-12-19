@@ -4,8 +4,8 @@ import com.omnispell.Omnispell;
 import com.omnispell.spell.ConjuredEagle;
 import com.omnispell.spell.Conjuring;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
-import net.minecraft.client.model.EntityModel;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityModelLayerRegistry;
+import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -15,7 +15,6 @@ import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
-import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
@@ -31,7 +30,7 @@ public final class EagleRender {
 	}
 
 	public static void register() {
-		ModelLayerRegistry.registerModelLayer(LAYER, EagleRender::layer);
+		EntityModelLayerRegistry.registerModelLayer(LAYER, EagleRender::layer);
 		EntityRendererRegistry.register(Conjuring.EAGLE, Renderer::new);
 	}
 
@@ -53,15 +52,12 @@ public final class EagleRender {
 		return LayerDefinition.create(mesh, 64, 64);
 	}
 
-	public static final class State extends LivingEntityRenderState {
-		public boolean flying;
-	}
-
-	public static final class Model extends EntityModel<State> {
+	public static final class Model extends HierarchicalModel<ConjuredEagle> {
+		private final ModelPart root;
 		private final ModelPart body, head, rightWing, leftWing, rightTip, leftTip, rightLeg, leftLeg, tail;
 
 		public Model(ModelPart root) {
-			super(root);
+			this.root = root;
 			body = root.getChild("body");
 			head = body.getChild("head");
 			rightWing = body.getChild("right_wing");
@@ -74,12 +70,17 @@ public final class EagleRender {
 		}
 
 		@Override
-		public void setupAnim(State state) {
-			super.setupAnim(state);
-			head.yRot = state.yRot * Mth.DEG_TO_RAD;
-			head.xRot = state.xRot * Mth.DEG_TO_RAD;
-			float t = state.ageInTicks;
-			if (state.flying) {
+		public ModelPart root() {
+			return root;
+		}
+
+		@Override
+		public void setupAnim(ConjuredEagle entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
+			root.getAllParts().forEach(ModelPart::resetPose);
+			head.yRot = netHeadYaw * Mth.DEG_TO_RAD;
+			head.xRot = headPitch * Mth.DEG_TO_RAD;
+			float t = ageInTicks;
+			if (!entity.onGround()) {
 				// long glides between bursts of heavy beats
 				boolean glide = Mth.sin(t * 0.05f) > 0.35f;
 				float beat = glide ? 0.06f * Mth.sin(t * 0.2f) : Mth.sin(t * 0.55f) * 0.75f;
@@ -102,32 +103,21 @@ public final class EagleRender {
 				leftWing.yRot = -0.25f;
 				rightTip.zRot = -0.15f;
 				leftTip.zRot = 0.15f;
-				rightLeg.xRot = Mth.cos(state.walkAnimationPos * 1.6f) * 0.9f * state.walkAnimationSpeed;
-				leftLeg.xRot = Mth.cos(state.walkAnimationPos * 1.6f + Mth.PI) * 0.9f * state.walkAnimationSpeed;
+				rightLeg.xRot = Mth.cos(limbSwing * 1.6f) * 0.9f * limbSwingAmount;
+				leftLeg.xRot = Mth.cos(limbSwing * 1.6f + Mth.PI) * 0.9f * limbSwingAmount;
 				tail.xRot = 0.35f;
 				body.xRot = -0.15f; // perched a little upright
 			}
 		}
 	}
 
-	public static final class Renderer extends MobRenderer<ConjuredEagle, State, Model> {
+	public static final class Renderer extends MobRenderer<ConjuredEagle, Model> {
 		public Renderer(EntityRendererProvider.Context context) {
 			super(context, new Model(context.bakeLayer(LAYER)), 0.35f);
 		}
 
 		@Override
-		public State createRenderState() {
-			return new State();
-		}
-
-		@Override
-		public void extractRenderState(ConjuredEagle eagle, State state, float partialTick) {
-			super.extractRenderState(eagle, state, partialTick);
-			state.flying = !eagle.onGround();
-		}
-
-		@Override
-		public ResourceLocation getTextureLocation(State state) {
+		public ResourceLocation getTextureLocation(ConjuredEagle entity) {
 			return TEXTURE;
 		}
 	}

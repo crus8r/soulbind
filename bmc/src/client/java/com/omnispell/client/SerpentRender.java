@@ -3,8 +3,8 @@ package com.omnispell.client;
 import com.omnispell.Omnispell;
 import com.omnispell.spell.ConjuredSerpent;
 import com.omnispell.spell.Conjuring;
-import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
-import net.minecraft.client.model.EntityModel;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityModelLayerRegistry;
+import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -14,7 +14,6 @@ import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
-import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
@@ -30,7 +29,7 @@ public final class SerpentRender {
 	}
 
 	public static void register() {
-		ModelLayerRegistry.registerModelLayer(LAYER, SerpentRender::layer);
+		EntityModelLayerRegistry.registerModelLayer(LAYER, SerpentRender::layer);
 		net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(Conjuring.SERPENT, Renderer::new);
 	}
 
@@ -49,22 +48,28 @@ public final class SerpentRender {
 		return LayerDefinition.create(mesh, 64, 32);
 	}
 
-	public static final class Model extends EntityModel<LivingEntityRenderState> {
+	public static final class Model extends HierarchicalModel<ConjuredSerpent> {
+		private final ModelPart root;
 		private final ModelPart head;
 		private final ModelPart[] segments = new ModelPart[SEGMENTS];
 
 		public Model(ModelPart root) {
-			super(root);
+			this.root = root;
 			head = root.getChild("head");
 			for (int i = 0; i < SEGMENTS; i++) segments[i] = root.getChild("segment" + i);
 		}
 
 		@Override
-		public void setupAnim(LivingEntityRenderState state) {
-			super.setupAnim(state);
-			float t = state.ageInTicks * 0.35f;
-			head.yRot = state.yRot * Mth.DEG_TO_RAD * 0.5f + Mth.sin(t) * 0.15f;
-			head.xRot = state.xRot * Mth.DEG_TO_RAD * 0.5f;
+		public ModelPart root() {
+			return root;
+		}
+
+		@Override
+		public void setupAnim(ConjuredSerpent entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
+			root.getAllParts().forEach(ModelPart::resetPose);
+			float t = ageInTicks * 0.35f;
+			head.yRot = netHeadYaw * Mth.DEG_TO_RAD * 0.5f + Mth.sin(t) * 0.15f;
+			head.xRot = headPitch * Mth.DEG_TO_RAD * 0.5f;
 			head.x = Mth.sin(t) * 0.8f;
 			for (int i = 0; i < SEGMENTS; i++) {
 				float phase = t - (i + 1) * 0.7f;
@@ -75,18 +80,13 @@ public final class SerpentRender {
 		}
 	}
 
-	public static final class Renderer extends MobRenderer<ConjuredSerpent, LivingEntityRenderState, Model> {
+	public static final class Renderer extends MobRenderer<ConjuredSerpent, Model> {
 		public Renderer(EntityRendererProvider.Context context) {
 			super(context, new Model(context.bakeLayer(LAYER)), 0.4f);
 		}
 
 		@Override
-		public LivingEntityRenderState createRenderState() {
-			return new LivingEntityRenderState();
-		}
-
-		@Override
-		public ResourceLocation getTextureLocation(LivingEntityRenderState state) {
+		public ResourceLocation getTextureLocation(ConjuredSerpent entity) {
 			return Omnispell.id("textures/entity/conjured_serpent.png");
 		}
 	}

@@ -38,7 +38,7 @@ public final class KeyClash {
 		boolean changed = false;
 		for (KeyMapping other : client.options.keyMappings) {
 			if (ours.contains(other) || other.isUnbound() || !other.isDefault() || moved.contains(other.getName())) continue;
-			if (other.getCategory().id().getNamespace().equals("minecraft")) continue; // the game's own keys are left alone
+			if (other.getCategory().startsWith("key.categories.")) continue; // the game's own keys are left alone
 			KeyMapping clash = null;
 			for (KeyMapping mine : ours) if (!mine.isUnbound() && other.same(mine)) clash = mine;
 			if (clash == null) continue;
@@ -62,7 +62,7 @@ public final class KeyClash {
 	private static InputConstants.Key freeKey(Minecraft client) {
 		outer:
 		for (int code : FREE) {
-			InputConstants.Key key = InputConstants.Type.KEYBOARD.getOrCreate(code);
+			InputConstants.Key key = InputConstants.Type.KEYSYM.getOrCreate(code);
 			for (KeyMapping m : client.options.keyMappings) if (key.getName().equals(m.saveString())) continue outer;
 			return key;
 		}

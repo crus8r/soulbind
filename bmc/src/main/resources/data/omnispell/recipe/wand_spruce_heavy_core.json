@@ -2,8 +2,12 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "W": "minecraft:spruce_planks",
-    "C": "minecraft:heavy_core"
+    "W": {
+      "item": "minecraft:spruce_planks"
+    },
+    "C": {
+      "item": "minecraft:heavy_core"
+    }
   },
   "pattern": [
     "W",
@@ -17,13 +21,11 @@
         "omni_wood": "spruce",
         "omni_core": "heavy_core"
       },
-      "minecraft:item_name": "Spruce Wand",
-      "minecraft:custom_model_data": {
-        "colors": [
-          8018483,
-          5264218
-        ]
-      }
+      "minecraft:item_name": "{\"text\": \"Spruce Wand\"}",
+      "omnispell:tints": [
+        8018483,
+        5264218
+      ]
     }
   }
 }

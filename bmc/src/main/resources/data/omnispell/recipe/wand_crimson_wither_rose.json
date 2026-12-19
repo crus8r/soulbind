@@ -2,8 +2,12 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "W": "minecraft:crimson_planks",
-    "C": "minecraft:wither_rose"
+    "W": {
+      "item": "minecraft:crimson_planks"
+    },
+    "C": {
+      "item": "minecraft:wither_rose"
+    }
   },
   "pattern": [
     "W",
@@ -17,13 +21,11 @@
         "omni_wood": "crimson",
         "omni_core": "wither_rose"
       },
-      "minecraft:item_name": "Crimson Wand",
-      "minecraft:custom_model_data": {
-        "colors": [
-          8272470,
-          2763306
-        ]
-      }
+      "minecraft:item_name": "{\"text\": \"Crimson Wand\"}",
+      "omnispell:tints": [
+        8272470,
+        2763306
+      ]
     }
   }
 }

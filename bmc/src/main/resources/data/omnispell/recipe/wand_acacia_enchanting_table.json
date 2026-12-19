@@ -2,8 +2,12 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "W": "minecraft:acacia_planks",
-    "C": "minecraft:enchanting_table"
+    "W": {
+      "item": "minecraft:acacia_planks"
+    },
+    "C": {
+      "item": "minecraft:enchanting_table"
+    }
   },
   "pattern": [
     "W",
@@ -17,13 +21,11 @@
         "omni_wood": "acacia",
         "omni_core": "enchanting_table"
       },
-      "minecraft:item_name": "Acacia Wand",
-      "minecraft:custom_model_data": {
-        "colors": [
-          12215095,
-          2364986
-        ]
-      }
+      "minecraft:item_name": "{\"text\": \"Acacia Wand\"}",
+      "omnispell:tints": [
+        12215095,
+        2364986
+      ]
     }
   }
 }

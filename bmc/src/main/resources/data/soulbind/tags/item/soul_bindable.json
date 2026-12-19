@@ -1,7 +1,7 @@
 {
 	"values": [
 		"#minecraft:enchantable/durability",
-		"#minecraft:bundles",
+		"minecraft:bundle",
 		"omnispell:wand",
 		"minecraft:ender_chest",
 		"minecraft:shulker_box",

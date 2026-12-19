@@ -10,8 +10,12 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "W": "minecraft:oak_planks",
-    "C": "takesapillage:ravager_horn"
+    "W": {
+      "item": "minecraft:oak_planks"
+    },
+    "C": {
+      "item": "takesapillage:ravager_horn"
+    }
   },
   "pattern": [
     "W",
@@ -25,13 +29,11 @@
         "omni_wood": "oak",
         "omni_core": "ravager_horn"
       },
-      "minecraft:item_name": "Oak Wand",
-      "minecraft:custom_model_data": {
-        "colors": [
-          12096607,
-          7035466
-        ]
-      }
+      "minecraft:item_name": "{\"text\": \"Oak Wand\"}",
+      "omnispell:tints": [
+        12096607,
+        7035466
+      ]
     }
   }
 }

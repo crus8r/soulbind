@@ -15,8 +15,9 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 @Mixin(LivingEntity.class)
 public abstract class LivingEntityDamageMixin {
 
-	@ModifyVariable(method = "hurtServer", at = @At("HEAD"), argsOnly = true, ordinal = 0)
-	private float omnispell$modifyDamage(float damage, ServerLevel level, DamageSource source) {
+	@ModifyVariable(method = "hurt", at = @At("HEAD"), argsOnly = true, ordinal = 0)
+	private float omnispell$modifyDamage(float damage, DamageSource source) {
+		if (((LivingEntity) (Object) this).level().isClientSide()) return damage;
 		return Modifiers.modifyIncoming((LivingEntity) (Object) this, source, damage);
 	}
 }

@@ -2,8 +2,12 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "W": "minecraft:birch_planks",
-    "C": "minecraft:spider_eye"
+    "W": {
+      "item": "minecraft:birch_planks"
+    },
+    "C": {
+      "item": "minecraft:spider_eye"
+    }
   },
   "pattern": [
     "W",
@@ -17,13 +21,11 @@
         "omni_wood": "birch",
         "omni_core": "spider_eye"
       },
-      "minecraft:item_name": "Birch Wand",
-      "minecraft:custom_model_data": {
-        "colors": [
-          14142349,
-          9183022
-        ]
-      }
+      "minecraft:item_name": "{\"text\": \"Birch Wand\"}",
+      "omnispell:tints": [
+        14142349,
+        9183022
+      ]
     }
   }
 }

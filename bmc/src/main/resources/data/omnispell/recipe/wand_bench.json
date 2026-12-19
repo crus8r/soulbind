@@ -2,9 +2,15 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "A": "minecraft:amethyst_shard",
-    "S": "minecraft:smithing_table",
-    "O": "minecraft:obsidian"
+    "A": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "S": {
+      "item": "minecraft:smithing_table"
+    },
+    "O": {
+      "item": "minecraft:obsidian"
+    }
   },
   "pattern": [
     "AAA",

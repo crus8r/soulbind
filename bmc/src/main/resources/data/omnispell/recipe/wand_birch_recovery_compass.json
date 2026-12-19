@@ -2,8 +2,12 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "W": "minecraft:birch_planks",
-    "C": "minecraft:recovery_compass"
+    "W": {
+      "item": "minecraft:birch_planks"
+    },
+    "C": {
+      "item": "minecraft:recovery_compass"
+    }
   },
   "pattern": [
     "W",
@@ -17,13 +21,11 @@
         "omni_wood": "birch",
         "omni_core": "recovery_compass"
       },
-      "minecraft:item_name": "Birch Wand",
-      "minecraft:custom_model_data": {
-        "colors": [
-          14142349,
-          2059891
-        ]
-      }
+      "minecraft:item_name": "{\"text\": \"Birch Wand\"}",
+      "omnispell:tints": [
+        14142349,
+        2059891
+      ]
     }
   }
 }

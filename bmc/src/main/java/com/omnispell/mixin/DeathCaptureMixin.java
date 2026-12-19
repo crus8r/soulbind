@@ -16,12 +16,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(Player.class)
 public abstract class DeathCaptureMixin {
 	@Inject(method = "dropEquipment", at = @At("HEAD"))
-	private void omnispell$beginCatch(ServerLevel level, CallbackInfo ci) {
+	private void omnispell$beginCatch(CallbackInfo ci) {
 		if ((Object) this instanceof ServerPlayer player && player.isDeadOrDying()) Reliquary.begin(player);
 	}
 
 	@Inject(method = "dropEquipment", at = @At("RETURN"))
-	private void omnispell$endCatch(ServerLevel level, CallbackInfo ci) {
+	private void omnispell$endCatch(CallbackInfo ci) {
 		if ((Object) this instanceof ServerPlayer player) Reliquary.end(player);
 	}
 }

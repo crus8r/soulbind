@@ -2,11 +2,21 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "M": "minecraft:moss_block",
-    "E": "minecraft:emerald",
-    "A": "minecraft:amethyst_shard",
-    "P": "minecraft:ender_pearl",
-    "G": "minecraft:glow_berries"
+    "M": {
+      "item": "minecraft:moss_block"
+    },
+    "E": {
+      "item": "minecraft:emerald"
+    },
+    "A": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "P": {
+      "item": "minecraft:ender_pearl"
+    },
+    "G": {
+      "item": "minecraft:glow_berries"
+    }
   },
   "pattern": [
     "MEM",

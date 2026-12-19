@@ -10,8 +10,12 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "W": "minecraft:spruce_planks",
-    "C": "takesapillage:ravager_horn"
+    "W": {
+      "item": "minecraft:spruce_planks"
+    },
+    "C": {
+      "item": "takesapillage:ravager_horn"
+    }
   },
   "pattern": [
     "W",
@@ -25,13 +29,11 @@
         "omni_wood": "spruce",
         "omni_core": "ravager_horn"
       },
-      "minecraft:item_name": "Spruce Wand",
-      "minecraft:custom_model_data": {
-        "colors": [
-          8018483,
-          7035466
-        ]
-      }
+      "minecraft:item_name": "{\"text\": \"Spruce Wand\"}",
+      "omnispell:tints": [
+        8018483,
+        7035466
+      ]
     }
   }
 }

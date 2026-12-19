@@ -2,8 +2,12 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "W": "minecraft:jungle_planks",
-    "C": "minecraft:enchanting_table"
+    "W": {
+      "item": "minecraft:jungle_planks"
+    },
+    "C": {
+      "item": "minecraft:enchanting_table"
+    }
   },
   "pattern": [
     "W",
@@ -17,13 +21,11 @@
         "omni_wood": "jungle",
         "omni_core": "enchanting_table"
       },
-      "minecraft:item_name": "Jungle Wand",
-      "minecraft:custom_model_data": {
-        "colors": [
-          12093284,
-          2364986
-        ]
-      }
+      "minecraft:item_name": "{\"text\": \"Jungle Wand\"}",
+      "omnispell:tints": [
+        12093284,
+        2364986
+      ]
     }
   }
 }

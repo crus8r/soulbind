@@ -2,8 +2,12 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "W": "minecraft:oak_planks",
-    "C": "minecraft:golden_apple"
+    "W": {
+      "item": "minecraft:oak_planks"
+    },
+    "C": {
+      "item": "minecraft:golden_apple"
+    }
   },
   "pattern": [
     "W",
@@ -17,13 +21,11 @@
         "omni_wood": "oak",
         "omni_core": "golden_apple"
       },
-      "minecraft:item_name": "Oak Wand",
-      "minecraft:custom_model_data": {
-        "colors": [
-          12096607,
-          16242762
-        ]
-      }
+      "minecraft:item_name": "{\"text\": \"Oak Wand\"}",
+      "omnispell:tints": [
+        12096607,
+        16242762
+      ]
     }
   }
 }

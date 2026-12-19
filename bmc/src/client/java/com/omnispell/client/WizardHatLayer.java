@@ -3,10 +3,12 @@ package com.omnispell.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.omnispell.Omnispell;
 import com.omnispell.item.OmniItems;
-import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegistrationCallback;
-import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityModelLayerRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.Model;
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.CubeDeformation;
@@ -14,11 +16,13 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
-import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
-import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.component.DyedItemColor;
@@ -28,14 +32,14 @@ import net.minecraft.world.item.component.DyedItemColor;
  * little, sitting on top of the head. The cone takes the hat's dye; the band and
  * stars stay gold. The texture layout here must match tools/gen_assets.py.
  */
-public final class WizardHatLayer extends RenderLayer<HumanoidRenderState, HumanoidModel<HumanoidRenderState>> {
+public final class WizardHatLayer extends RenderLayer<LivingEntity, HumanoidModel<LivingEntity>> {
 	public static final ModelLayerLocation LAYER = new ModelLayerLocation(Omnispell.id("wizard_hat"), "main");
 	private static final ResourceLocation BASE = Omnispell.id("textures/entity/wizard_hat.png");
 	private static final ResourceLocation TRIM = Omnispell.id("textures/entity/wizard_hat_trim.png");
 	public static final int UNDYED = 0xFF5E8F74; // a green to sit with the robe's, so an undyed set matches
-	private static Model<Object> model;
+	private static PartModel model;
 
-	public WizardHatLayer(RenderLayerParent<HumanoidRenderState, HumanoidModel<HumanoidRenderState>> parent) {
+	public WizardHatLayer(RenderLayerParent<LivingEntity, HumanoidModel<LivingEntity>> parent) {
 		super(parent);
 	}
 
@@ -53,26 +57,43 @@ public final class WizardHatLayer extends RenderLayer<HumanoidRenderState, Human
 	}
 
 	public static void register() {
-		ModelLayerRegistry.registerModelLayer(LAYER, WizardHatLayer::layer);
-		LivingEntityRenderLayerRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
-			if (model == null) model = new Model<>(context.bakeLayer(LAYER), RenderTypes::entityCutout) { };
+		EntityModelLayerRegistry.registerModelLayer(LAYER, WizardHatLayer::layer);
+		LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
+			if (model == null) model = new PartModel(context.bakeLayer(LAYER));
 			if (renderer.getModel() instanceof HumanoidModel<?>) {
 				@SuppressWarnings({"unchecked", "rawtypes"})
-				RenderLayerParent<HumanoidRenderState, HumanoidModel<HumanoidRenderState>> parent = (RenderLayerParent) renderer;
+				RenderLayerParent<LivingEntity, HumanoidModel<LivingEntity>> parent = (RenderLayerParent) renderer;
 				helper.register(new WizardHatLayer(parent));
 			}
 		});
 	}
 
+	/** A model that is just one baked tree of parts. */
+	static final class PartModel extends Model {
+		final ModelPart root;
+
+		PartModel(ModelPart root) {
+			super(RenderType::entityCutoutNoCull);
+			this.root = root;
+		}
+
+		@Override
+		public void renderToBuffer(PoseStack pose, VertexConsumer buffer, int light, int overlay, int color) {
+			root.render(pose, buffer, light, overlay, color);
+		}
+	}
+
 	@Override
-	public void submit(PoseStack pose, SubmitNodeCollector collector, int light, HumanoidRenderState state, float yRot, float xRot) {
-		if (state.headEquipment == null || !state.headEquipment.is(OmniItems.WIZARD_HAT) || model == null) return;
-		DyedItemColor dyed = state.headEquipment.get(DataComponents.DYED_COLOR);
+	public void render(PoseStack pose, MultiBufferSource buffers, int light, LivingEntity entity, float limbSwing, float limbSwingAmount, float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
+		var head = entity.getItemBySlot(EquipmentSlot.HEAD);
+		if (!head.is(OmniItems.WIZARD_HAT) || model == null || entity.isInvisible() || ClientState.isShrouded(entity.getId())) return;
+		DyedItemColor dyed = head.get(DataComponents.DYED_COLOR);
 		int color = dyed == null ? UNDYED : 0xFF000000 | dyed.rgb();
+		int overlay = LivingEntityRenderer.getOverlayCoords(entity, 0f);
 		pose.pushPose();
 		getParentModel().getHead().translateAndRotate(pose);
-		renderColoredCutoutModel(model, BASE, pose, collector, light, state, color, 1);
-		renderColoredCutoutModel(model, TRIM, pose, collector, light, state, -1, 2);
+		model.renderToBuffer(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(BASE)), light, overlay, color);
+		model.renderToBuffer(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(TRIM)), light, overlay, -1);
 		pose.popPose();
 	}
 }
