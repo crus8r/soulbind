@@ -546,7 +546,9 @@ public final class Masonry {
 			if (toggles.contains("feather")) {
 				// A player's fall shows in the distance the server counts, not in its speed (players move on their own
 				// side), so either will do. Slow falling clears what has been counted, so a long drop lands softly.
-				AABB below = new AABB(box.minX - 3, box.minY - 40, box.minZ - 3, box.maxX + 3, box.minY + 2, box.maxZ + 3);
+				// Measured from the deck (the top of the bridge), not the foot of its piers, which can reach the ground.
+				double deck = box.maxY - 3;
+				AABB below = new AABB(box.minX - 3, deck - 40, box.minZ - 3, box.maxX + 3, deck + 2, box.maxZ + 3);
 				for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, below, x -> x.isAlive() && friend(x) && !x.onGround()
 						&& (x.fallDistance > 1.0 || x.getDeltaMovement().y < -0.4))) {
 					keep(e, net.minecraft.world.effect.MobEffects.SLOW_FALLING, 100, 0);

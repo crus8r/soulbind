@@ -17,6 +17,15 @@ public final class Runner implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		if (!Boolean.getBoolean("omnispell.gametest")) return;
+		// Each run starts from what a new player has: no Oracle replies kept from an earlier run.
+		java.nio.file.Path kept = FabricLoader.getInstance().getConfigDir().resolve("omnispell").resolve("oracle");
+		if (java.nio.file.Files.exists(kept)) {
+			try (var walk = java.nio.file.Files.walk(kept)) {
+				walk.sorted(java.util.Comparator.reverseOrder()).forEach(path -> path.toFile().delete());
+			} catch (java.io.IOException e) {
+				throw new java.io.UncheckedIOException(e);
+			}
+		}
 		Threads.register();
 		ClientLifecycleEvents.CLIENT_STARTED.register(client -> {
 			client.options.onboardAccessibility = false;
