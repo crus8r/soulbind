@@ -123,6 +123,29 @@ Modrinth app and Prism Launcher install in one step; each release on GitHub incl
 The pack only points at each mod's own download. Omnispell works with or without the
 pack: a boss or familiar whose mod is missing takes a vanilla body.
 
+## Better MC edition (Minecraft 1.21.1)
+
+`bmc/` is a port of Omnispell to Minecraft 1.21.1, made to play inside
+**Better MC [FABRIC] BMC3 v30**. Each release named *Omnispell x Better MC build N* has
+`omnispell-bettermc.mrpack`: import it into the Modrinth app or Prism Launcher and you get
+Better MC with Omnispell already inside, plus the mods Omnispell builds on (Mutant
+Monsters, Naturalist, Useless Reptile, Aerial Hell, Undead Nights, Enhanced Celestials and
+e4mc). Better MC's own mods, settings and extras are kept as Better MC ships them.
+
+Everything Omnispell has is in it, alongside Better MC's content: the bosses and Razza,
+the enchanted forest, Aerial Hell, rituals, familiars and Soul Bind. What 1.21.1 cannot
+carry:
+
+- Pale Oak wands and the Resin and Creaking Heart cores (those items came after 1.21.1).
+- A Master Arcanist offers two of its three master trades at a time.
+- Bundles are still experimental in vanilla 1.21.1; the port makes them an ordinary item
+  (crafted from string and rabbit hide), since Soul Bind's starter kit comes in one.
+
+`cd bmc && ./gradlew build` makes the jar (JDK 21 or newer);
+`python3 bmc/tools/make_pack.py` builds the pack from `bmc/pack/mods.txt`.
+`./gradlew runClientGameTest` (in `bmc/`, under a virtual display) plays through the same
+tests as the 26.3 version.
+
 ## Settings
 
 `config/omnispell.json` is written on first run. It holds the generator's address and
