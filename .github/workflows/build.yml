@@ -28,3 +28,26 @@ jobs:
       - run: gh release create "build-${{ github.run_number }}" build/libs/*.jar $(ls pack/*.mrpack 2>/dev/null) --title "Omnispell build ${{ github.run_number }}" --notes "Automatic build."
         env:
           GH_TOKEN: ${{ github.token }}
+
+  # The 1.21.1 port for Better MC [FABRIC] BMC3 (bmc/): its jar, and one pack file with Better MC, Omnispell and the mods it builds on.
+  bettermc:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew build
+        working-directory: bmc
+      - run: python3 bmc/tools/make_pack.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: omnispell-bettermc
+          path: |
+            bmc/build/libs/*.jar
+            bmc/pack/omnispell-bettermc.mrpack
+      - run: gh release create "bettermc-build-${{ github.run_number }}" $(ls bmc/build/libs/omnispell-*.jar | grep -v sources) bmc/pack/omnispell-bettermc.mrpack --title "Omnispell x Better MC build ${{ github.run_number }}" --notes "Better MC [FABRIC] BMC3 v30 (Minecraft 1.21.1) with Omnispell. Import omnispell-bettermc.mrpack in the Modrinth app or Prism Launcher; Omnispell is already inside."
+        env:
+          GH_TOKEN: ${{ github.token }}

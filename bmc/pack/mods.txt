@@ -1,0 +1,18 @@
+# Mods added on top of Better MC [FABRIC] BMC3 for Omnispell. One Modrinth slug per line.
+# Mods Better MC already carries (Friends & Foes, Variants & Ventures, It Takes a Pillage, Sodium, Lithium...) are kept at its versions.
+# Rebuild with: python3 bmc/tools/make_pack.py
+
+# --- bodies for Omnispell's bosses and familiars (each has a vanilla stand-in if the mod is missing)
+mutant-monsters
+naturalist
+useless-reptile
+
+# --- the sky realm: Aerial Hell's islands, its bosses (Omnispell gives them their own bars and loot) and its spirits
+aerial-hell
+
+# --- threats Omnispell scales to how strong the players are
+undead-nights              # zombie horde nights
+enhanced-celestials        # blood moons and other lunar events (Omnispell hooks into this version, not Enhanced Celestials 2)
+
+# --- playing together
+e4mc                       # Open to LAN gives a public address friends can join: no port forwarding, no server to run

@@ -7,3 +7,5 @@ pack/mods/
 pack/try/
 pack/*.mrpack
 __pycache__/
+bmc/pack/mods/
+bmc/pack/*.mrpack
