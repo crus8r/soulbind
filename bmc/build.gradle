@@ -53,6 +53,7 @@ afterEvaluate {
 		loom.runs.matching { it.name == "clientGameTest" }.configureEach {
 			vmArg "-Dfabric.addMods=${file(packDir).absolutePath}"
 			vmArg "-Xmx8G"
+			vmArg "-Djava.awt.headless=true"
 		}
 	}
 }
@@ -94,4 +95,19 @@ java {
 jar {
 	inputs.property "archivesName", project.base.archivesName
 	from("../LICENSE") { rename { "${it}_${inputs.properties.archivesName}" } }
+}
+
+// The tests as an ordinary mod jar, for running them in a normal (non-development) game with the whole pack:
+//   ./gradlew remapGametestJar  ->  build/libs/omnispell-test-<version>.jar
+def gametestJar = tasks.register("gametestJar", Jar) {
+	from sourceSets.gametest.output
+	archiveClassifier = "gametest-dev"
+	destinationDirectory = layout.buildDirectory.dir("devlibs")
+}
+tasks.register("remapGametestJar", net.fabricmc.loom.task.RemapJarTask) {
+	dependsOn gametestJar
+	inputFile = gametestJar.flatMap { it.archiveFile }
+	classpath.from sourceSets.gametest.compileClasspath
+	archiveBaseName = "omnispell-test"
+	archiveClassifier = ""
 }

@@ -11,6 +11,13 @@ only point at their own downloads on Modrinth. The Omnispell jar (bmc/build/libs
 import hashlib, io, json, os, re, sys, time, urllib.parse, urllib.request, zipfile
 
 GAME, LOADER = '1.21.1', 'fabric'
+# Naturalist (and others) need a newer Fabric Loader and Fabric API than Better MC ships; both stay compatible with
+# Better MC's own mods. Keep these in step with bmc/gradle.properties.
+LOADER_VERSION = '0.19.5'
+FABRIC_API = 'fabric-api'
+# Better MC mods left out of the combined pack. Krypton (network speed-up only) and e4mc (how friends join) both
+# rewrite the same line of the server login code, so the game crashes on start with both.
+DROP = ('krypton-',)
 BMC_URL = 'https://cdn.modrinth.com/data/NHUidpfR/versions/OdTbhRit/Better%20MC%20%5BFABRIC%5D%20BMC3%20v30.mrpack'
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, '..')
@@ -83,13 +90,22 @@ def main():
                 queue.append(dep['project_id'])
         time.sleep(0.15)
 
+    # Raise Fabric Loader and swap Better MC's Fabric API for the newest one for this Minecraft version.
+    index['dependencies']['fabric-loader'] = LOADER_VERSION
+    api = best_version(FABRIC_API)
+    f = next((x for x in api['files'] if x['primary']), api['files'][0])
+    index['files'] = [x for x in index['files'] if not os.path.basename(x['path']).startswith(('fabric-api-',) + DROP)]
+    report.append('Left out of Better MC: ' + ', '.join(d.rstrip('-') for d in DROP))
+    added.append({'path': 'mods/' + f['filename'], 'hashes': {'sha1': f['hashes']['sha1'], 'sha512': f['hashes']['sha512']},
+                  'env': {'client': 'required', 'server': 'required'}, 'downloads': [f['url']], 'fileSize': f['size']})
+    report.append(f"Fabric API | {api['version_number']} (replaces Better MC's) | Fabric Loader {LOADER_VERSION}")
     index['files'] += added
     index['name'] = 'Omnispell x Better MC'
     index['versionId'] = 'bmc3-v30-omnispell'
     index['summary'] = 'Better MC [FABRIC] BMC3 v30 with Omnispell, Soul Bind and the mods Omnispell builds on.'
     out = os.path.join(PACK, 'omnispell-bettermc.mrpack')
     libs = os.path.join(ROOT, 'build', 'libs')
-    jars = sorted(j for j in os.listdir(libs) if j.startswith('omnispell-') and j.endswith('.jar') and 'sources' not in j) if os.path.isdir(libs) else []
+    jars = sorted(j for j in os.listdir(libs) if re.fullmatch(r'omnispell-[0-9][^/]*\.jar', j) and 'sources' not in j) if os.path.isdir(libs) else []
     with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
         z.writestr('modrinth.index.json', json.dumps(index, indent=2))
         for name in base.namelist():
