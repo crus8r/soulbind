@@ -26,7 +26,13 @@ import java.util.List;
  * A wand: two planks of one wood around a core. It holds five spells, which
  * stay on the wand, so a second wand is a second loadout.
  */
-public class WandItem extends Item {
+public class WandItem extends Item implements net.minecraft.world.item.Equipable {
+	/** Shift-clicked in the inventory, a wand goes to the off hand, as a shield does. */
+	@Override
+	public net.minecraft.world.entity.EquipmentSlot getEquipmentSlot() {
+		return net.minecraft.world.entity.EquipmentSlot.OFFHAND;
+	}
+
 	public static final int SLOTS = 5;
 	private static final java.util.Map<String, Spell> PARSED = new java.util.concurrent.ConcurrentHashMap<>();
 	private static final String WOOD = "omni_wood";

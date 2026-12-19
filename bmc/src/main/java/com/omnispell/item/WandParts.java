@@ -133,7 +133,6 @@ public final class WandParts {
 		wood(new Wood("mangrove", "Mangrove", 0x7B3636, "A warrior's wand.").mana(ManaPool.BARRIER, 30).mana(ManaPool.FORCE, 10));
 		wood(new Wood("cherry", "Cherry", 0xE7C2BB, "A mystical guardian.").mana(ManaPool.PHASE, 25).mana(ManaPool.SPIRIT, 15));
 		wood(new Wood("bamboo", "Bamboo", 0xD3BD5A, "Rare and temperamental.").all(10));
-		wood(new Wood("pale_oak", "Pale Oak", 0xE5DBD9, "Ancient power over life and death.").mana(ManaPool.SPIRIT, 30).mana(ManaPool.PHASE, 15));
 		wood(new Wood("crimson", "Crimson", 0x7E3A56, "Grown in fire. Fire spells burn hotter.").element("fire").damage(5));
 		wood(new Wood("warped", "Warped", 0x398382, "Grown in shadow. Shadow spells strike deeper.").element("shadow").mana(ManaPool.PHASE, 15));
 		wood(new Wood("mythwood", "Mythwood", 0x6A3FB0, "Grown where Razza was bound. Every reserve runs a fifth deeper, and every spell strikes harder.").all(20).damage(10).of("omnispell:mythwood_planks"));
@@ -216,7 +215,6 @@ public final class WandParts {
 		core("nautilus_shell", "Nautilus Shell", 0xD8C2A8, 5, "The deep's own. You breathe underwater while it is in hand, water spells gain power, and Restoration runs deeper.").element("water").mana(R, 20).ability("nautilus");
 		core("pointed_dripstone", "Dripstone", 0x9C7A62, 4, "Sharp. Earth spells gain power, and a better chance to strike twice as hard.").element("stone").crit(8);
 		core("armadillo_scute", "Armadillo Scute", 0xA86F5E, 4, "Rolled up. Blows (not arrows or magic) do a tenth less harm while it is in hand, and Barrier runs deeper.").mana(B, 15).ability("armadillo");
-		core("resin_clump", "Resin", 0xE27A2A, 3, "Sticky sap. Stronger shields, and Barrier runs a little deeper.").mending(5).mana(B, 15);
 		core("goat_horn", "Goat Horn", 0xC9BFA8, 4, "A ram's charge. Every spell hits harder, and Force runs deeper.").damage(5).mana(F, 20);
 		core("compass", "Compass", 0x8A8F96, 3, "It finds the way. Phase runs deeper.").mana(P, 20);
 		core("clock", "Clock", 0xE5C14A, 4, "Time kept close. Spells are ready sooner.").haste = 14;
@@ -225,7 +223,6 @@ public final class WandParts {
 		core("ominous_trial_key", "Ominous Key", 0x4A7FA0, 5, "Earned in the ominous trials. Every spell hits harder, and a better chance to strike twice as hard.").damage(10).crit(6);
 		core("ominous_bottle", "Ominous Bottle", 0x2F5F6F, 5, "A bad omen, bottled. Shadow spells gain power, spells hit harder, and Spirit runs deeper.").element("shadow").damage(5).mana(S, 20);
 		core("netherite_scrap", "Netherite Scrap", 0x5E4A44, 5, "A piece of overwhelming force. Every spell hits much harder.").damage(15);
-		core("creaking_heart", "Creaking Heart", 0x6F5B4A, 6, "The pale garden's heart. Spells that strike root their target in place for a moment, shadow spells gain power, and Spirit runs deeper.").element("shadow").mana(S, 25).ability("creaking");
 		core("lodestone", "Lodestone", 0x8E8E96, 6, "It draws all things. Loose items and experience within eight blocks come to you while it is in hand, and Phase runs deeper.").mana(P, 25).ability("lodestone");
 		core("spyglass", "Spyglass", 0xC98A4E, 4, "A scout's eye: the Wayfinder's gift. Hold the wand with a map in your other hand, or carry an explorer or treasure map on your hotbar, and a trail of light only you can see leads to the place it marks. Sneak to read how far. Phase runs deeper.").mana(P, 20).ability("wayfinder");
 		core("end_crystal", "End Crystal", 0xD9A8E8, 6, "It mended the dragon. Mana refills much faster, and Restoration runs deeper.").regen(40).mana(R, 20);

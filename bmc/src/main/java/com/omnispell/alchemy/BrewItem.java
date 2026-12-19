@@ -89,6 +89,12 @@ public class BrewItem extends Item {
 
 	private static final java.util.Map<java.util.UUID, Long> MANA_COOLDOWN = new java.util.concurrent.ConcurrentHashMap<>();
 
+	/** True while the player's last mana brew keeps them from drinking or throwing another. */
+	public static boolean onManaCooldown(Player player) {
+		Long last = MANA_COOLDOWN.get(player.getUUID());
+		return last != null && player.level().getGameTime() - last < 40;
+	}
+
 	public InteractionResult use26(Level world, Player user, InteractionHand hand) {
 		if (!(user instanceof ServerPlayer player)) return InteractionResult.SUCCESS;
 		ItemStack stack = player.getItemInHand(hand);

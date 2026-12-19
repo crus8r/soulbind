@@ -18,7 +18,14 @@ public final class Threads {
 	private Threads() {
 	}
 
+	/** Work for the server, run at the end of a server tick: outside any queued task, as Fabric's own test harness does. */
+	private static final java.util.concurrent.ConcurrentLinkedQueue<Runnable> SERVER_WORK = new java.util.concurrent.ConcurrentLinkedQueue<>();
+
 	static void register() {
+		net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(server -> {
+			Runnable work;
+			while ((work = SERVER_WORK.poll()) != null) work.run();
+		});
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			synchronized (LOCK) {
 				ticks++;
@@ -76,13 +83,27 @@ public final class Threads {
 	public static <T> T onServer(MinecraftServer server, Function<MinecraftServer, T> action) {
 		if (server.isSameThread()) return action.apply(server);
 		CompletableFuture<T> future = new CompletableFuture<>();
-		server.execute(() -> {
+		Runnable work = () -> {
+			if (future.isDone()) return;
 			try {
 				future.complete(action.apply(server));
 			} catch (Throwable t) {
 				future.completeExceptionally(t);
 			}
-		});
+		};
+		java.util.concurrent.atomic.AtomicBoolean taken = new java.util.concurrent.atomic.AtomicBoolean();
+		Runnable once = () -> {
+			if (taken.compareAndSet(false, true)) work.run();
+		};
+		SERVER_WORK.add(once);
+		try {
+			// A paused game does not tick its server: after a while the work goes in as an ordinary server task instead.
+			return future.get(5, java.util.concurrent.TimeUnit.SECONDS);
+		} catch (java.util.concurrent.TimeoutException e) {
+			server.execute(once);
+		} catch (Throwable t) {
+			throw unwrap(t);
+		}
 		try {
 			return future.get();
 		} catch (Throwable t) {

@@ -41,6 +41,7 @@
     "GemEnchantMixin"
   ],
   "client": [
+    "SharedKeyMixin",
     "DarkSightMixin",
     "ConjureTintMixin",
     "CorruptHeartsMixin",

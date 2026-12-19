@@ -140,7 +140,11 @@ public final class SpellCrafting {
 				BUSY.remove(explorerId);
 				ServerPlayer online = explorer.getPlayerList().getPlayer(explorerId);
 				if (online == null) return;
-				finish(online, spell, error == null && Boolean.TRUE.equals(planned));
+				try {
+					finish(online, spell, error == null && Boolean.TRUE.equals(planned));
+				} catch (RuntimeException e) {
+					Omnispell.LOG.error("Could not finish crafting {}", spell.id, e);
+				}
 			}));
 			return;
 		}
@@ -158,7 +162,11 @@ public final class SpellCrafting {
 				Omnispell.LOG.error("Spell crafting failed", error);
 				Fallback.fill(spell);
 			}
-			finish(online, spell, error == null && Boolean.TRUE.equals(fromOracle));
+			try {
+				finish(online, spell, error == null && Boolean.TRUE.equals(fromOracle));
+			} catch (RuntimeException e) {
+				Omnispell.LOG.error("Could not finish crafting {}", spell.id, e);
+			}
 		}));
 	}
 

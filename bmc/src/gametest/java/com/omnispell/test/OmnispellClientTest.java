@@ -1542,7 +1542,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			TestServerContext server = world.getServer();
 			SERVER = server;
 			server.runCommand("time set noon");
-			server.runCommand("gamerule spawn_mobs false");
+			server.runCommand("gamerule doMobSpawning false");
 			context.waitTicks(40);
 
 			if (System.getenv("OMNISPELL_LOOKS") != null) { // the newest spells' looks alone
@@ -2375,7 +2375,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 					p.getMainHandItem().use(level, p, net.minecraft.world.InteractionHand.MAIN_HAND);
 					double phaseMax = com.omnispell.player.Mana.max(p, com.omnispell.player.ManaPool.PHASE);
 					check(PlayerStore.get(p).mana[phaseSlot] > phaseMax * 0.3, "thrown at your feet it refills your Phase mana (" + PlayerStore.get(p).mana[phaseSlot] + " of " + phaseMax + ")");
-					check(p.getCooldowns().isOnCooldown(splashPhase.getItem()), "mana potions have a short cooldown");
+					check(com.omnispell.alchemy.BrewItem.onManaCooldown(p), "mana potions have a short cooldown");
 					p.getInventory().setItem(p.getInventory().selected, mainKeep);
 					p.setXRot(25f);
 				}
@@ -2528,6 +2528,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 							"an echo shard core holds six words, quickens cooldowns, and a Gloom spell labelled darkness hits a fifth harder with it (" + echoBonus + " vs " + flintBonus + ")");
 					// The new cores have their wands.
 					for (String c : new String[]{"experience_bottle", "ravager_horn", "ender_pearl"}) {
+						if (c.equals("ravager_horn") && !net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("takesapillage")) continue; // It Takes a Pillage is not loaded
 						check(level.getServer().getRecipeManager().byKey(com.omnispell.Omnispell.id("wand_oak_" + c)).isPresent()
 								&& c.equals(com.omnispell.item.WandParts.coreIdOf(com.omnispell.item.WandParts.coreItem(c))), "a " + c + " core makes a wand");
 					}

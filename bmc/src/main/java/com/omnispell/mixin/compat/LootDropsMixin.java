@@ -31,13 +31,13 @@ public abstract class LootDropsMixin implements LootDrops.Named {
 		return omnispell$name;
 	}
 
-	@Inject(method = "getRandomItems(Lnet/minecraft/world/level/storage/loot/LootContext;Ljava/util/function/Consumer;)V", at = @At("HEAD"), cancellable = true)
+	@Inject(method = "getRandomItemsRaw(Lnet/minecraft/world/level/storage/loot/LootContext;Ljava/util/function/Consumer;)V", at = @At("HEAD"), cancellable = true)
 	private void omnispell$modifyDrops(LootContext context, Consumer<ItemStack> output, CallbackInfo ci) {
 		if (omnispell$name == null || omnispell$rolling.get()) return;
 		ObjectArrayList<ItemStack> drops = new ObjectArrayList<>();
 		omnispell$rolling.set(true);
 		try {
-			((LootTable) (Object) this).getRandomItems(context, drops::add);
+			((LootTable) (Object) this).getRandomItemsRaw(context, drops::add);
 		} finally {
 			omnispell$rolling.set(false);
 		}
