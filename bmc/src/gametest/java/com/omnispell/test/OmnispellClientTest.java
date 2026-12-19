@@ -45,6 +45,17 @@ import java.util.concurrent.CompletableFuture;
  * own format, so the test never spends AI credits.
  */
 public class OmnispellClientTest implements FabricClientGameTest {
+	private static String overlay(net.minecraft.client.Minecraft c) {
+		try {
+			var f = net.minecraft.client.gui.Gui.class.getDeclaredField("overlayMessageString");
+			f.setAccessible(true);
+			Object v = f.get(c.gui);
+			return v == null ? "none" : ((net.minecraft.network.chat.Component) v).getString();
+		} catch (Exception e) {
+			return "?" + e;
+		}
+	}
+
 	private static void check(boolean condition, String what) {
 		if (!condition) throw new AssertionError("FAILED: " + what);
 		System.out.println("[omnispell-test] ok: " + what);
@@ -2746,6 +2757,9 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				ItemStack wand = p.getMainHandItem();
 				for (int i = 0; i < 5; i++) WandItem.setSpell(wand, i, null);
 				BlockPos feet = origin[0].offset(20, 0, 0);
+				// Clear whatever earlier checks left standing on the firing line.
+				for (BlockPos pos : BlockPos.betweenClosed(feet.offset(-3, 0, -2), feet.offset(3, 8, 10))) level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+				for (BlockPos pos : BlockPos.betweenClosed(feet.offset(-3, -1, -2), feet.offset(3, -1, 10))) level.setBlockAndUpdate(pos, Blocks.GRASS_BLOCK.defaultBlockState());
 				p.teleportTo(level, feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, java.util.Set.of(), 0f, 5f, true);
 				Zombie z = EntityType.ZOMBIE.create(level);
 				z.snapTo(feet.getX() + 0.5, feet.getY(), feet.getZ() + 7.5, 180f, 0f);

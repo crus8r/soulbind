@@ -28,6 +28,7 @@
     "SoulboundLootMixin",
     "DragonEggMixin",
     "StatueMixin",
+    "StatueAccess",
     "ConjuredBlastMixin",
     "ConjuredPistonMixin",
     "HordeGateMixin",

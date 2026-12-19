@@ -14,6 +14,7 @@ import java.util.function.Predicate;
 public final class Threads {
 	private static final Object LOCK = new Object();
 	private static long ticks;
+	private static volatile long serverTicks;
 
 	private Threads() {
 	}
@@ -25,15 +26,24 @@ public final class Threads {
 		net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(server -> {
 			Runnable work;
 			while ((work = SERVER_WORK.poll()) != null) work.run();
+			synchronized (LOCK) {
+				serverTicks++;
+				LOCK.notifyAll();
+			}
 		});
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			synchronized (LOCK) {
 				ticks++;
 				LOCK.notifyAll();
 			}
+			keepInStep(client);
 		});
 	}
 
+	/**
+	 * Waits for the client to tick the given number of times and, while a world is open, for its server to tick
+	 * as often too: Fabric's own harness keeps the two in step, and the tests count on that.
+	 */
 	public static void waitTicks(int count) {
 		if (Minecraft.getInstance().isSameThread()) throw new IllegalStateException("waitTicks on the client thread");
 		synchronized (LOCK) {
@@ -41,6 +51,37 @@ public final class Threads {
 			while (ticks < until) {
 				try {
 					LOCK.wait(1000);
+				} catch (InterruptedException e) {
+					throw new RuntimeException(e);
+				}
+			}
+		}
+	}
+
+	/** How far the server's tick count is ahead of the client's in the open world; Long.MIN_VALUE when none is open. */
+	private static long offset = Long.MIN_VALUE;
+
+	/**
+	 * Fabric's own harness keeps the client and its server in step, tick for tick, and the tests count on that.
+	 * Here the client waits at the end of each tick (a little at most) for its server to have ticked as often.
+	 */
+	private static void keepInStep(Minecraft client) {
+		MinecraftServer server = client.getSingleplayerServer();
+		if (server == null || client.level == null || client.player == null || !server.isRunning() || client.isPaused()) {
+			offset = Long.MIN_VALUE;
+			return;
+		}
+		synchronized (LOCK) {
+			if (offset == Long.MIN_VALUE) offset = serverTicks - ticks;
+			long deadline = System.currentTimeMillis() + 5000;
+			while (serverTicks - offset < ticks) {
+				long left = deadline - System.currentTimeMillis();
+				if (left <= 0) {
+					offset = serverTicks - ticks; // the server is far behind (or stopped): start counting again from here
+					break;
+				}
+				try {
+					LOCK.wait(left);
 				} catch (InterruptedException e) {
 					throw new RuntimeException(e);
 				}

@@ -162,8 +162,8 @@ public final class Effigies {
 		statue.snapTo(at.x, at.y, at.z, p.getYRot(), 0);
 		statue.setCustomName(p.getName());
 		statue.setCustomNameVisible(true);
-		((com.omnispell.mixin.StatueMixin) (Object) statue).omnispell$setShowArms(true);
-		((com.omnispell.mixin.StatueMixin) (Object) statue).omnispell$setNoBasePlate(true);
+		((com.omnispell.mixin.StatueAccess) statue).omnispell$setShowArms(true);
+		((com.omnispell.mixin.StatueAccess) statue).omnispell$setNoBasePlate(true);
 		statue.addTag(STATUE_TAG);
 		double health = health(kind, tier);
 		AttributeInstance max = statue.getAttribute(Attributes.MAX_HEALTH);

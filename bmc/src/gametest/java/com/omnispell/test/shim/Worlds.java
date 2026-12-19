@@ -20,6 +20,15 @@ public final class Worlds {
 
 	public static TestSingleplayerContext create(boolean consistent) {
 		String name = "omnispell-test-" + (made++);
+		// Every test world starts fresh, as Fabric's do: a folder left from an earlier run goes first.
+		java.nio.file.Path folder = net.minecraft.client.Minecraft.getInstance().gameDirectory.toPath().resolve("saves").resolve(name);
+		if (java.nio.file.Files.exists(folder)) {
+			try (var walk = java.nio.file.Files.walk(folder)) {
+				walk.sorted(java.util.Comparator.reverseOrder()).forEach(path -> path.toFile().delete());
+			} catch (java.io.IOException e) {
+				throw new java.io.UncheckedIOException(e);
+			}
+		}
 		Threads.runOnClient(c -> {
 			GameRules rules = new GameRules();
 			if (consistent) {
