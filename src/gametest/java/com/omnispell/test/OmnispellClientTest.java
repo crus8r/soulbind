@@ -1393,6 +1393,13 @@ public class OmnispellClientTest implements FabricClientGameTest {
 	}
 
 	/** A floor under the player at once, where a test has sent them up into the air, so they do not fall while it waits. */
+	/** A flat stone floor with open air above, so a check does not depend on where the world happens to put a hill. */
+	private static void flatGround(ServerLevel level, BlockPos from, BlockPos to, int floorY) {
+		for (BlockPos b : BlockPos.betweenClosed(Math.min(from.getX(), to.getX()), floorY, Math.min(from.getZ(), to.getZ()), Math.max(from.getX(), to.getX()), floorY + 6, Math.max(from.getZ(), to.getZ()))) {
+			level.setBlock(b, b.getY() == floorY ? Blocks.STONE.defaultBlockState() : Blocks.AIR.defaultBlockState(), 2);
+		}
+	}
+
 	private static void standOn(ServerPlayer p) {
 		BlockPos feet = p.blockPosition();
 		for (BlockPos pos : BlockPos.betweenClosed(feet.offset(-2, -1, -2), feet.offset(2, -1, 2))) p.level().setBlock(pos, Blocks.STONE.defaultBlockState(), 2);
@@ -5067,6 +5074,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			server.runOnServer(s -> {
 				ServerPlayer p = player(s);
 				ServerLevel plLevel = p.level();
+				flatGround(plLevel, BlockPos.containing(cHome[0].x - 46, 0, cHome[0].z - 6), BlockPos.containing(cHome[0].x - 24, 0, cHome[0].z + 6), (int) Math.floor(cHome[0].y) - 1);
 				p.teleportTo(plLevel, cHome[0].x - 40, cHome[0].y, cHome[0].z, java.util.Set.of(), 0f, 0f, true);
 				p.removeAllEffects();
 				for (var pool : com.omnispell.player.ManaPool.values()) PlayerStore.get(p).mana[pool.ordinal()] = com.omnispell.player.Mana.max(p, pool);
@@ -6518,6 +6526,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			server.runOnServer(s -> {
 				ServerPlayer p = player(s);
 				ServerLevel plLevel = p.level();
+				flatGround(plLevel, BlockPos.containing(cHome[0].x - 46, 0, cHome[0].z - 6), BlockPos.containing(cHome[0].x - 24, 0, cHome[0].z + 6), (int) Math.floor(cHome[0].y) - 1);
 				p.teleportTo(plLevel, cHome[0].x - 40, cHome[0].y, cHome[0].z, java.util.Set.of(), 0f, 0f, true);
 				for (int i = 0; i < 2; i++) {
 					var z = EntityTypes.ZOMBIE.create(plLevel, EntitySpawnReason.COMMAND);
@@ -6526,6 +6535,11 @@ public class OmnispellClientTest implements FabricClientGameTest {
 					plLevel.addFreshEntity(z);
 					clapFoes[i] = z;
 				}
+			});
+			context.waitTicks(5); // a chunk the player has just arrived in only shows the foes to a search a tick or so later
+			server.runOnServer(s -> {
+				ServerPlayer p = player(s);
+				p.teleportTo(p.level(), cHome[0].x - 40, cHome[0].y, cHome[0].z, java.util.Set.of(), 0f, 0f, true);
 				p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, new Vec3(cHome[0].x - 30, p.getEyeY(), cHome[0].z));
 				com.omnispell.spell.Spell clap = new com.omnispell.spell.Spell();
 				clap.type = "attack";
