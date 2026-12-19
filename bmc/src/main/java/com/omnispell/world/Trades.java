@@ -66,16 +66,17 @@ public final class Trades {
 	}
 
 	private static VillagerTrades.ItemListing listing(JsonObject trade) {
-		JsonObject wants = trade.getAsJsonObject("wants");
-		JsonObject gives = trade.getAsJsonObject("gives");
-		int maxUses = trade.get("max_uses").getAsInt();
-		int xp = trade.get("xp").getAsInt();
 		float discount = trade.has("reputation_discount") ? trade.get("reputation_discount").getAsFloat() : 0.05f;
-		return (Entity trader, net.minecraft.util.RandomSource random) -> {
-			Item cost = item(wants);
+		return new Listing(trade.getAsJsonObject("wants"), trade.getAsJsonObject("gives"), trade.get("max_uses").getAsInt(), trade.get("xp").getAsInt(), discount);
+	}
+
+	/** One of Omnispell's trades, read from trades.json. */
+	public record Listing(JsonObject wants, JsonObject gives, int maxUses, int xp, float discount) implements VillagerTrades.ItemListing {
+		@Override
+		public MerchantOffer getOffer(Entity trader, net.minecraft.util.RandomSource random) {
 			int costCount = wants.has("count") ? wants.get("count").getAsInt() : 1;
-			return new MerchantOffer(new ItemCost(cost, costCount), stack(gives, trader), maxUses, xp, discount);
-		};
+			return new MerchantOffer(new ItemCost(item(wants), costCount), stack(gives, trader), maxUses, xp, discount);
+		}
 	}
 
 	private static Item item(JsonObject entry) {

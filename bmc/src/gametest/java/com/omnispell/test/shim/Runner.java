@@ -1,0 +1,81 @@
+package com.omnispell.test.shim;
+
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.loader.api.FabricLoader;
+import net.fabricmc.loader.api.entrypoint.EntrypointContainer;
+import net.minecraft.client.gui.screens.TitleScreen;
+
+/**
+ * Runs the client game tests on 1.21.1, which has no Fabric client game test API: when the game is started
+ * with -Domnispell.gametest=true it waits for the title screen, runs every "fabric-client-gametest" entrypoint
+ * on a test thread, then quits with exit code 0 if they all passed and 1 if any failed.
+ */
+public final class Runner implements ClientModInitializer {
+	@Override
+	public void onInitializeClient() {
+		if (!Boolean.getBoolean("omnispell.gametest")) return;
+		Threads.register();
+		ClientLifecycleEvents.CLIENT_STARTED.register(client -> {
+			client.options.onboardAccessibility = false;
+			client.options.pauseOnLostFocus = false;
+			client.options.skipMultiplayerWarning = true;
+			client.options.joinedFirstServer = true;
+			client.options.tutorialStep = net.minecraft.client.tutorial.TutorialSteps.NONE;
+			client.getToasts().clear();
+			Thread thread = new Thread(Runner::runAll, "Omnispell client game tests");
+			thread.setDaemon(true);
+			thread.start();
+		});
+	}
+
+	private static void runAll() {
+		int failed = 0;
+		try {
+			Threads.waitUntilClient(c -> {
+				if (c.screen != null && !(c.screen instanceof TitleScreen) && c.getOverlay() == null && c.level == null
+						&& c.screen.getClass().getSimpleName().contains("Onboarding")) c.setScreen(new TitleScreen());
+				return c.screen instanceof TitleScreen && c.getOverlay() == null;
+			}, 20 * 600);
+			ClientGameTestContext context = new ClientGameTestContext();
+			for (EntrypointContainer<FabricClientGameTest> test : FabricLoader.getInstance().getEntrypointContainers("fabric-client-gametest", FabricClientGameTest.class)) {
+				String name = test.getEntrypoint().getClass().getName();
+				System.out.println("[Omnispell test] Running " + name);
+				try {
+					test.getEntrypoint().runTest(context);
+					System.out.println("[Omnispell test] Passed " + name);
+				} catch (Throwable t) {
+					failed++;
+					System.out.println("[Omnispell test] FAILED " + name);
+					t.printStackTrace(System.out);
+					try {
+						Threads.runOnClient(c -> {
+							if (c.level != null) c.level.disconnect();
+							c.disconnect();
+						});
+					} catch (Throwable ignored) {
+					}
+				}
+			}
+		} catch (Throwable t) {
+			failed++;
+			System.out.println("[Omnispell test] The test runner failed");
+			t.printStackTrace(System.out);
+		}
+		System.out.println(failed == 0 ? "[Omnispell test] All client game tests passed" : "[Omnispell test] " + failed + " client game test(s) failed");
+		System.out.flush();
+		int code = failed == 0 ? 0 : 1;
+		Thread halt = new Thread(() -> {
+			try {
+				Thread.sleep(30_000);
+			} catch (InterruptedException ignored) {
+			}
+			Runtime.getRuntime().halt(code);
+		});
+		halt.setDaemon(true);
+		halt.start();
+		System.exit(code);
+	}
+}

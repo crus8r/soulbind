@@ -41,7 +41,8 @@ public class WorldgenTest implements FabricClientGameTest {
 	private static BlockPos locate(ServerLevel level, String name, BlockPos from) {
 		ResourceKey<Structure> key = ResourceKey.create(Registries.STRUCTURE, Omnispell.id(name));
 		Holder<Structure> holder = level.registryAccess().lookupOrThrow(Registries.STRUCTURE).getOrThrow(key);
-		return level.findNearestMapStructure(HolderSet.direct(holder), from, 100, false);
+		var found = level.getChunkSource().getGenerator().findNearestMapStructure(level, HolderSet.direct(holder), from, 100, false);
+		return found == null ? null : found.getFirst();
 	}
 
 	/** Crafts nothing, but walks through the Forest Gate both ways and looks at what is on the other side. */
@@ -49,7 +50,7 @@ public class WorldgenTest implements FabricClientGameTest {
 		BlockPos[] gate = new BlockPos[1];
 		server.runOnServer(s -> {
 			ServerPlayer p = player(s);
-			ServerLevel level = p.level();
+			ServerLevel level = ((ServerLevel) p.level());
 			check(s.getLevel(com.omnispell.realm.Realms.FOREST) != null, "the Enchanted Forest exists as a realm");
 			gate[0] = p.blockPosition().offset(2, 0, 0);
 			level.setBlockAndUpdate(gate[0], OmniItems.FOREST_GATE.defaultBlockState());
@@ -60,7 +61,7 @@ public class WorldgenTest implements FabricClientGameTest {
 		java.util.Set<String> biomes = new java.util.TreeSet<>();
 		server.runOnServer(s -> {
 			ServerPlayer p = player(s);
-			ServerLevel level = p.level();
+			ServerLevel level = ((ServerLevel) p.level());
 			check(com.omnispell.realm.Realms.isForest(level), "using the gate carries the player into the forest");
 			check(level.getBlockState(p.blockPosition().below()).is(OmniItems.FOREST_GATE), "a return gate stands where the player arrives");
 			int logs = 0;
@@ -82,7 +83,7 @@ public class WorldgenTest implements FabricClientGameTest {
 		for (int[] hop : hops) {
 			server.runOnServer(s -> {
 				ServerPlayer p = player(s);
-				ServerLevel level = p.level();
+				ServerLevel level = ((ServerLevel) p.level());
 				int x = gate[0].getX() + hop[0], z = gate[0].getZ() + hop[1];
 				level.getChunk(x >> 4, z >> 4);
 				int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
@@ -94,7 +95,7 @@ public class WorldgenTest implements FabricClientGameTest {
 		}
 		server.runOnServer(s -> {
 			ServerPlayer p = player(s);
-			ServerLevel level = p.level();
+			ServerLevel level = ((ServerLevel) p.level());
 			System.out.println("[omnispell-test] forest biomes seen: " + biomes);
 			check(biomes.stream().allMatch(b -> b.startsWith("omnispell:")), "the forest is made only of its own biomes");
 			System.out.println("[omnispell-test] forest biomes found near arrival: " + biomes.size() + " (depends on the seed)");
@@ -102,7 +103,7 @@ public class WorldgenTest implements FabricClientGameTest {
 			for (Entity e : level.getAllEntities()) {
 				if (e instanceof net.minecraft.world.entity.monster.Enemy) {
 					hostile++;
-					if (e.entityTags().contains("omnispell_forest_empowered")) boosted++;
+					if (e.getTags().contains("omnispell_forest_empowered")) boosted++;
 				}
 			}
 			System.out.println("[omnispell-test] forest monsters loaded: " + hostile + ", empowered: " + boosted);
@@ -112,7 +113,7 @@ public class WorldgenTest implements FabricClientGameTest {
 		server.runCommand("gamemode creative @a");
 		server.runOnServer(s -> {
 			ServerPlayer p = player(s);
-			ServerLevel level = p.level();
+			ServerLevel level = ((ServerLevel) p.level());
 			BlockPos back = null;
 			level.getChunk(gate[0].getX() >> 4, gate[0].getZ() >> 4);
 			for (BlockPos pos : BlockPos.betweenClosed(gate[0].getX() - 3, level.getMinY(), gate[0].getZ() - 3, gate[0].getX() + 3, level.getMaxY() - 1, gate[0].getZ() + 3)) {
@@ -136,7 +137,7 @@ public class WorldgenTest implements FabricClientGameTest {
 			for (int[] o : origins) {
 				BlockPos[] found = new BlockPos[1];
 				server.runOnServer(s -> {
-					ServerLevel level = player(s).level();
+					ServerLevel level = ((ServerLevel) player(s).level());
 					BlockPos from = new BlockPos(o[0], 64, o[1]);
 					if (kind.equals("arcane_shrine")) found[0] = locate(level, kind, from);
 					else {
@@ -156,7 +157,7 @@ public class WorldgenTest implements FabricClientGameTest {
 				boolean[] ok = new boolean[1];
 				server.runOnServer(s -> {
 					ServerPlayer p = player(s);
-					ServerLevel level = p.level();
+					ServerLevel level = ((ServerLevel) p.level());
 					BlockPos core = null;
 					for (BlockPos pos : BlockPos.betweenClosed(found[0].offset(-24, -64, -24), found[0].offset(24, 200, 24))) {
 						if (level.getBlockState(pos).is(kind.equals("arcane_shrine") ? OmniItems.ARCANE_WELL : OmniItems.BOSS_ALTAR)) core = pos.immutable();
@@ -213,15 +214,15 @@ public class WorldgenTest implements FabricClientGameTest {
 			BlockPos[] found = new BlockPos[1];
 			server.runOnServer(s -> {
 				ServerPlayer p = player(s);
-				found[0] = locate(p.level(), "arcane_shrine", p.blockPosition());
+				found[0] = locate(((ServerLevel) p.level()), "arcane_shrine", p.blockPosition());
 				check(found[0] != null, "an arcane shrine generates in a normal world");
 				System.out.println("[omnispell-test] shrine at " + found[0] + ", " + (int) Math.sqrt(found[0].distSqr(p.blockPosition())) + " blocks from spawn");
-				p.teleportTo(p.level(), found[0].getX() + 4.5, 200, found[0].getZ() - 6.5, java.util.Set.of(), 0f, 20f, true);
+				p.teleportTo(((ServerLevel) p.level()), found[0].getX() + 4.5, 200, found[0].getZ() - 6.5, java.util.Set.of(), 0f, 20f, true);
 			});
 			context.waitTicks(400);
 			server.runOnServer(s -> {
 				ServerPlayer p = player(s);
-				ServerLevel level = p.level();
+				ServerLevel level = ((ServerLevel) p.level());
 				BlockPos well = null;
 				for (BlockPos pos : BlockPos.betweenClosed(found[0].offset(-20, -64, -20), found[0].offset(20, 319, 20))) {
 					if (level.getBlockState(pos).is(OmniItems.ARCANE_WELL)) well = pos.immutable();
@@ -239,7 +240,7 @@ public class WorldgenTest implements FabricClientGameTest {
 				ServerPlayer p = player(s);
 				double best = Double.MAX_VALUE;
 				for (int t = 0; t < 7; t++) {
-					BlockPos pos = locate(p.level(), "boss_lair_" + t, p.blockPosition());
+					BlockPos pos = locate(((ServerLevel) p.level()), "boss_lair_" + t, p.blockPosition());
 					if (pos == null) continue;
 					double d = pos.distSqr(p.blockPosition());
 					System.out.println("[omnispell-test] nearest " + BossDef.TIER_NAMES[t] + " lair: " + (int) Math.sqrt(d) + " blocks away");
@@ -250,13 +251,13 @@ public class WorldgenTest implements FabricClientGameTest {
 					}
 				}
 				check(tier[0] >= 0, "a boss lair generates in a normal world");
-				p.teleportTo(p.level(), found[0].getX() + 6.5, 200, found[0].getZ() - 7.5, java.util.Set.of(), 0f, 20f, true);
+				p.teleportTo(((ServerLevel) p.level()), found[0].getX() + 6.5, 200, found[0].getZ() - 7.5, java.util.Set.of(), 0f, 20f, true);
 			});
 			context.waitTicks(100);
 			BlockPos[] altar = new BlockPos[1];
 			server.runOnServer(s -> {
 				ServerPlayer p = player(s);
-				ServerLevel level = p.level();
+				ServerLevel level = ((ServerLevel) p.level());
 				for (BlockPos pos : BlockPos.betweenClosed(found[0].offset(-24, -64, -24), found[0].offset(24, 200, 24))) {
 					if (level.getBlockState(pos).is(OmniItems.BOSS_ALTAR)) altar[0] = pos.immutable();
 				}
@@ -301,12 +302,12 @@ public class WorldgenTest implements FabricClientGameTest {
 			server.runCommand("effect give @a minecraft:resistance 600 4 true");
 			server.runOnServer(s -> {
 				ServerPlayer p = player(s);
-				p.teleportTo(p.level(), altar[0].getX() + 0.5, altar[0].getY(), altar[0].getZ() - 3.5, java.util.Set.of(), 0f, 0f, true);
+				p.teleportTo(((ServerLevel) p.level()), altar[0].getX() + 0.5, altar[0].getY(), altar[0].getZ() - 3.5, java.util.Set.of(), 0f, 0f, true);
 			});
 			context.waitTicks(50);
 			LivingEntity[] boss = new LivingEntity[1];
 			server.runOnServer(s -> {
-				ServerLevel level = player(s).level();
+				ServerLevel level = ((ServerLevel) player(s).level());
 				for (Entity e : level.getAllEntities()) {
 					if (e instanceof LivingEntity living && Bosses.defOf(e) != null) boss[0] = living;
 				}
@@ -324,12 +325,12 @@ public class WorldgenTest implements FabricClientGameTest {
 			String[] bossId = new String[1];
 			server.runOnServer(s -> {
 				ServerPlayer p = player(s);
-				ServerLevel level = p.level();
+				ServerLevel level = ((ServerLevel) p.level());
 				BossDef def = Bosses.defOf(boss[0]);
 				bossId[0] = def.id;
 				// Some bodies shrug off the first blows (a wildfire's shields), so strike until it falls.
 				for (int blow = 0; blow < 12 && boss[0].isAlive(); blow++) {
-					boss[0].damageCooldownTime = 0;
+					boss[0].invulnerableTime = 0;
 					boss[0].hurtServer(level, level.damageSources().playerAttack(p), 100000f);
 				}
 				check(boss[0].isDeadOrDying() || boss[0].getRemovalReason() == net.minecraft.world.entity.Entity.RemovalReason.KILLED,
@@ -338,7 +339,7 @@ public class WorldgenTest implements FabricClientGameTest {
 			context.waitTicks(15);
 			server.runOnServer(s -> {
 				ServerPlayer p = player(s);
-				ServerLevel level = p.level();
+				ServerLevel level = ((ServerLevel) p.level());
 				BossDef def = BossDef.ALL.get(bossId[0]);
 				check(PlayerStore.get(p).bosses.contains(def.id), "the victory is recorded in the book");
 				int scrolls = 0;
@@ -348,23 +349,23 @@ public class WorldgenTest implements FabricClientGameTest {
 				check(scrolls >= 1, "the boss dropped a word scroll (" + scrolls + ")");
 			});
 			context.waitTicks(20);
-			context.runOnClient(c -> c.gui.setScreen(com.omnispell.client.BookScreen.onTab(4)));
+			context.runOnClient(c -> c.setScreen(com.omnispell.client.BookScreen.onTab(4)));
 			context.waitTicks(8);
 			context.takeScreenshot("44-book-bosses");
-			context.runOnClient(c -> c.gui.setScreen(null));
+			context.runOnClient(c -> c.setScreen(null));
 			// Every creature the pack's mods add can spawn and live a while without bringing the server down
 			// (a mod built against an older 26.3 can crash only when its creature first ticks).
 			java.util.List<Entity> spawned = new java.util.ArrayList<>();
 			server.runOnServer(s -> {
 				ServerPlayer p = player(s);
-				ServerLevel level = p.level();
+				ServerLevel level = ((ServerLevel) p.level());
 				int n = 0;
 				for (var type : net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE) {
 					var key = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(type);
 					if (key.getNamespace().equals("minecraft") || key.getNamespace().equals("omnispell") || !type.canSummon() || type.getCategory() == net.minecraft.world.entity.MobCategory.MISC) continue;
 					Entity e;
 					try {
-						e = type.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+						e = type.create(level);
 					} catch (Exception ex) {
 						System.out.println("[omnispell-test] could not create " + key + ": " + ex);
 						continue;

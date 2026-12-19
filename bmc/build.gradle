@@ -19,6 +19,44 @@ loom {
 	}
 }
 
+// Automated tests that start a real game, play it and take screenshots. Fabric's client game test API
+// does not exist for 1.21.1, so src/gametest carries a small stand-in with the same API (com.omnispell.test.shim).
+// Run with: ./gradlew runClientGameTest
+sourceSets {
+	gametest {
+		compileClasspath += sourceSets.client.compileClasspath + sourceSets.main.output + sourceSets.client.output
+		runtimeClasspath += sourceSets.client.runtimeClasspath + sourceSets.main.output + sourceSets.client.output
+	}
+}
+
+loom {
+	mods {
+		"omnispell-test" {
+			sourceSet sourceSets.gametest
+		}
+	}
+	runs {
+		clientGameTest {
+			client()
+			configName = "Client game test"
+			source sourceSets.gametest
+			runDir "build/run/clientGameTest"
+			vmArg "-Domnispell.gametest=true"
+		}
+	}
+}
+
+// Set OMNISPELL_PACK_DIR to a folder of mod jars to run the tests with the whole pack loaded.
+afterEvaluate {
+	def packDir = System.getenv("OMNISPELL_PACK_DIR")
+	if (packDir) {
+		loom.runs.matching { it.name == "clientGameTest" }.configureEach {
+			vmArg "-Dfabric.addMods=${file(packDir).absolutePath}"
+			vmArg "-Xmx8G"
+		}
+	}
+}
+
 repositories {
 	exclusiveContent {
 		forRepository { maven { name = "Modrinth"; url = "https://api.modrinth.com/maven" } }

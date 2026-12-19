@@ -8,7 +8,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
@@ -43,10 +43,10 @@ public final class StructureBuilder {
 	}
 
 	private static void save(ServerLevel level, BlockPos origin, Vec3i size, String name) {
-		StructureTemplateManager manager = level.getStructureTemplateManager();
-		Identifier id = Omnispell.id(name);
+		StructureTemplateManager manager = level.getStructureManager();
+		ResourceLocation id = Omnispell.id(name);
 		StructureTemplate template = manager.getOrCreate(id);
-		template.fillFromWorld(level, origin, size, false, List.of(Blocks.STRUCTURE_VOID));
+		template.fillFromWorld(level, origin, size, false, Blocks.STRUCTURE_VOID);
 		template.setAuthor("Omnispell");
 		if (!manager.save(id)) throw new IllegalStateException("could not save structure " + name);
 		System.out.println("[omnispell-test] saved structure " + name + " " + size);
