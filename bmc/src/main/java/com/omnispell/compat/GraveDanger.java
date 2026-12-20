@@ -6,7 +6,8 @@ import net.minecraft.resources.ResourceLocation;
 /**
  * You're in Grave Danger (in Better MC) gathers a dead player's items into a grave itself and never runs vanilla's
  * drop, where Soul Bind keeps its items. This tells it which items stay with the player: the same ones, paying the
- * same price (SoulBind.keepThroughDeath). Does nothing without the mod.
+ * same price (SoulBind.keepThroughDeath), and lets a carried Reliquary catch the rest instead of a grave. Does
+ * nothing without the mod.
  */
 public final class GraveDanger {
 	private GraveDanger() {
@@ -29,6 +30,8 @@ public final class GraveDanger {
 				boolean keep = modify ? com.soulbind.SoulBind.keepThroughDeath(stack, context.player()) : wouldKeep(stack);
 				return keep ? com.b1n_ry.yigd.util.DropRule.KEEP : fallback;
 			});
+			// A player carrying a Reliquary gets the Reliquary, not a grave (see GraveDeathMixin).
+			com.b1n_ry.yigd.events.AllowGraveGenerationEvent.EVENT.register((context, grave) -> !com.omnispell.player.Reliquary.capturing());
 		}
 
 		/** A look without paying anything, for when the mod only asks. */

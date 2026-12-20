@@ -17,6 +17,8 @@ public abstract class CaptureDropsMixin {
 		if (entity instanceof ItemEntity item && Reliquary.capturing()) {
 			Reliquary.captured(item);
 			cir.setReturnValue(true);
+		} else if (entity instanceof net.minecraft.world.entity.ExperienceOrb && Reliquary.takingOrbs()) {
+			cir.setReturnValue(true); // a grave mod's orbs: the Reliquary holds its share of the experience instead
 		}
 	}
 }

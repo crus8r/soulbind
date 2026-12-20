@@ -19,6 +19,7 @@
     "PiglinCoreMixin",
     "DeathCaptureMixin",
     "CaptureDropsMixin",
+    "GraveDeathMixin",
     "ReliquaryPickupMixin",
     "MobGoalsAccessor",
     "HexSpawnMixin",

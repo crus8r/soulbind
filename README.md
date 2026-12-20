@@ -127,10 +127,27 @@ pack: a boss or familiar whose mod is missing takes a vanilla body.
 
 `bmc/` is a port of Omnispell to Minecraft 1.21.1, made to play inside
 **Better MC [FABRIC] BMC3 v30**. Each release named *Omnispell x Better MC build N* has
-`omnispell-bettermc.mrpack`: import it into the Modrinth app or Prism Launcher and you get
-Better MC with Omnispell already inside, plus the mods Omnispell builds on (Mutant
-Monsters, Naturalist, Useless Reptile, Aerial Hell, Undead Nights, Enhanced Celestials and
-e4mc). Better MC's own mods, settings and extras are kept as Better MC ships them.
+`omnispell-bettermc.mrpack`, the only file you need:
+
+1. In the Modrinth app use **+ (Create instance) → Import from file**, or in Prism Launcher
+   **Add Instance → Import**, and pick `omnispell-bettermc.mrpack`. Omnispell is already
+   inside; don't add the jar separately.
+2. Give the instance **6–8 GB of memory** (Better MC warns you on launch if it's outside
+   3–10 GB).
+3. To play with friends, open your world to LAN: Better MC's Luna includes e4mc, which
+   gives you a public address to send them. Everyone needs the same build.
+
+It adds the mods Omnispell builds on (Mutant Monsters, Naturalist, Useless Reptile, Aerial
+Hell, Undead Nights, Enhanced Celestials and a few libraries). The changes to Better MC itself,
+each one needed to make the two run together:
+
+- A newer Fabric Loader and Fabric API (Naturalist needs them).
+- ModernFix's "dynamic resources" is off: with Aerial Hell it crashed resource loading and the
+  game never finished starting.
+- Lithium's collision shortcut is off, so petrified mobs stay solid to stand on.
+- Enhanced Celestials' advert screen no longer opens on every world join.
+- You're in Grave Danger graves keep what Soul Bind keeps (bound items, the book, attire, a
+  totem wand) with you, and a Reliquary you carry catches your things instead of a grave.
 
 Everything Omnispell has is in it, alongside Better MC's content: the bosses and Razza,
 the enchanted forest, Aerial Hell, rituals, familiars and Soul Bind. What 1.21.1 cannot

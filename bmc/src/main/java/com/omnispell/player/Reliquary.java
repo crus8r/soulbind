@@ -57,8 +57,33 @@ public final class Reliquary {
 	private static final ThreadLocal<List<ItemEntity>> CAPTURE = new ThreadLocal<>();
 	private static final Set<UUID> TOOK_XP = new HashSet<>();
 
+	/** How deep the catch is nested (a grave mod's death handling can run around vanilla's drop). */
+	private static final ThreadLocal<int[]> DEPTH = ThreadLocal.withInitial(() -> new int[1]);
+	/** Experience lost, counted before a grave mod empties the bar; null for vanilla deaths. */
+	private static final ThreadLocal<Integer> LOST_XP = new ThreadLocal<>();
+
 	public static boolean capturing() {
 		return CAPTURE.get() != null;
+	}
+
+	/** True while a grave mod's death is being caught: its experience orbs are the Reliquary's to take too. */
+	public static boolean takingOrbs() {
+		return CAPTURE.get() != null && LOST_XP.get() != null;
+	}
+
+	/**
+	 * A grave mod (You're in Grave Danger) is about to handle this death. If the player carries a Reliquary, the
+	 * Reliquary does the job instead: the grave is not made, and what would have filled it is caught. Returns
+	 * whether the catch began.
+	 */
+	public static boolean beginForGrave(ServerPlayer player) {
+		if (player.level().getGameRules().getBoolean(GameRules.RULE_KEEPINVENTORY) || capturing()) return false;
+		boolean carried = false;
+		for (int i = 0; i < player.getInventory().getContainerSize(); i++) if (usable(player.getInventory().getItem(i))) carried = true;
+		if (!carried) return false;
+		LOST_XP.set(Math.max(0, com.soulbind.SoulBind.totalXp(player) - com.soulbind.SoulBind.keptXp(player)));
+		begin(player);
+		return capturing();
 	}
 
 	/** An item falling from the dying player: held back for now. */
@@ -78,6 +103,11 @@ public final class Reliquary {
 	/** Called as a dying player's things are about to fall. */
 	public static void begin(ServerPlayer player) {
 		if (player.level().getGameRules().getBoolean(GameRules.RULE_KEEPINVENTORY)) return;
+		if (CAPTURE.get() != null) { // already catching this death
+			DEPTH.get()[0]++;
+			return;
+		}
+		DEPTH.get()[0] = 1;
 		CAPTURE.set(new ArrayList<>());
 	}
 
@@ -87,8 +117,11 @@ public final class Reliquary {
 
 	/** Everything has fallen. If a Reliquary fell among it, it gathers the rest up; if not, they fall as they always do. */
 	public static void end(ServerPlayer player) {
+		if (DEPTH.get()[0] > 0 && --DEPTH.get()[0] > 0) return; // an inner end: the outer one gathers
 		List<ItemEntity> caught = CAPTURE.get();
+		Integer lostBefore = LOST_XP.get();
 		CAPTURE.remove();
+		LOST_XP.remove();
 		if (caught == null) return;
 		ServerLevel level = ((net.minecraft.server.level.ServerLevel) player.level());
 		try {
@@ -108,14 +141,14 @@ public final class Reliquary {
 			}
 			ItemStack charm = caught.get(which).getItem().copy();
 			List<ItemStack> things = new ArrayList<>();
-			for (int i = 0; i < caught.size(); i++) if (i != which && !caught.get(i).getItem().isEmpty()) things.add(caught.get(i).getItem().copy());
+			for (int i = 0; i < caught.size(); i++) if (i != which && !caught.get(i).getItem().isEmpty()) gather(things, caught.get(i).getItem().copy());
 			if (things.size() > 256) {
 				// More than it can hold: the rest falls as usual.
 				for (int i = 256; i < things.size(); i++) player.drop(things.get(i), true);
 				things = new ArrayList<>(things.subList(0, 256));
 			}
 			// Half of the experience that would have been lost (what Soul Bind armor keeps is kept as before).
-			int lost = Math.max(0, com.soulbind.SoulBind.totalXp(player) - com.soulbind.SoulBind.keptXp(player));
+			int lost = lostBefore != null ? lostBefore : Math.max(0, com.soulbind.SoulBind.totalXp(player) - com.soulbind.SoulBind.keptXp(player));
 			int xp = lost / 2;
 			TOOK_XP.add(player.getUUID());
 
@@ -156,6 +189,20 @@ public final class Reliquary {
 				level.addFreshEntity(item);
 			}
 		}
+	}
+
+	/** Adds a caught item, joining it back onto a matching stack: a grave mod scatters stacks in random pieces. */
+	private static void gather(List<ItemStack> things, ItemStack stack) {
+		for (ItemStack have : things) {
+			if (stack.isEmpty()) return;
+			if (!ItemStack.isSameItemSameComponents(have, stack)) continue;
+			int room = have.getMaxStackSize() - have.getCount();
+			if (room <= 0) continue;
+			int moved = Math.min(room, stack.getCount());
+			have.grow(moved);
+			stack.shrink(moved);
+		}
+		if (!stack.isEmpty()) things.add(stack);
 	}
 
 	/**

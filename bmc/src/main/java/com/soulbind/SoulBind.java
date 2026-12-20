@@ -494,7 +494,8 @@ public class SoulBind implements ModInitializer {
 	private static void restoreXp(Player oldPlayer, Player newPlayer) {
 		// keepInventory already carried XP over.
 		if (newPlayer.experienceLevel > 0 || newPlayer.experienceProgress > 0f) return;
-		int points = keptXp(oldPlayer);
+		Integer atDeath = KEPT_AT_DEATH.remove(oldPlayer.getUUID());
+		int points = atDeath != null ? atDeath : keptXp(oldPlayer);
 		if (points > 0) newPlayer.giveExperiencePoints(points);
 	}
 
@@ -503,6 +504,16 @@ public class SoulBind implements ModInitializer {
 	 * Used twice: to hand the points back on respawn, and to shrink the pile of
 	 * XP orbs dropped at the death spot so dying can never create XP.
 	 */
+	/**
+	 * The points saved, counted the moment the player dies: a grave mod (You're in Grave Danger) empties the
+	 * experience bar during the death, before respawn can count it.
+	 */
+	private static final java.util.Map<java.util.UUID, Integer> KEPT_AT_DEATH = new java.util.concurrent.ConcurrentHashMap<>();
+
+	public static void noteDeath(Player player) {
+		KEPT_AT_DEATH.put(player.getUUID(), keptXp(player));
+	}
+
 	public static int keptXp(Player player) {
 		float kept = 0f;
 		for (EquipmentSlot slot : ARMOR_SLOTS) {
