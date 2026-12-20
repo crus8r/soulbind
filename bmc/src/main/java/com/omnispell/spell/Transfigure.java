@@ -150,7 +150,7 @@ public final class Transfigure {
 			if (made != null) made.discard();
 			return false;
 		}
-		standIn.snapTo(original.getX(), original.getY(), original.getZ(), original.getYRot(), original.getXRot());
+		standIn.omni$snapTo(original.getX(), original.getY(), original.getZ(), original.getYRot(), original.getXRot());
 		standIn.setPersistenceRequired();
 		standIn.addTag(STAND_IN);
 		if (original.hasCustomName()) standIn.setCustomName(original.getCustomName());
@@ -303,7 +303,7 @@ public final class Transfigure {
 			if (transfigure(c.player, e, type, ticks)) done++;
 		}
 		if (done == 0) return c.fail(first.getName().getString() + " cannot be transfigured.");
-		c.player.sendOverlayMessage(Component.literal(done + " transfigured."));
+		c.player.omni$sendOverlayMessage(Component.literal(done + " transfigured."));
 		return true;
 	}
 }

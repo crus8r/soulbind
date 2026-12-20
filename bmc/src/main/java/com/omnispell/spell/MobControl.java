@@ -79,7 +79,7 @@ public final class MobControl {
 	 */
 	public static void apply(ServerPlayer caster, LivingEntity target, String kind, int ticks, Entity lure) {
 		if (immune(target) && !kind.equals("distracted")) {
-			caster.sendOverlayMessage(net.minecraft.network.chat.Component.literal(target.getName().getString() + " resists."));
+			caster.omni$sendOverlayMessage(net.minecraft.network.chat.Component.literal(target.getName().getString() + " resists."));
 			return;
 		}
 		HOLDS.removeIf(h -> h.target == target && h.kind.equals(kind));
@@ -209,7 +209,7 @@ public final class MobControl {
 				dot.turnsLeft--;
 				ServerLevel level = (ServerLevel) dot.target.level();
 				Modifiers.withSpellElement(dot.element, () ->
-						dot.target.hurtServer(level, level.damageSources().indirectMagic(dot.caster, dot.caster), dot.perTurn));
+						dot.target.omni$hurtServer(level, level.damageSources().indirectMagic(dot.caster, dot.caster), dot.perTurn));
 				level.sendParticles(ParticleTypes.DAMAGE_INDICATOR, dot.target.getX(), dot.target.getY() + 1, dot.target.getZ(), 2, 0.2, 0.3, 0.2, 0.0);
 			}
 		}

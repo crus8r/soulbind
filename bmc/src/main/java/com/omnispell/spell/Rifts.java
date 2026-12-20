@@ -158,7 +158,7 @@ public final class Rifts {
 
 	private static void hurt(Cast c, LivingEntity target, double amount, String element) {
 		float damage = (float) (amount * c.damageBonus(element)) * CombatEffects.versusPlayers(c, target);
-		Modifiers.withSpellElement(element, () -> target.hurtServer(c.level, c.level.damageSources().indirectMagic(c.player, c.player), damage));
+		Modifiers.withSpellElement(element, () -> target.omni$hurtServer(c.level, c.level.damageSources().indirectMagic(c.player, c.player), damage));
 	}
 
 	// ----- black hole -----
@@ -201,7 +201,7 @@ public final class Rifts {
 		Tasks.later(ticks, () -> {
 			level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, heart.x, heart.y, heart.z, 1, 0, 0, 0, 0);
 			level.sendParticles(ParticleTypes.REVERSE_PORTAL, heart.x, heart.y, heart.z, 120, 0.5, 0.5, 0.5, 1.2);
-			level.playSound(null, BlockPos.containing(heart), SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.2f, 0.5f);
+			level.omni$playSound(null, BlockPos.containing(heart), SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.2f, 0.5f);
 			for (LivingEntity e : Targeting.around(p, heart, 3.5, false)) {
 				if (spared(p, e)) continue;
 				hurt(c, e, (6 + 3 * tier) * power, "void");
@@ -253,7 +253,7 @@ public final class Rifts {
 		level.playSound(null, center, SoundEvents.BREEZE_INHALE, SoundSource.PLAYERS, 1.2f, 0.5f);
 		Tasks.later(12, () -> {
 			level.sendParticles(ParticleTypes.GUST_EMITTER_LARGE, heart.x, heart.y, heart.z, 1, 0, 0, 0, 0);
-			level.playSound(null, center, SoundEvents.WIND_CHARGE_BURST, SoundSource.PLAYERS, 1.2f, 0.4f);
+			level.omni$playSound(null, center, SoundEvents.WIND_CHARGE_BURST, SoundSource.PLAYERS, 1.2f, 0.4f);
 			for (LivingEntity e : Targeting.around(p, heart, 2.8, false)) if (!spared(p, e)) hurt(c, e, (5 + 2 * c.spell.tier) * power, "wind");
 		});
 		if (caught == 0) c.tell("The air is torn away, but nothing was caught in it.");

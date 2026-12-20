@@ -24,20 +24,20 @@ public class FamiliarItem extends Item {
 		ItemStack stack = context.getItemInHand();
 		CustomData data = stack.get(DataComponents.CUSTOM_DATA);
 		if (data == null) return InteractionResult.PASS;
-		long rest = data.copyTag().getLongOr("rest_until", 0) - player.level().getGameTime();
+		long rest = data.copyTag().omni$getLongOr("rest_until", 0) - player.level().getGameTime();
 		if (rest > 0 && rest <= Familiars.REST) {
-			player.sendOverlayMessage(Component.literal("It is still resting. " + (rest / 20 + 1) + " seconds more."));
+			player.omni$sendOverlayMessage(Component.literal("It is still resting. " + (rest / 20 + 1) + " seconds more."));
 			return InteractionResult.SUCCESS;
 		}
 		if (Familiars.familiarOf(player) != null) {
-			player.sendOverlayMessage(Component.literal("You already have a familiar at your side."));
+			player.omni$sendOverlayMessage(Component.literal("You already have a familiar at your side."));
 			return InteractionResult.SUCCESS;
 		}
 		BlockPos pos = context.getClickedPos().relative(context.getClickedFace());
-		String name = data.copyTag().getStringOr("name", "");
+		String name = data.copyTag().omni$getStringOr("name", "");
 		Mob mob = Familiars.release(player, Familiars.pocketSpecies(stack), Familiars.pocketStats(stack), name, Vec3.atBottomCenterOf(pos));
 		if (mob == null) {
-			player.sendOverlayMessage(Component.literal("It will not come out here."));
+			player.omni$sendOverlayMessage(Component.literal("It will not come out here."));
 			return InteractionResult.SUCCESS;
 		}
 		stack.shrink(1);

@@ -67,7 +67,7 @@ public class WaypointBlock extends Block {
 		if (!(user instanceof ServerPlayer player) || !(level instanceof ServerLevel server)) return InteractionResult.SUCCESS;
 		String pairId = Waypoints.pairAt(server, pos);
 		if (pairId == null) {
-			player.sendOverlayMessage(Component.literal("This waypoint has lost its bond. Break it and place it again."));
+			player.omni$sendOverlayMessage(Component.literal("This waypoint has lost its bond. Break it and place it again."));
 			return InteractionResult.SUCCESS;
 		}
 		Waypoints.Pair pair = Waypoints.pair(server.getServer(), pairId);
@@ -77,12 +77,12 @@ public class WaypointBlock extends Block {
 		}
 		Waypoints.End other = Waypoints.partner(server, pos);
 		if (other == null) {
-			player.sendOverlayMessage(Component.literal("Its partner has not been placed yet.").withStyle(ChatFormatting.GRAY));
+			player.omni$sendOverlayMessage(Component.literal("Its partner has not been placed yet.").withStyle(ChatFormatting.GRAY));
 			return InteractionResult.SUCCESS;
 		}
 		ServerLevel target = Waypoints.levelOf(server.getServer(), other);
 		if (target == null) {
-			player.sendOverlayMessage(Component.literal("Its partner is somewhere that no longer exists."));
+			player.omni$sendOverlayMessage(Component.literal("Its partner is somewhere that no longer exists."));
 			return InteractionResult.SUCCESS;
 		}
 		BlockPos to = other.pos();
@@ -95,7 +95,7 @@ public class WaypointBlock extends Block {
 			boolean needsPearl = !sameWorld || Mana.available(player, ManaPool.PHASE) < manaCost;
 			if (needsPearl) {
 				if (!takePearl(player)) {
-					player.sendOverlayMessage(Component.literal(sameWorld
+					player.omni$sendOverlayMessage(Component.literal(sameWorld
 							? "Not enough Phase mana (" + manaCost + " needed). An ender pearl would also do."
 							: "Crossing between worlds takes an ender pearl.").withStyle(ChatFormatting.RED));
 					return InteractionResult.SUCCESS;
@@ -106,11 +106,11 @@ public class WaypointBlock extends Block {
 		}
 
 		depart(server, pos, pair.color);
-		player.teleportTo(target, to.getX() + 0.5, to.getY() + 1.0, to.getZ() + 0.5, java.util.Set.of(), player.getYRot(), player.getXRot(), true);
+		player.omni$teleportTo(target, to.getX() + 0.5, to.getY() + 1.0, to.getZ() + 0.5, java.util.Set.of(), player.getYRot(), player.getXRot(), true);
 		player.fallDistance = 0;
 		depart(target, to, pair.color);
 		String name = pair.name.isEmpty() ? Waypoints.COLOR_NAMES[pair.color] + " waypoint" : pair.name;
-		player.sendOverlayMessage(Component.literal(name).withStyle(s -> s.withColor(Waypoints.COLORS[pair.color])));
+		player.omni$sendOverlayMessage(Component.literal(name).withStyle(s -> s.withColor(Waypoints.COLORS[pair.color])));
 		PlayerStore.syncVitals(player);
 		return InteractionResult.SUCCESS;
 	}

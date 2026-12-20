@@ -32,7 +32,7 @@ public class ArcanePotionItem extends Item {
 		PlayerData data = PlayerStore.get(serverPlayer);
 		int cap = Omnispell.CONFIG.essenceCap;
 		if (data.essence >= cap) {
-			serverPlayer.sendOverlayMessage(Component.literal("Your essence is already full."));
+			serverPlayer.omni$sendOverlayMessage(Component.literal("Your essence is already full."));
 			return InteractionResult.FAIL;
 		}
 		data.essence = Math.min(cap, data.essence + Omnispell.CONFIG.essencePerPotion);
@@ -43,7 +43,7 @@ public class ArcanePotionItem extends Item {
 			if (!player.getInventory().add(bottle)) player.drop(bottle, false);
 		}
 		level.playSound(null, player.blockPosition(), SoundEvents.GENERIC_DRINK, SoundSource.PLAYERS, 1.0f, 1.3f);
-		serverPlayer.sendOverlayMessage(Component.literal("Essence " + data.essence + " / " + cap).withStyle(ChatFormatting.AQUA));
+		serverPlayer.omni$sendOverlayMessage(Component.literal("Essence " + data.essence + " / " + cap).withStyle(ChatFormatting.AQUA));
 		PlayerStore.save(serverPlayer);
 		PlayerStore.syncVitals(serverPlayer);
 		return InteractionResult.SUCCESS;

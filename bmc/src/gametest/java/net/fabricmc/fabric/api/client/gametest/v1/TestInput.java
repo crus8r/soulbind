@@ -67,6 +67,7 @@ public final class TestInput {
 
 	/** A click of a mouse button: on the open screen where the cursor is, or in the world (attack / use). */
 	public void pressMouse(int button) {
+		if (Threads.computeOnClient(c -> c.screen != null)) Threads.waitScreenFrames(2);
 		Threads.runOnClient(c -> {
 			if (c.screen != null) {
 				double scale = c.getWindow().getGuiScale();

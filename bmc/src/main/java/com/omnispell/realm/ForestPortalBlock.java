@@ -115,7 +115,7 @@ public class ForestPortalBlock extends Block {
 		if (!inForest && level.dimension() != Level.OVERWORLD) return;
 		ServerLevel target = level.getServer().getLevel(inForest ? Level.OVERWORLD : Realms.FOREST);
 		if (target == null) {
-			player.sendOverlayMessage(Component.literal("The forest does not answer. (The realm is missing from this world.)").withStyle(ChatFormatting.RED));
+			player.omni$sendOverlayMessage(Component.literal("The forest does not answer. (The realm is missing from this world.)").withStyle(ChatFormatting.RED));
 			player.setPortalCooldown();
 			return;
 		}
@@ -124,17 +124,17 @@ public class ForestPortalBlock extends Block {
 		if (there == null) there = raise(target, pos, state.getValue(AXIS));
 		level.playSound(null, pos, SoundEvents.PORTAL_TRAVEL, SoundSource.BLOCKS, 0.3f, 1.4f);
 		player.setPortalCooldown();
-		player.teleportTo(target, there.getX() + 0.5, there.getY(), there.getZ() + 0.5, java.util.Set.of(), player.getYRot(), player.getXRot(), true);
+		player.omni$teleportTo(target, there.getX() + 0.5, there.getY(), there.getZ() + 0.5, java.util.Set.of(), player.getYRot(), player.getXRot(), true);
 		player.setPortalCooldown();
 		player.fallDistance = 0;
 		Fx.helix(target, Vec3.atCenterOf(there), 2.5, 0.8, 0xB48CFF, ParticleTypes.END_ROD);
-		player.sendOverlayMessage(Component.literal(inForest ? "The overworld" : "The Enchanted Forest").withStyle(ChatFormatting.LIGHT_PURPLE));
+		player.omni$sendOverlayMessage(Component.literal(inForest ? "The overworld" : "The Enchanted Forest").withStyle(ChatFormatting.LIGHT_PURPLE));
 	}
 
 	/** The foot of a portal already standing near here on the other side, if there is one. */
 	private static BlockPos existing(ServerLevel level, BlockPos around) {
 		BlockPos found = null;
-		for (BlockPos p : BlockPos.betweenClosed(around.getX() - 4, level.getMinY(), around.getZ() - 4, around.getX() + 4, level.getMaxY() - 1, around.getZ() + 4)) {
+		for (BlockPos p : BlockPos.betweenClosed(around.getX() - 4, level.omni$getMinY(), around.getZ() - 4, around.getX() + 4, level.omni$getMaxY() - 1, around.getZ() + 4)) {
 			if (level.getBlockState(p).is(OmniItems.FOREST_PORTAL) && !level.getBlockState(p.below()).is(OmniItems.FOREST_PORTAL)) {
 				found = p.immutable();
 				break;
@@ -147,7 +147,7 @@ public class ForestPortalBlock extends Block {
 	private static BlockPos raise(ServerLevel level, BlockPos at, Direction.Axis axis) {
 		Direction along = axis == Direction.Axis.X ? Direction.EAST : Direction.SOUTH;
 		int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.getX(), at.getZ());
-		y = Math.max(level.getMinY() + 3, Math.min(y, level.getMaxY() - 6));
+		y = Math.max(level.omni$getMinY() + 3, Math.min(y, level.omni$getMaxY() - 6));
 		BlockPos origin = new BlockPos(at.getX(), y, at.getZ());
 		BlockState stone = Blocks.MOSSY_COBBLESTONE.defaultBlockState();
 		// a floor to stand on either side, in case it opens over water or a drop

@@ -65,7 +65,7 @@ public final class Rewind {
 		boolean sealed = com.omnispell.boss.Lairs.sealedBetween(level, p.position(), m.at) > 0;
 		level.sendParticles(ParticleTypes.REVERSE_PORTAL, p.getX(), p.getY() + 1, p.getZ(), 30, 0.3, 0.6, 0.3, 0.05);
 		if (!sealed) {
-			p.teleportTo(level, m.at.x, m.at.y, m.at.z, java.util.Set.of(), m.yaw, m.pitch, true);
+			p.omni$teleportTo(level, m.at.x, m.at.y, m.at.z, java.util.Set.of(), m.yaw, m.pitch, true);
 			p.setDeltaMovement(0, 0, 0);
 			p.fallDistance = 0;
 		}
@@ -73,7 +73,7 @@ public final class Rewind {
 		p.clearFire();
 		level.sendParticles(ParticleTypes.REVERSE_PORTAL, p.getX(), p.getY() + 1, p.getZ(), 40, 0.3, 0.6, 0.3, 0.05);
 		level.playSound(null, p.blockPosition(), SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 0.8f, 1.6f);
-		p.sendOverlayMessage(Component.literal(sealed ? "Time folds back, but the lair holds you here." : "Time folds back.").withStyle(net.minecraft.ChatFormatting.AQUA));
+		p.omni$sendOverlayMessage(Component.literal(sealed ? "Time folds back, but the lair holds you here." : "Time folds back.").withStyle(net.minecraft.ChatFormatting.AQUA));
 	}
 
 	public static void tick(MinecraftServer server) {

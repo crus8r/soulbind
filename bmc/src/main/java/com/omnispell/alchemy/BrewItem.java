@@ -74,7 +74,7 @@ public class BrewItem extends Item {
 	public static Brew read(ItemStack stack) {
 		CustomData data = stack.get(DataComponents.CUSTOM_DATA);
 		if (data == null) return null;
-		String json = data.copyTag().getStringOr(DATA, "");
+		String json = data.copyTag().omni$getStringOr(DATA, "");
 		try {
 			return json.isEmpty() ? null : WordBank.GSON.fromJson(json, Brew.class);
 		} catch (Exception e) {
@@ -132,7 +132,7 @@ public class BrewItem extends Item {
 		if (brew.downside != null && !brew.downside.isBlank() && !brew.splash) {
 			// An unstable brew bites back a little.
 			player.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 120, 0));
-			player.sendOverlayMessage(Component.literal(brew.downside).withStyle(ChatFormatting.RED));
+			player.omni$sendOverlayMessage(Component.literal(brew.downside).withStyle(ChatFormatting.RED));
 		}
 		PlayerStore.syncVitals(player);
 		return InteractionResult.SUCCESS;
@@ -184,7 +184,7 @@ public class BrewItem extends Item {
 			case "damage" -> {
 				// Harming brews hit twice as hard as their numbers once did: a whole bottle of poison should hurt.
 				float amount = (float) (value * scale * DAMAGE);
-				Modifiers.withSpellElement(brew.element, () -> target.hurtServer(level, level.damageSources().indirectMagic(user, user), amount));
+				Modifiers.withSpellElement(brew.element, () -> target.omni$hurtServer(level, level.damageSources().indirectMagic(user, user), amount));
 				if (brew.element.equals("fire")) target.igniteForSeconds(2 + brew.tier);
 				if (brew.element.equals("ice")) target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 1), user);
 				if (turns > 0) MobControl.dot(user, target, Math.max(1f, amount / 4f), turns, brew.element);
@@ -223,7 +223,7 @@ public class BrewItem extends Item {
 					}
 					if (brew.manaPercent > 0) {
 						level.sendParticles(ParticleTypes.ENCHANT, targetPlayer.getX(), targetPlayer.getY() + 1, targetPlayer.getZ(), 16, 0.4, 0.6, 0.4, 0.3);
-						if (targetPlayer != user) targetPlayer.sendOverlayMessage(Component.literal(user.getName().getString() + "'s potion refills your " + (pool == null ? "" : pool.label + " ") + "mana.").withStyle(ChatFormatting.AQUA));
+						if (targetPlayer != user) targetPlayer.omni$sendOverlayMessage(Component.literal(user.getName().getString() + "'s potion refills your " + (pool == null ? "" : pool.label + " ") + "mana.").withStyle(ChatFormatting.AQUA));
 						PlayerStore.syncVitals(targetPlayer);
 					}
 				}
@@ -234,7 +234,7 @@ public class BrewItem extends Item {
 					double[] mana = PlayerStore.get(targetPlayer).mana;
 					mana[pool.ordinal()] = Math.max(0, mana[pool.ordinal()] - value);
 				} else {
-					target.hurtServer(level, level.damageSources().indirectMagic(user, user), (float) (value * scale * 0.5));
+					target.omni$hurtServer(level, level.damageSources().indirectMagic(user, user), (float) (value * scale * 0.5));
 				}
 			}
 			case "status" -> {

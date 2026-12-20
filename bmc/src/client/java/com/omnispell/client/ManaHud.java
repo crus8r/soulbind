@@ -27,7 +27,7 @@ public final class ManaHud {
 		flash(g);
 		if (ClientSettings.get().showCoords && !client.getDebugOverlay().showDebugScreen()) {
 			String at = client.player.getBlockX() + "  " + client.player.getBlockY() + "  " + client.player.getBlockZ();
-			g.text(client.font, at, 4, 4, 0xC0E8ECF8, true);
+			g.omni$text(client.font, at, 4, 4, 0xC0E8ECF8, true);
 		}
 		locator(g, client);
 		ItemStack wand = WandItem.heldWand(client.player);
@@ -94,7 +94,7 @@ public final class ManaHud {
 		int tx = cx - tw / 2;
 		int ty = y0 - 26;
 		g.fill(tx - 4, ty - 2, tx + tw + 4, ty + 10, (Math.min(alpha, 0xA0) << 24) | 0x101420);
-		g.text(font, name, tx, ty, (alpha << 24) | 0xF0F4FF, true);
+		g.omni$text(font, name, tx, ty, (alpha << 24) | 0xF0F4FF, true);
 	}
 
 	/** Left edge and top of the spell bar: directly above the hearts (and the armor row, when there is one). */
@@ -123,7 +123,7 @@ public final class ManaHud {
 			ManaPool pool = com.omnispell.spell.Casting.poolOf(spell);
 			if (pool != null) g.fill(x + SQUARE - 5, y0 + 1, x + SQUARE - 1, y0 + 5, 0xFF000000 | pool.color); // which reserve this spell draws on
 			String key = keyLabel(i);
-			g.centeredText(font, key, x + SQUARE / 2, y0 + 3, spell == null ? 0xFF4A5268 : 0xFFE8ECF8);
+			g.omni$centeredText(font, key, x + SQUARE / 2, y0 + 3, spell == null ? 0xFF4A5268 : 0xFFE8ECF8);
 			if (spell != null) {
 				float cd = ClientState.cooldownFraction(i);
 				if (cd > 0) {
@@ -132,7 +132,7 @@ public final class ManaHud {
 					g.fill(x + 1, y0 + SQUARE - 1 - cover, x + SQUARE - 1, y0 + SQUARE - 1, 0xB0707684);
 				}
 			}
-			g.outline(x, y0, SQUARE, SQUARE, i == selected && spell != null ? 0xFF7FB4FF : 0xFF2E3654);
+			g.omni$outline(x, y0, SQUARE, SQUARE, i == selected && spell != null ? 0xFF7FB4FF : 0xFF2E3654);
 		}
 
 		// The name appears only after a key press, and fades.
@@ -147,7 +147,7 @@ public final class ManaHud {
 			int tw = font.width(text);
 			int tx = Math.max(x0, cx - tw / 2);
 			g.fill(tx - 3, y0 - 13, tx + tw + 3, y0 - 2, (Math.min(alpha, 0x90) << 24) | 0x101420);
-			g.text(font, text, tx, y0 - 11, (alpha << 24) | color, false);
+			g.omni$text(font, text, tx, y0 - 11, (alpha << 24) | color, false);
 		}
 	}
 
@@ -167,7 +167,7 @@ public final class ManaHud {
 		int y = h / 2 - pools.length * 11 / 2;
 		if (all) {
 			g.fill(x - 3, y - 13, x + 106, y + pools.length * 11 + 2, 0x90101420);
-			g.text(font, "✦ " + ClientState.essence + " / " + ClientState.essenceCap, x, y - 10, 0xFF7FD4FF, true);
+			g.omni$text(font, "✦ " + ClientState.essence + " / " + ClientState.essenceCap, x, y - 10, 0xFF7FD4FF, true);
 		}
 		for (int i = 0; i < pools.length; i++) {
 			long sinceSpent = ClientState.clientTick - ClientState.manaSpentAt[i];
@@ -180,8 +180,8 @@ public final class ManaHud {
 			int color = 0xFF000000 | pools[i].color;
 			g.fill(x, by + 2, x + 40, by + 8, 0xFF1B2030);
 			g.fill(x, by + 2, x + Math.round(40 * fraction), by + 8, fraction < 0.2f ? 0xFFB03030 : color);
-			g.outline(x - 1, by + 1, 42, 8, flashing ? 0xFFFFFFFF : 0xFF3A4260);
-			g.text(font, pools[i].label, x + 45, by + 1, flashing ? 0xFFFFFFFF : fraction <= 0.01f ? 0xFF8A5050 : 0xFFC8D0E0, false);
+			g.omni$outline(x - 1, by + 1, 42, 8, flashing ? 0xFFFFFFFF : 0xFF3A4260);
+			g.omni$text(font, pools[i].label, x + 45, by + 1, flashing ? 0xFFFFFFFF : fraction <= 0.01f ? 0xFF8A5050 : 0xFFC8D0E0, false);
 		}
 		// The corruption bar: shown whenever a forbidden spell is on the wand in hand, or any corruption is left.
 		boolean forbiddenOnWand = false;
@@ -201,8 +201,8 @@ public final class ManaHud {
 			int pulse = full ? (int) (Math.sin(ClientState.clientTick * 0.25) * 40 + 40) : 0;
 			g.fill(x, by + 2, x + 40, by + 8, 0xFF1B2030);
 			g.fill(x, by + 2, x + Math.round(40 * fraction), by + 8, full ? 0xFF000000 | (0xA0 + pulse) << 16 | 0x30 << 8 | (0xE0) : 0xFF7A2BB0);
-			g.outline(x - 1, by + 1, 42, 8, fraction >= 0.6f ? 0xFFB050FF : 0xFF3A4260);
-			g.text(font, "Corruption", x + 45, by + 1, fraction >= 0.6f ? 0xFFD090FF : 0xFFA080C0, false);
+			g.omni$outline(x - 1, by + 1, 42, 8, fraction >= 0.6f ? 0xFFB050FF : 0xFF3A4260);
+			g.omni$text(font, "Corruption", x + 45, by + 1, fraction >= 0.6f ? 0xFFD090FF : 0xFFA080C0, false);
 		}
 	}
 

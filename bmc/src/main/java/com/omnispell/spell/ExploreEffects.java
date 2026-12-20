@@ -191,7 +191,7 @@ public final class ExploreEffects {
 				Tasks.later(40, () -> {
 					Fx.burst(level, at.add(0, 1, 0), color, extra, 5);
 					level.sendParticles(ParticleTypes.EXPLOSION, at.x, at.y + 1, at.z, 3, 1.0, 0.5, 1.0, 0.0);
-					level.playSound(null, BlockPos.containing(at), net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE, net.minecraft.sounds.SoundSource.PLAYERS, 1.0f, 1.0f);
+					level.omni$playSound(null, BlockPos.containing(at), net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE, net.minecraft.sounds.SoundSource.PLAYERS, 1.0f, 1.0f);
 					for (LivingEntity e : Targeting.around(p, at, radius, false)) hurt(c, e, (8 + 2 * tier) * power, fxElement);
 				});
 				c.tell("The charge is set...");
@@ -476,7 +476,7 @@ public final class ExploreEffects {
 			case "mount" -> {
 				Horse horse = EntityType.HORSE.create(level);
 				if (horse == null) yield c.fail("Nothing answers the call here.");
-				horse.snapTo(p.getX(), p.getY(), p.getZ(), p.getYRot(), 0);
+				horse.omni$snapTo(p.getX(), p.getY(), p.getZ(), p.getYRot(), 0);
 				horse.tameWithName(p);
 				horse.equipSaddle(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SADDLE), null);
 				horse.setCustomName(Component.literal((flavor == null ? "Conjured" : capitalize(flavor.adj)) + " Steed"));
@@ -587,7 +587,7 @@ public final class ExploreEffects {
 				IronGolem golem = EntityType.IRON_GOLEM.create(level);
 				if (golem == null) yield c.fail("Nothing answers the call here.");
 				Vec3 at = p.position().add(look.multiply(2, 0, 2));
-				golem.snapTo(at.x, p.getY(), at.z, p.getYRot(), 0);
+				golem.omni$snapTo(at.x, p.getY(), at.z, p.getYRot(), 0);
 				golem.setPlayerCreated(true);
 				golem.setCustomName(Component.literal((flavor == null ? "Conjured" : capitalize(flavor.adj)) + (spell.toggle.equals("guardian") ? " Guardian" : " Golem")));
 				AttributeInstance health = golem.getAttribute(Attributes.MAX_HEALTH);
@@ -619,7 +619,7 @@ public final class ExploreEffects {
 				mob.discard();
 				Mob sheep = EntityType.SHEEP.create(level);
 				if (sheep == null) yield true;
-				sheep.snapTo(where.x, where.y, where.z, 0, 0);
+				sheep.omni$snapTo(where.x, where.y, where.z, 0, 0);
 				int sheepTicks = (int) (300 * lasting * power);
 				Summons.track(sheep, sheepTicks + 2);
 				level.addFreshEntity(sheep);
@@ -629,7 +629,7 @@ public final class ExploreEffects {
 					sheep.discard();
 					Entity back = original.create(level);
 					if (back instanceof LivingEntity living) {
-						back.snapTo(at.x, at.y, at.z, 0, 0);
+						back.omni$snapTo(at.x, at.y, at.z, 0, 0);
 						living.setHealth(Math.min(health, living.getMaxHealth()));
 						level.addFreshEntity(back);
 						level.sendParticles(ParticleTypes.POOF, at.x, at.y + 1, at.z, 12, 0.3, 0.4, 0.3, 0.02);
@@ -678,7 +678,7 @@ public final class ExploreEffects {
 	private static void hurt(Cast c, LivingEntity target, double amount, String element) {
 		float damage = (float) (amount * c.damageBonus(element));
 		Modifiers.withSpellElement(element, () ->
-				target.hurtServer(c.level, c.level.damageSources().indirectMagic(c.player, c.player), damage));
+				target.omni$hurtServer(c.level, c.level.damageSources().indirectMagic(c.player, c.player), damage));
 		Fx.impact(c.level, target.position(), element, c.spell.tier);
 		if ("fire".equals(element)) target.igniteForSeconds(3);
 		if ("ice".equals(element)) target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 0), c.player);

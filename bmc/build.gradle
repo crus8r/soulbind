@@ -73,6 +73,8 @@ dependencies {
 	// Pack mods Omnispell scales to the player's power: built against, never required.
 	modCompileOnly "maven.modrinth:undead-nights:3.0.0-Fabric-mc1.21"
 	modCompileOnly "maven.modrinth:enhanced-celestials:6.0.2.6-fabric"
+	// Better MC's graves: Omnispell tells it which items stay with the player (built against, never required).
+	modCompileOnly "maven.modrinth:yigd:2.4.16"
 }
 
 processResources {

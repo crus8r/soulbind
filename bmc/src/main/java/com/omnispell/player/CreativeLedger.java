@@ -203,7 +203,7 @@ public final class CreativeLedger {
 	private static Entry add(ServerPlayer player, String kind, String text) {
 		Entry e = new Entry();
 		e.t = System.currentTimeMillis();
-		e.day = player.level().getOverworldClockTime() / 24000L;
+		e.day = player.level().omni$getOverworldClockTime() / 24000L;
 		e.who = player.getName().getString();
 		e.kind = kind;
 		e.text = text;

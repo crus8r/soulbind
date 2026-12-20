@@ -71,7 +71,7 @@ public final class Beams {
 			else Tasks.later(flicker * 2, draw);
 		}
 		level.playSound(null, net.minecraft.core.BlockPos.containing(to), SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.PLAYERS, 0.5f, 1.6f);
-		level.playSound(null, net.minecraft.core.BlockPos.containing(from), SoundEvents.TRIDENT_THUNDER, SoundSource.PLAYERS, 0.25f, 1.8f);
+		level.omni$playSound(null, net.minecraft.core.BlockPos.containing(from), SoundEvents.TRIDENT_THUNDER, SoundSource.PLAYERS, 0.25f, 1.8f);
 	}
 
 	private static void drawBolt(ServerLevel level, Vec3 from, Vec3 to, int color, RandomSource random) {
@@ -341,7 +341,7 @@ public final class Beams {
 			if (arcs >= 3) break;
 			bolt(level, at.add(0, 1, 0), e.getBoundingBox().getCenter(), Fx.color("storm"));
 			float damage = (float) ((2 + tier) * cast.damageBonus("storm"));
-			Modifiers.withSpellElement("storm", () -> e.hurtServer(level, level.damageSources().indirectMagic(p, p), damage));
+			Modifiers.withSpellElement("storm", () -> e.omni$hurtServer(level, level.damageSources().indirectMagic(p, p), damage));
 			e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 1), p);
 			arcs++;
 		}

@@ -208,7 +208,7 @@ public final class MagicMobs {
 			case ICE_DROWNED -> {
 				if (d > 20) return false;
 				Fx.line(level, from, to, kind.color, ParticleTypes.SNOWFLAKE, 3);
-				p.hurtServer(level, magic(level, mob), 3f);
+				p.omni$hurtServer(level, magic(level, mob), 3f);
 				p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 1), mob);
 				p.setTicksFrozen(Math.max(p.getTicksFrozen(), 160));
 				level.playSound(null, p.blockPosition(), SoundEvents.GLASS_BREAK, SoundSource.HOSTILE, 0.8f, 1.4f);
@@ -218,7 +218,7 @@ public final class MagicMobs {
 				if (d > 12) return d <= 28 && bloodStep(level, mob, p.position(), 5);
 				Fx.line(level, to, from, kind.color, null, 3);
 				float before = p.getHealth();
-				p.hurtServer(level, magic(level, mob), 3f);
+				p.omni$hurtServer(level, magic(level, mob), 3f);
 				mob.heal(Math.max(1f, before - p.getHealth()) + 1f);
 				level.sendParticles(ParticleTypes.DAMAGE_INDICATOR, mob.getX(), mob.getY() + mob.getBbHeight(), mob.getZ(), 4, 0.3, 0.2, 0.3, 0.1);
 				level.playSound(null, mob.blockPosition(), SoundEvents.WARDEN_HEARTBEAT, SoundSource.HOSTILE, 1.0f, 1.2f);
@@ -227,7 +227,7 @@ public final class MagicMobs {
 				if (d > 6) return false;
 				p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 9), mob);
 				level.sendParticles(ParticleTypes.SOUL, p.getX(), p.getY() + 0.1, p.getZ(), 12, 0.4, 0.1, 0.4, 0.02);
-				level.playSound(null, p.blockPosition(), SoundEvents.SOUL_ESCAPE, SoundSource.HOSTILE, 1.0f, 0.6f);
+				level.omni$playSound(null, p.blockPosition(), SoundEvents.SOUL_ESCAPE, SoundSource.HOSTILE, 1.0f, 0.6f);
 			}
 			case WEAVER_SPIDER -> {
 				if (d > 12) return false;
@@ -245,7 +245,7 @@ public final class MagicMobs {
 			case SAND_HUSK -> {
 				if (d > 8) return false;
 				Fx.line(level, from, to, kind.color, ParticleTypes.WHITE_ASH, 4);
-				p.hurtServer(level, magic(level, mob), 2f);
+				p.omni$hurtServer(level, magic(level, mob), 2f);
 				p.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 50, 0), mob);
 				level.playSound(null, p.blockPosition(), SoundEvents.SAND_BREAK, SoundSource.HOSTILE, 1.0f, 0.8f);
 			}
@@ -264,7 +264,7 @@ public final class MagicMobs {
 				Tasks.later(20, () -> {
 					com.omnispell.spell.Beams.bolt(level, strike.add(0, 14, 0), strike, kind.color);
 					level.playSound(null, BlockPos.containing(strike), SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.HOSTILE, 1.0f, 1.2f);
-					if (p.isAlive() && p.position().distanceToSqr(strike) < 4) p.hurtServer(level, level.damageSources().lightningBolt(), 4f);
+					if (p.isAlive() && p.position().distanceToSqr(strike) < 4) p.omni$hurtServer(level, level.damageSources().lightningBolt(), 4f);
 				});
 			}
 			default -> {
@@ -342,10 +342,10 @@ public final class MagicMobs {
 		if (!(entity instanceof Mob mob) || !(entity.level() instanceof ServerLevel level)) return;
 		Kind kind = kindOf(mob);
 		if (kind == null || !(source.getEntity() instanceof Player)) return;
-		if (mob.getRandom().nextFloat() < 0.10f) mob.spawnAtLocation(level, WordScrollItem.ofRarity(1));
+		if (mob.getRandom().nextFloat() < 0.10f) mob.omni$spawnAtLocation(level, WordScrollItem.ofRarity(1));
 		if (kind == Kind.BLOOD_VILLAGER) {
-			mob.spawnAtLocation(level, WordScrollItem.ofRarity(3));
-			if (mob.getRandom().nextFloat() < 0.15f) mob.spawnAtLocation(level, new ItemStack(OmniItems.WIZARD_ROBE));
+			mob.omni$spawnAtLocation(level, WordScrollItem.ofRarity(3));
+			if (mob.getRandom().nextFloat() < 0.15f) mob.omni$spawnAtLocation(level, new ItemStack(OmniItems.WIZARD_ROBE));
 		}
 		LIVE.remove(mob);
 	}

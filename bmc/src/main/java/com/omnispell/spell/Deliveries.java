@@ -255,7 +255,7 @@ public final class Deliveries {
 				}
 			});
 		}
-		level.playSound(null, p.blockPosition(), SoundEvents.BREEZE_WIND_CHARGE_BURST, SoundSource.PLAYERS, 0.9f, 0.8f);
+		level.omni$playSound(null, p.blockPosition(), SoundEvents.BREEZE_WIND_CHARGE_BURST, SoundSource.PLAYERS, 0.9f, 0.8f);
 		List<LivingEntity> hit = new ArrayList<>();
 		for (LivingEntity e : Targeting.around(p, p.position(), radius, false)) if (foe(p, e)) hit.add(e);
 		hit.sort(Comparator.comparingDouble(e -> e.distanceToSqr(p)));
@@ -430,7 +430,7 @@ public final class Deliveries {
 			}
 			case "wind" -> {
 				column(level, top, ParticleTypes.CLOUD, 3.2, 12);
-				if (sound) level.playSound(null, ground.above(), SoundEvents.BREEZE_WIND_CHARGE_BURST, SoundSource.PLAYERS, 0.5f, 1.2f);
+				if (sound) level.omni$playSound(null, ground.above(), SoundEvents.BREEZE_WIND_CHARGE_BURST, SoundSource.PLAYERS, 0.5f, 1.2f);
 			}
 			case "nature" -> {
 				level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.ROOTED_DIRT.defaultBlockState()), top.x, top.y + 0.5, top.z, 14, 0.25, 0.5, 0.25, 0.12);

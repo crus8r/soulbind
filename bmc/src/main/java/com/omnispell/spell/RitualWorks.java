@@ -323,13 +323,13 @@ public final class RitualWorks {
 
 	private static void hurt(Ctx c, LivingEntity e, double amount, String element) {
 		float damage = (float) (amount * c.fierce * c.cast.damageBonus(element));
-		Modifiers.withSpellElement(element, () -> e.hurtServer(c.level, c.level.damageSources().indirectMagic(c.player, c.player), damage));
+		Modifiers.withSpellElement(element, () -> e.omni$hurtServer(c.level, c.level.damageSources().indirectMagic(c.player, c.player), damage));
 	}
 
 	private static void lightning(Ctx c, Vec3 at, RitualCast.Standing st) {
 		net.minecraft.world.entity.LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(c.level);
 		if (bolt == null) return;
-		bolt.snapTo(at.x, at.y, at.z);
+		bolt.omni$snapTo(at.x, at.y, at.z);
 		bolt.setVisualOnly(true);
 		c.level.addFreshEntity(bolt);
 		for (LivingEntity e : foes(c, at, 2.5)) {
@@ -722,7 +722,7 @@ public final class RitualWorks {
 		Entity attacker = source.getEntity();
 		Aegis worn = CLAD.get(victim.getUUID());
 		if (worn != null && worn.thorns && attacker instanceof LivingEntity hitter && attacker != victim && !(attacker instanceof Player)) {
-			hitter.hurtServer(level, level.damageSources().thorns(victim), 2.0f);
+			hitter.omni$hurtServer(level, level.damageSources().thorns(victim), 2.0f);
 		}
 		if (attacker instanceof LivingEntity striker) {
 			Aegis wielder = CLAD.get(striker.getUUID());
@@ -750,10 +750,10 @@ public final class RitualWorks {
 				if (striker.getRandom().nextInt(4) == 0) {
 					net.minecraft.world.entity.LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(level);
 					if (bolt != null) {
-						bolt.snapTo(victim.getX(), victim.getY(), victim.getZ());
+						bolt.omni$snapTo(victim.getX(), victim.getY(), victim.getZ());
 						bolt.setVisualOnly(true);
 						level.addFreshEntity(bolt);
-						victim.hurtServer(level, level.damageSources().lightningBolt(), 4f);
+						victim.omni$hurtServer(level, level.damageSources().lightningBolt(), 4f);
 					}
 				}
 			}
@@ -966,7 +966,7 @@ public final class RitualWorks {
 			var tough = m.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR_TOUGHNESS);
 			if (tough != null && (look.equals("netherite") || look.equals("diamond"))) tough.setBaseValue(tough.getBaseValue() + 4);
 		}
-		m.level().playSound(null, m.blockPosition(), SoundEvents.ARMOR_EQUIP_NETHERITE, SoundSource.NEUTRAL, 0.8f, 1.0f);
+		m.level().omni$playSound(null, m.blockPosition(), SoundEvents.ARMOR_EQUIP_NETHERITE, SoundSource.NEUTRAL, 0.8f, 1.0f);
 	}
 
 	private static void guardians(Ctx c, Spell.Layer l) {

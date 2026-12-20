@@ -156,7 +156,7 @@ public final class RitualCast {
 	}
 
 	private static void say(ServerPlayer player, String text, ChatFormatting colour) {
-		player.sendOverlayMessage(Component.literal(text).withStyle(colour));
+		player.omni$sendOverlayMessage(Component.literal(text).withStyle(colour));
 	}
 
 	/** The same ritual of this caster, still standing, or null. */

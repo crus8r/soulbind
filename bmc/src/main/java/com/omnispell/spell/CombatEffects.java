@@ -186,7 +186,7 @@ public final class CombatEffects {
 		double gambit = mayRepeat ? Modifiers.value(player, "gambit") : 0;
 		if (gambit > 0 && player.getHealth() > 2) {
 			float sacrifice = (float) Math.min(player.getHealth() - 1, player.getHealth() * gambit / 100.0);
-			player.hurtServer(cast.level, cast.level.damageSources().magic(), sacrifice);
+			player.omni$hurtServer(cast.level, cast.level.damageSources().magic(), sacrifice);
 			damage += sacrifice / cast.scale;
 		}
 
@@ -198,7 +198,7 @@ public final class CombatEffects {
 		float amount = (float) (damage * cast.scale * cast.damageBonus(element)) * pvp;
 		float before = target.getHealth();
 		Modifiers.withSpellElement(element, () ->
-				target.hurtServer(cast.level, cast.level.damageSources().indirectMagic(player, player), amount));
+				target.omni$hurtServer(cast.level, cast.level.damageSources().indirectMagic(player, player), amount));
 		float dealt = Math.max(0, before - target.getHealth());
 		if (crit) cast.level.sendParticles(ParticleTypes.CRIT, target.getX(), target.getY() + target.getBbHeight() * 0.6, target.getZ(), 12, 0.3, 0.3, 0.3, 0.3);
 

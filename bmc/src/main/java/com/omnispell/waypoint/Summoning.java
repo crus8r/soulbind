@@ -96,22 +96,22 @@ public final class Summoning {
 	/** Summons a waypoint at a spot. A summoned waypoint you already have elsewhere is taken back first. */
 	public static void summon(ServerPlayer player, ServerLevel level, BlockPos at) {
 		if (level.dimension() == Level.END) {
-			player.sendOverlayMessage(Component.literal("The End will not hold a waypoint.").withStyle(ChatFormatting.RED));
+			player.omni$sendOverlayMessage(Component.literal("The End will not hold a waypoint.").withStyle(ChatFormatting.RED));
 			return;
 		}
 		PlayerData data = PlayerStore.get(player);
 		boolean free = player.getAbilities().instabuild;
 		long now = time(player);
 		if (!free && now < data.summonReady) {
-			player.sendOverlayMessage(Component.literal("The egg stirs again in " + Math.max(1, (data.summonReady - now + 19) / 20) + "s.").withStyle(ChatFormatting.GRAY));
+			player.omni$sendOverlayMessage(Component.literal("The egg stirs again in " + Math.max(1, (data.summonReady - now + 19) / 20) + "s.").withStyle(ChatFormatting.GRAY));
 			return;
 		}
 		if (!level.getBlockState(at).canBeReplaced() || !level.getFluidState(at).isEmpty()) {
-			player.sendOverlayMessage(Component.literal("There is no room for a waypoint there.").withStyle(ChatFormatting.GRAY));
+			player.omni$sendOverlayMessage(Component.literal("There is no room for a waypoint there.").withStyle(ChatFormatting.GRAY));
 			return;
 		}
 		if (!free && Mana.available(player, ManaPool.PHASE) < COST) {
-			player.sendOverlayMessage(Component.literal("Summoning a waypoint takes " + (int) COST + " Phase mana.").withStyle(ChatFormatting.RED));
+			player.omni$sendOverlayMessage(Component.literal("Summoning a waypoint takes " + (int) COST + " Phase mana.").withStyle(ChatFormatting.RED));
 			return;
 		}
 		takeBack(player, data, true);
@@ -122,7 +122,7 @@ public final class Summoning {
 		data.summonReady = now + COOLDOWN_TICKS;
 		level.sendParticles(ParticleTypes.REVERSE_PORTAL, at.getX() + 0.5, at.getY() + 0.8, at.getZ() + 0.5, 40, 0.3, 0.5, 0.3, 0.05);
 		level.playSound(null, at, SoundEvents.END_PORTAL_FRAME_FILL, SoundSource.PLAYERS, 0.9f, 1.3f);
-		player.sendOverlayMessage(Component.literal("A waypoint answers the egg. Use it to choose where it goes.").withStyle(ChatFormatting.LIGHT_PURPLE));
+		player.omni$sendOverlayMessage(Component.literal("A waypoint answers the egg. Use it to choose where it goes.").withStyle(ChatFormatting.LIGHT_PURPLE));
 		PlayerStore.syncVitals(player);
 	}
 
@@ -151,7 +151,7 @@ public final class Summoning {
 	public static void dismiss(ServerPlayer player, ServerLevel level, BlockPos pos) {
 		BlockState state = level.getBlockState(pos);
 		if (state.getValue(SummonedWaypointBlock.REALM) > 0) {
-			player.sendOverlayMessage(Component.literal("An open way cannot be called back. It closes on its own.").withStyle(ChatFormatting.GRAY));
+			player.omni$sendOverlayMessage(Component.literal("An open way cannot be called back. It closes on its own.").withStyle(ChatFormatting.GRAY));
 			return;
 		}
 		PlayerData data = PlayerStore.get(player);
@@ -162,7 +162,7 @@ public final class Summoning {
 		if (mine) {
 			data.summoned = null;
 			refund(player, data);
-			player.sendOverlayMessage(Component.literal("The waypoint returns to the egg, and its Phase to you.").withStyle(ChatFormatting.LIGHT_PURPLE));
+			player.omni$sendOverlayMessage(Component.literal("The waypoint returns to the egg, and its Phase to you.").withStyle(ChatFormatting.LIGHT_PURPLE));
 			PlayerStore.syncVitals(player);
 		}
 	}
@@ -251,7 +251,7 @@ public final class Summoning {
 				if (there != null) live.add(end);
 			}
 			if (live.isEmpty()) {
-				player.sendOverlayMessage(Component.literal("No waypoint of that colour stands anywhere.").withStyle(ChatFormatting.GRAY));
+				player.omni$sendOverlayMessage(Component.literal("No waypoint of that colour stands anywhere.").withStyle(ChatFormatting.GRAY));
 				return;
 			}
 			Waypoints.End end = live.get(player.getRandom().nextInt(live.size()));
@@ -259,18 +259,18 @@ public final class Summoning {
 			spend(player, level, pos);
 			BlockPos to = end.pos();
 			target.getChunk(to.getX() >> 4, to.getZ() >> 4);
-			player.teleportTo(target, to.getX() + 0.5, to.getY() + 1.0, to.getZ() + 0.5, java.util.Set.of(), player.getYRot(), player.getXRot(), true);
+			player.omni$teleportTo(target, to.getX() + 0.5, to.getY() + 1.0, to.getZ() + 0.5, java.util.Set.of(), player.getYRot(), player.getXRot(), true);
 			player.fallDistance = 0;
 			target.sendParticles(com.omnispell.compat.Particles.dust(Waypoints.COLORS[index], 1.4f), to.getX() + 0.5, to.getY() + 1.6, to.getZ() + 0.5, 30, 0.3, 0.8, 0.3, 0.0);
 			target.playSound(null, to, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.8f, 1.2f);
 			Waypoints.Pair pair = Waypoints.pair(level.getServer(), Waypoints.pairAt(target, to));
 			String name = pair == null || pair.name.isEmpty() ? Waypoints.COLOR_NAMES[index] + " waypoint" : pair.name;
-			player.sendOverlayMessage(Component.literal(name).withStyle(s -> s.withColor(Waypoints.COLORS[index])));
+			player.omni$sendOverlayMessage(Component.literal(name).withStyle(s -> s.withColor(Waypoints.COLORS[index])));
 		} else if (parts[1].equals("r")) {
 			if (index < 1 || index >= REALMS.length) return;
 			String why = realmRefusal(player, level, index);
 			if (why != null) {
-				player.sendOverlayMessage(Component.literal(why).withStyle(ChatFormatting.GRAY));
+				player.omni$sendOverlayMessage(Component.literal(why).withStyle(ChatFormatting.GRAY));
 				return;
 			}
 			PlayerData data = PlayerStore.get(player);
@@ -298,7 +298,7 @@ public final class Summoning {
 		player.setPortalCooldown();
 		if (realm == 5) {
 			if (!PlayerStore.get(player).bosses.contains("ender_dragon")) {
-				player.sendOverlayMessage(Component.literal("Razza's prison opens only for those who have slain the Ender Dragon.").withStyle(ChatFormatting.GRAY));
+				player.omni$sendOverlayMessage(Component.literal("Razza's prison opens only for those who have slain the Ender Dragon.").withStyle(ChatFormatting.GRAY));
 				return;
 			}
 			RazzaRealm.enter(player, from, pos);
@@ -313,11 +313,11 @@ public final class Summoning {
 		int z = (int) Math.floor(Math.max(border.getMinZ() + 16, Math.min(border.getMaxZ() - 16, (pos.getZ() + 0.5) * scale)));
 		BlockPos land = landing(target, x, z);
 		from.playSound(null, pos, SoundEvents.PORTAL_TRAVEL, SoundSource.BLOCKS, 0.3f, 1.4f);
-		player.teleportTo(target, land.getX() + 0.5, land.getY(), land.getZ() + 0.5, java.util.Set.of(), player.getYRot(), player.getXRot(), true);
+		player.omni$teleportTo(target, land.getX() + 0.5, land.getY(), land.getZ() + 0.5, java.util.Set.of(), player.getYRot(), player.getXRot(), true);
 		player.setPortalCooldown();
 		player.fallDistance = 0;
 		target.sendParticles(ParticleTypes.REVERSE_PORTAL, land.getX() + 0.5, land.getY() + 1, land.getZ() + 0.5, 40, 0.3, 0.6, 0.3, 0.05);
-		player.sendOverlayMessage(Component.literal(REALM_NAMES[realm]).withStyle(ChatFormatting.LIGHT_PURPLE));
+		player.omni$sendOverlayMessage(Component.literal(REALM_NAMES[realm]).withStyle(ChatFormatting.LIGHT_PURPLE));
 	}
 
 	/** A safe place to stand near x, z: on the surface, or under the ceiling of a roofed realm; a small platform if there is none. */
@@ -327,23 +327,23 @@ public final class Summoning {
 		for (int[] o : offsets) {
 			int cx = x + o[0], cz = z + o[1];
 			level.getChunk(cx >> 4, cz >> 4);
-			int top = ceiling ? Math.min(level.getMaxY(), level.getMinY() + level.getLogicalHeight()) - 3 : level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, cx, cz);
+			int top = ceiling ? Math.min(level.omni$getMaxY(), level.omni$getMinY() + level.getLogicalHeight()) - 3 : level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, cx, cz);
 			if (!ceiling) {
-				if (top > level.getMinY() + 1 && standable(level, new BlockPos(cx, top, cz))) return new BlockPos(cx, top, cz);
+				if (top > level.omni$getMinY() + 1 && standable(level, new BlockPos(cx, top, cz))) return new BlockPos(cx, top, cz);
 				continue;
 			}
 			// Under a ceiling: the open spot closest to the middle height.
-			int mid = Math.max(level.getMinY() + 8, Math.min(top - 4, 64));
-			for (int d = 0; d < top - level.getMinY(); d++) {
+			int mid = Math.max(level.omni$getMinY() + 8, Math.min(top - 4, 64));
+			for (int d = 0; d < top - level.omni$getMinY(); d++) {
 				for (int y : new int[]{mid + d, mid - d}) {
-					if (y <= level.getMinY() + 1 || y >= top) continue;
+					if (y <= level.omni$getMinY() + 1 || y >= top) continue;
 					BlockPos p = new BlockPos(cx, y, cz);
 					if (standable(level, p)) return p;
 				}
 			}
 		}
 		int y = ceiling ? 64 : Math.max(level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), 100);
-		y = Math.max(level.getMinY() + 4, Math.min(level.getMaxY() - 6, y));
+		y = Math.max(level.omni$getMinY() + 4, Math.min(level.omni$getMaxY() - 6, y));
 		BlockPos at = new BlockPos(x, y, z);
 		for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
 			level.setBlockAndUpdate(at.offset(dx, -1, dz), Blocks.CRYING_OBSIDIAN.defaultBlockState());

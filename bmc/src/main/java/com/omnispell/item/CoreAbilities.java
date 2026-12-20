@@ -149,10 +149,10 @@ public final class CoreAbilities {
 				if (!crit || !first) continue;
 				Vec3 at = target.position();
 				level.sendParticles(ParticleTypes.EXPLOSION, at.x, at.y + 1, at.z, 1, 0, 0, 0, 0);
-				level.playSound(null, target.blockPosition(), net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE, net.minecraft.sounds.SoundSource.PLAYERS, 0.8f, 1.2f);
+				level.omni$playSound(null, target.blockPosition(), net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE, net.minecraft.sounds.SoundSource.PLAYERS, 0.8f, 1.2f);
 				for (LivingEntity other : com.omnispell.spell.Targeting.around(player, at, 3.5, false)) {
 					if (other == target) continue;
-					other.hurtServer(level, level.damageSources().explosion(player, player), Math.max(1f, dealt * 0.4f));
+					other.omni$hurtServer(level, level.damageSources().explosion(player, player), Math.max(1f, dealt * 0.4f));
 				}
 			}
 			default -> {
@@ -224,7 +224,7 @@ public final class CoreAbilities {
 			away = away.normalize().scale(1.2);
 			foe.push(away.x, 0.35, away.z);
 			foe.hurtMarked = true;
-			foe.hurtServer(level, level.damageSources().playerAttack(player), 2f);
+			foe.omni$hurtServer(level, level.damageSources().playerAttack(player), 2f);
 			if (com.omnispell.boss.Bosses.defOf(foe) == null) {
 				foe.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 9), player); // stunned: cannot move
 				foe.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 30, 4), player);  // nor strike to any effect
@@ -243,7 +243,7 @@ public final class CoreAbilities {
 			if (away.lengthSqr() > 0.0001 && i < 10) dir = dir.add(away.normalize().scale(1.5)).normalize(); // lean away from the attacker
 			double reach = 5 + player.getRandom().nextDouble() * 3;
 			double x = start.x + dir.x * reach, z = start.z + dir.z * reach;
-			double y = Math.max(level.getMinY(), Math.min(start.y + player.getRandom().nextInt(5) - 2, level.getMaxY() - 1));
+			double y = Math.max(level.omni$getMinY(), Math.min(start.y + player.getRandom().nextInt(5) - 2, level.omni$getMaxY() - 1));
 			if (player.randomTeleport(x, y, z, true)) {
 				level.sendParticles(ParticleTypes.PORTAL, start.x, start.y + 1, start.z, 30, 0.3, 0.6, 0.3, 0.3);
 				level.playSound(null, net.minecraft.core.BlockPos.containing(start), net.minecraft.sounds.SoundEvents.PLAYER_TELEPORT, net.minecraft.sounds.SoundSource.PLAYERS, 1.0f, 1.0f);

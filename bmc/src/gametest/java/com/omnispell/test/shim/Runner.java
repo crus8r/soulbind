@@ -34,6 +34,13 @@ public final class Runner implements ClientModInitializer {
 			client.options.joinedFirstServer = true;
 			client.options.tutorialStep = net.minecraft.client.tutorial.TutorialSteps.NONE;
 			client.getToasts().clear();
+			// Keep drawing light: with a big pack and no graphics card a frame can take half a second.
+			client.options.renderDistance().set(8); // also the test server's view distance: the tests teleport up to ~90 blocks
+			client.options.simulationDistance().set(8);
+			client.options.graphicsMode().set(net.minecraft.client.GraphicsStatus.FAST);
+			client.options.particles().set(net.minecraft.client.ParticleStatus.MINIMAL);
+			client.options.entityShadows().set(false);
+			client.options.cloudStatus().set(net.minecraft.client.CloudStatus.OFF);
 			Thread thread = new Thread(Runner::runAll, "Omnispell client game tests");
 			thread.setDaemon(true);
 			thread.start();

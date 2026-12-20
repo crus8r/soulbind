@@ -68,7 +68,7 @@ public final class Auras {
 					e.hurtMarked = true;
 				}
 				float damage = (float) ((1 + r.tier * 0.75) * r.cast.damageBonus(r.element));
-				Modifiers.withSpellElement(r.element, () -> e.hurtServer(level, level.damageSources().indirectMagic(p, p), damage));
+				Modifiers.withSpellElement(r.element, () -> e.omni$hurtServer(level, level.damageSources().indirectMagic(p, p), damage));
 				switch (r.element) {
 					case "storm" -> Beams.bolt(level, p.getBoundingBox().getCenter(), e.getBoundingBox().getCenter(), r.color);
 					case "fire" -> e.igniteForSeconds(2);

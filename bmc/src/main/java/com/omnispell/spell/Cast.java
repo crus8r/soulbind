@@ -59,7 +59,7 @@ public final class Cast {
 	}
 
 	public void tell(String text) {
-		player.sendOverlayMessage(Component.literal(text));
+		player.omni$sendOverlayMessage(Component.literal(text));
 	}
 
 	public boolean fail(String why) {

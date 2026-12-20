@@ -92,7 +92,7 @@ public final class Zones {
 						}
 						if (z.burn && d < 2.2) {
 							m.setRemainingFireTicks(Math.max(m.getRemainingFireTicks(), 80));
-							if (now % 20 == 0) m.hurtServer(z.level, z.level.damageSources().inFire(), 1.5f);
+							if (now % 20 == 0) m.omni$hurtServer(z.level, z.level.damageSources().inFire(), 1.5f);
 						}
 					}
 					if (now % 10 == 0) z.level.sendParticles(ParticleTypes.FLAME, z.at.x, z.at.y + 0.8, z.at.z, 4, 0.4, 0.3, 0.4, 0.02);
@@ -116,7 +116,7 @@ public final class Zones {
 						Vec3 off = held.position().subtract(z.at).multiply(1, 0, 1);
 						if (off.length() > 0.6) {
 							// it strains against the ring: cut, and set back at its heart
-							held.hurtServer(z.level, source, (float) z.strength);
+							held.omni$hurtServer(z.level, source, (float) z.strength);
 							held.teleportTo(z.at.x, held.getY(), z.at.z);
 							z.level.sendParticles(ParticleTypes.CRIT, held.getX(), held.getY() + 1, held.getZ(), 6, 0.3, 0.4, 0.3, 0.1);
 						}
@@ -126,7 +126,7 @@ public final class Zones {
 						if (com.omnispell.boss.Bosses.defOf(m) != null || (owner != null && Defenses.ally(owner, m))) continue;
 						double d = m.position().subtract(z.at).multiply(1, 0, 1).length();
 						if (Math.abs(d - z.radius) > 1.3) continue;
-						m.hurtServer(z.level, source, (float) z.strength);
+						m.omni$hurtServer(z.level, source, (float) z.strength);
 						m.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 2, false, true));
 						z.level.sendParticles(ParticleTypes.CRIT, m.getX(), m.getY() + 1, m.getZ(), 6, 0.3, 0.4, 0.3, 0.1);
 					}

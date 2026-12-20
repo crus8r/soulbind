@@ -244,7 +244,7 @@ public final class Mines {
 
 	private static void hurt(Cast c, LivingEntity target, double amount, String element) {
 		float damage = (float) (amount * c.damageBonus(element));
-		Modifiers.withSpellElement(element, () -> target.hurtServer(c.level, c.level.damageSources().indirectMagic(c.player, c.player), damage));
+		Modifiers.withSpellElement(element, () -> target.omni$hurtServer(c.level, c.level.damageSources().indirectMagic(c.player, c.player), damage));
 	}
 
 	/** The mine goes off. A fuse takes the rest of its line with it, one after another. */
@@ -276,7 +276,7 @@ public final class Mines {
 			case "fire" -> {
 				level.sendParticles(ParticleTypes.EXPLOSION, at.x, at.y + 0.5, at.z, 1, 0, 0, 0, 0);
 				level.sendParticles(ParticleTypes.FLAME, at.x, at.y + 0.5, at.z, 30, 0.8, 0.4, 0.8, 0.05);
-				level.playSound(null, m.pos, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 0.8f, 1.2f);
+				level.omni$playSound(null, m.pos, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 0.8f, 1.2f);
 				for (LivingEntity e : near) {
 					hurt(c, e, 3 + 2 * tier, "fire");
 					e.igniteForSeconds(4);
@@ -288,7 +288,7 @@ public final class Mines {
 			case "storm" -> {
 				var bolt = net.minecraft.world.entity.EntityType.LIGHTNING_BOLT.create(level);
 				if (bolt != null) {
-					bolt.snapTo(at.x, at.y, at.z);
+					bolt.omni$snapTo(at.x, at.y, at.z);
 					bolt.setVisualOnly(true);
 					level.addFreshEntity(bolt);
 				}
@@ -308,7 +308,7 @@ public final class Mines {
 			}
 			case "wind" -> {
 				level.sendParticles(ParticleTypes.GUST_EMITTER_SMALL, at.x, at.y + 0.3, at.z, 1, 0, 0, 0, 0);
-				level.playSound(null, m.pos, SoundEvents.WIND_CHARGE_BURST, SoundSource.PLAYERS, 1.0f, 1.0f);
+				level.omni$playSound(null, m.pos, SoundEvents.WIND_CHARGE_BURST, SoundSource.PLAYERS, 1.0f, 1.0f);
 				for (LivingEntity e : near) {
 					if (e != stepper && e.position().distanceTo(at) > 2) continue;
 					e.fallDistance = 0;
@@ -350,7 +350,7 @@ public final class Mines {
 					Vec3 from = e.position();
 					for (int i = 0; i < 10; i++) {
 						double a = level.getRandom().nextDouble() * Math.PI * 2, d = 6 + level.getRandom().nextDouble() * 4;
-						if (e.randomTeleport(from.x + Math.cos(a) * d, from.y + 2, from.z + Math.sin(a) * d, true, state -> true)) break;
+						if (e.omni$randomTeleport(from.x + Math.cos(a) * d, from.y + 2, from.z + Math.sin(a) * d, true, state -> true)) break;
 					}
 					level.sendParticles(ParticleTypes.PORTAL, from.x, from.y + 1, from.z, 30, 0.3, 0.5, 0.3, 0.5);
 				}

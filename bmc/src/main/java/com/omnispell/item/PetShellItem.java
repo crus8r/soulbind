@@ -64,11 +64,11 @@ public class PetShellItem extends Item {
 		if (!stack.is(OmniItems.PET_SHELL)) return InteractionResult.PASS;
 		if (!(user instanceof ServerPlayer player)) return InteractionResult.SUCCESS;
 		if (full(stack)) {
-			player.sendOverlayMessage(Component.literal("This shell is already home to something. Use it on the ground to let it out."));
+			player.omni$sendOverlayMessage(Component.literal("This shell is already home to something. Use it on the ground to let it out."));
 			return InteractionResult.SUCCESS;
 		}
 		if (!(entity instanceof LivingEntity living) || !living.isAlive() || !tamedBy(player, entity)) {
-			player.sendOverlayMessage(Component.literal(com.omnispell.familiar.Familiars.isFamiliar(entity) ? "A familiar goes in its own pocket, not a shell." : "The shell only takes an animal you have tamed."));
+			player.omni$sendOverlayMessage(Component.literal(com.omnispell.familiar.Familiars.isFamiliar(entity) ? "A familiar goes in its own pocket, not a shell." : "The shell only takes an animal you have tamed."));
 			return InteractionResult.SUCCESS;
 		}
 		ServerLevel level = ((net.minecraft.server.level.ServerLevel) player.level());
@@ -77,7 +77,7 @@ public class PetShellItem extends Item {
 		if (living instanceof Leashable leashed && leashed.isLeashed()) leashed.dropLeash(true, true);
 		CompoundTag pet = new CompoundTag();
 		if (!living.save(pet)) {
-			player.sendOverlayMessage(Component.literal("The shell cannot hold it."));
+			player.omni$sendOverlayMessage(Component.literal("The shell cannot hold it."));
 			return InteractionResult.SUCCESS;
 		}
 		String name = living.getDisplayName().getString();
@@ -102,7 +102,7 @@ public class PetShellItem extends Item {
 		if (!full(stack)) return InteractionResult.PASS;
 		if (!(context.getPlayer() instanceof ServerPlayer player) || !(context.getLevel() instanceof ServerLevel level)) return InteractionResult.SUCCESS;
 		CustomData data = stack.get(DataComponents.CUSTOM_DATA);
-		CompoundTag pet = data.copyTag().getCompoundOrEmpty(PET);
+		CompoundTag pet = data.copyTag().omni$getCompoundOrEmpty(PET);
 		BlockPos at = context.getClickedPos().relative(context.getClickedFace());
 		Entity entity;
 		try {
@@ -112,18 +112,18 @@ public class PetShellItem extends Item {
 			entity = null;
 		}
 		if (entity == null) {
-			player.sendOverlayMessage(Component.literal("The shell will not open here."));
+			player.omni$sendOverlayMessage(Component.literal("The shell will not open here."));
 			return InteractionResult.SUCCESS;
 		}
 		if (level.getEntity(entity.getUUID()) != null) {
-			player.sendOverlayMessage(Component.literal("It is already out in the world."));
+			player.omni$sendOverlayMessage(Component.literal("It is already out in the world."));
 			return InteractionResult.SUCCESS;
 		}
-		entity.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, player.getYRot(), 0f);
+		entity.omni$snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, player.getYRot(), 0f);
 		entity.setDeltaMovement(0, 0, 0);
 		entity.fallDistance = 0;
 		if (!level.addFreshEntity(entity)) {
-			player.sendOverlayMessage(Component.literal("The shell will not open here."));
+			player.omni$sendOverlayMessage(Component.literal("The shell will not open here."));
 			return InteractionResult.SUCCESS;
 		}
 		// The shell is empty again, and plain.

@@ -104,7 +104,7 @@ public class ArcaneWellBlock extends Block {
 		session.token = session.surgeAt;
 		long token = session.token;
 		BlockPos pos = session.pos;
-		player.sendOverlayMessage(Component.literal(message).withStyle(ChatFormatting.AQUA));
+		player.omni$sendOverlayMessage(Component.literal(message).withStyle(ChatFormatting.AQUA));
 		level.sendParticles(ParticleTypes.ENCHANT, pos.getX() + 0.5, pos.getY() + 1.3, pos.getZ() + 0.5, 10, 0.3, 0.3, 0.3, 0.3);
 		Tasks.later(wait, () -> {
 			Session current = SESSIONS.get(player.getUUID());
@@ -112,7 +112,7 @@ public class ArcaneWellBlock extends Block {
 			level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.4f, 1.6f);
 			level.playSound(null, pos, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.BLOCKS, 0.5f, 0.6f);
 			level.sendParticles(ParticleTypes.END_ROD, pos.getX() + 0.5, pos.getY() + 1.1, pos.getZ() + 0.5, 24, 0.25, 0.4, 0.25, 0.08);
-			player.sendOverlayMessage(Component.literal("✦ Now! ✦").withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD));
+			player.omni$sendOverlayMessage(Component.literal("✦ Now! ✦").withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD));
 		});
 	}
 
@@ -137,7 +137,7 @@ public class ArcaneWellBlock extends Block {
 				: player.getOffhandItem().is(Items.GLASS_BOTTLE) ? InteractionHand.OFF_HAND : null;
 		if (hand == null) {
 			SESSIONS.remove(player.getUUID());
-			player.sendOverlayMessage(Component.literal("Your essence is full. Hold a glass bottle to fill it at the well.").withStyle(ChatFormatting.AQUA));
+			player.omni$sendOverlayMessage(Component.literal("Your essence is full. Hold a glass bottle to fill it at the well.").withStyle(ChatFormatting.AQUA));
 			return;
 		}
 		session.bottlePulls++;

@@ -361,6 +361,28 @@ public class SoulBind implements ModInitializer {
 	 * Charges the item for being kept and returns true if it stays with the player.
 	 * Returns false if the item should drop like normal.
 	 */
+	/**
+	 * Whether a stack stays with its player through death: the Book of Words, attire, a wand whose core is never lost,
+	 * and anything soul-bound that can pay Soul Bind's price (which this pays). Called once for each stack as its
+	 * player dies, by vanilla's drop (InventoryMixin) or by a grave mod (com.omnispell.compat.GraveDanger).
+	 */
+	public static boolean keepThroughDeath(ItemStack stack, net.minecraft.world.entity.player.Player player) {
+		if (stack.isEmpty()) return false;
+		boolean attire = com.omnispell.item.Attire.isAttire(stack);
+		if (attire) com.omnispell.item.Attire.onDeath(stack, player, player.getRandom());
+		return stack.is(com.omnispell.item.OmniItems.GRIMOIRE) || attire || com.omnispell.item.WandItem.keptOnDeath(stack) || payDeathCost(stack);
+	}
+
+	/** Something held on the cursor in a screen is in no slot: a soul-bound one goes into a free slot, so it is kept like the rest. */
+	public static void stowCarried(net.minecraft.world.entity.player.Player player) {
+		ItemStack carried = player.containerMenu.getCarried();
+		if (carried.isEmpty() || !hasSoulBind(carried)) return;
+		int free = player.getInventory().getFreeSlot();
+		if (free < 0) return;
+		player.getInventory().setItem(free, carried);
+		player.containerMenu.setCarried(ItemStack.EMPTY);
+	}
+
 	public static boolean payDeathCost(ItemStack stack) {
 		int level = soulBindLevel(stack);
 		if (level <= 0) return false;
@@ -406,7 +428,7 @@ public class SoulBind implements ModInitializer {
 		ServerLevel level = ((net.minecraft.server.level.ServerLevel) player.level());
 		MapItemSavedData data = MapItem.getSavedData(map, level);
 		if (data != null && !data.dimension.equals(level.dimension())) {
-			if (player.isShiftKeyDown()) player.sendOverlayMessage(Component.literal("This map is of another world.").withStyle(ChatFormatting.GRAY));
+			if (player.isShiftKeyDown()) player.omni$sendOverlayMessage(Component.literal("This map is of another world.").withStyle(ChatFormatting.GRAY));
 			return false;
 		}
 		double[] target = mapTarget(map, level);
@@ -420,7 +442,7 @@ public class SoulBind implements ModInitializer {
 				EnchantmentHelper.updateEnchantments(map, enchantments ->
 						enchantments.removeIf(holder -> WAYFINDER_ID.equals(holder.getRegisteredName())));
 			}
-			if (player.isShiftKeyDown()) player.sendOverlayMessage(Component.literal("You are here: " + map.getHoverName().getString()).withStyle(ChatFormatting.GOLD));
+			if (player.isShiftKeyDown()) player.omni$sendOverlayMessage(Component.literal("You are here: " + map.getHoverName().getString()).withStyle(ChatFormatting.GOLD));
 			return false;
 		}
 
@@ -432,7 +454,7 @@ public class SoulBind implements ModInitializer {
 			level.sendParticles(player, dot, true, player.getX() + stepX * d, y, player.getZ() + stepZ * d, 1, 0.0, 0.0, 0.0, 0.0);
 		}
 		if (player.isShiftKeyDown()) {
-			player.sendOverlayMessage(Component.literal(map.getHoverName().getString() + ": " + String.format(java.util.Locale.ROOT, "%,d", Math.round(distance)) + " blocks")
+			player.omni$sendOverlayMessage(Component.literal(map.getHoverName().getString() + ": " + String.format(java.util.Locale.ROOT, "%,d", Math.round(distance)) + " blocks")
 					.withStyle(ChatFormatting.GOLD));
 		}
 

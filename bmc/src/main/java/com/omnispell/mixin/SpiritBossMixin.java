@@ -23,7 +23,12 @@ public abstract class SpiritBossMixin {
 	@Final
 	private static EntityDataAccessor<Boolean> ATTACKING;
 
-	@Inject(method = "attackSuicide", at = @At(value = "INVOKE", target = "Lfr/factionbedrock/aerialhell/Entity/Monster/ElementSpirit/AbstractElementSpiritEntity;discard()V"), cancellable = true, require = 0)
+	// Aerial Hell is not remapped with Minecraft, so its call to Entity.discard() is named both ways: as in development
+	// and as in a normal game (intermediary). Only one matches in any one game.
+	@Inject(method = "attackSuicide", at = {
+			@At(value = "INVOKE", target = "Lfr/factionbedrock/aerialhell/Entity/Monster/ElementSpirit/AbstractElementSpiritEntity;discard()V"),
+			@At(value = "INVOKE", target = "Lfr/factionbedrock/aerialhell/Entity/Monster/ElementSpirit/AbstractElementSpiritEntity;method_31472()V")
+	}, cancellable = true, require = 0)
 	private void omnispell$bossOutlivesItsBurst(CallbackInfo ci) {
 		Entity self = (Entity) (Object) this;
 		if (com.omnispell.boss.Bosses.defOf(self) == null) return;

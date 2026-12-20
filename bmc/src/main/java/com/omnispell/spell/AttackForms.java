@@ -290,7 +290,7 @@ public final class AttackForms {
 				target.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 10, 0, false, false));
 				BlockState under = level.getBlockState(target.blockPosition().below());
 				if (!under.isAir()) level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, under), at.x, at.y + 0.1, at.z, 30, 0.5, 0.1, 0.5, 0.2);
-				level.playSound(null, target.blockPosition(), SoundEvents.WIND_CHARGE_BURST, SoundSource.PLAYERS, 0.8f, 0.7f);
+				level.omni$playSound(null, target.blockPosition(), SoundEvents.WIND_CHARGE_BURST, SoundSource.PLAYERS, 0.8f, 0.7f);
 			}
 			case "blast" -> {
 				Vec3 away = at.subtract(player.position()).multiply(1, 0, 1);
@@ -361,7 +361,7 @@ public final class AttackForms {
 				if (element.equals("storm")) {
 					var bolt = net.minecraft.world.entity.EntityType.LIGHTNING_BOLT.create(level);
 					if (bolt != null) {
-						bolt.snapTo(target.getX(), target.getY(), target.getZ());
+						bolt.omni$snapTo(target.getX(), target.getY(), target.getZ());
 						bolt.setVisualOnly(true);
 						level.addFreshEntity(bolt);
 					}
@@ -383,7 +383,7 @@ public final class AttackForms {
 				for (int i = 0; i < 12; i++) {
 					double angle = level.getRandom().nextDouble() * Math.PI * 2;
 					double dist = 3 + tier + level.getRandom().nextDouble() * 2;
-					if (target.randomTeleport(from.x + Math.cos(angle) * dist, from.y + 2, from.z + Math.sin(angle) * dist, true, state -> true)) break;
+					if (target.omni$randomTeleport(from.x + Math.cos(angle) * dist, from.y + 2, from.z + Math.sin(angle) * dist, true, state -> true)) break;
 				}
 				com.omnispell.boss.Lairs.keepOut(target, from);
 				if (target instanceof Mob mob) mob.setTarget(null);

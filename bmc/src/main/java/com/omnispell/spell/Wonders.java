@@ -170,7 +170,7 @@ public final class Wonders {
 
 	private static void hurt(Cast c, LivingEntity target, double amount, String element) {
 		float damage = (float) (amount * c.damageBonus(element));
-		Modifiers.withSpellElement(element, () -> target.hurtServer(c.level, c.level.damageSources().indirectMagic(c.player, c.player), damage));
+		Modifiers.withSpellElement(element, () -> target.omni$hurtServer(c.level, c.level.damageSources().indirectMagic(c.player, c.player), damage));
 	}
 
 	private static List<LivingEntity> near(Cast c, Vec3 at, double radius) {
@@ -244,7 +244,7 @@ public final class Wonders {
 					Tasks.later(delay + 10, () -> {
 						Fx.line(level, at.add(0, 24, 0), at, color, ParticleTypes.END_ROD, 4);
 												level.sendParticles(ParticleTypes.END_ROD, at.x, at.y + 0.5, at.z, 40, 1.0, 0.2, 1.0, 0.2);
-						level.playSound(null, BlockPos.containing(at), SoundEvents.TRIDENT_THUNDER, SoundSource.PLAYERS, 0.9f, 1.5f);
+						level.omni$playSound(null, BlockPos.containing(at), SoundEvents.TRIDENT_THUNDER, SoundSource.PLAYERS, 0.9f, 1.5f);
 						for (LivingEntity e : near(c, at, 2.5)) {
 							hurt(c, e, (6 + 2 * tier) * power, c.spell.element == null ? "light" : c.spell.element);
 							e.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 40, 0), p);
@@ -271,7 +271,7 @@ public final class Wonders {
 					Tasks.later(delay + 11, () -> {
 						level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, at.x, at.y + 0.5, at.z, 1, 0, 0, 0, 0);
 						level.sendParticles(ParticleTypes.LAVA, at.x, at.y + 0.5, at.z, 20, 1.0, 0.3, 1.0, 0.1);
-						level.playSound(null, BlockPos.containing(at), SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.0f, 0.7f);
+						level.omni$playSound(null, BlockPos.containing(at), SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.0f, 0.7f);
 						for (LivingEntity e : near(c, at, 3)) {
 							hurt(c, e, (8 + 2 * tier) * power, "fire");
 							e.igniteForSeconds(4);
@@ -469,7 +469,7 @@ public final class Wonders {
 				if (first == null) return false;
 				var bolt = net.minecraft.world.entity.EntityType.LIGHTNING_BOLT.create(level);
 				if (bolt != null) {
-					bolt.snapTo(first.getX(), first.getY(), first.getZ());
+					bolt.omni$snapTo(first.getX(), first.getY(), first.getZ());
 					bolt.setVisualOnly(true);
 					level.addFreshEntity(bolt);
 				}

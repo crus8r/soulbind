@@ -43,6 +43,7 @@
   ],
   "client": [
     "SharedKeyMixin",
+    "CelestialsAdMixin",
     "DarkSightMixin",
     "ConjureTintMixin",
     "CorruptHeartsMixin",

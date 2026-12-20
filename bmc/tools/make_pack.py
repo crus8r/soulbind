@@ -15,9 +15,8 @@ GAME, LOADER = '1.21.1', 'fabric'
 # Better MC's own mods. Keep these in step with bmc/gradle.properties.
 LOADER_VERSION = '0.19.5'
 FABRIC_API = 'fabric-api'
-# Better MC mods left out of the combined pack. Krypton (network speed-up only) and e4mc (how friends join) both
-# rewrite the same line of the server login code, so the game crashes on start with both.
-DROP = ('krypton-',)
+# Better MC mods left out of the combined pack (file name prefixes).
+DROP = ()
 BMC_URL = 'https://cdn.modrinth.com/data/NHUidpfR/versions/OdTbhRit/Better%20MC%20%5BFABRIC%5D%20BMC3%20v30.mrpack'
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, '..')
@@ -95,7 +94,8 @@ def main():
     api = best_version(FABRIC_API)
     f = next((x for x in api['files'] if x['primary']), api['files'][0])
     index['files'] = [x for x in index['files'] if not os.path.basename(x['path']).startswith(('fabric-api-',) + DROP)]
-    report.append('Left out of Better MC: ' + ', '.join(d.rstrip('-') for d in DROP))
+    if DROP:
+        report.append('Left out of Better MC: ' + ', '.join(d.rstrip('-') for d in DROP))
     added.append({'path': 'mods/' + f['filename'], 'hashes': {'sha1': f['hashes']['sha1'], 'sha512': f['hashes']['sha512']},
                   'env': {'client': 'required', 'server': 'required'}, 'downloads': [f['url']], 'fileSize': f['size']})
     report.append(f"Fabric API | {api['version_number']} (replaces Better MC's) | Fabric Loader {LOADER_VERSION}")
@@ -108,8 +108,17 @@ def main():
     jars = sorted(j for j in os.listdir(libs) if re.fullmatch(r'omnispell-[0-9][^/]*\.jar', j) and 'sources' not in j) if os.path.isdir(libs) else []
     with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
         z.writestr('modrinth.index.json', json.dumps(index, indent=2))
+        # Files in bmc/pack/overrides replace Better MC's own (configs that have to differ for Omnispell's mods).
+        ours = os.path.join(PACK, 'overrides')
+        replaced = set()
+        for folder, _, files in os.walk(ours):
+            for f in files:
+                path = os.path.join(folder, f)
+                name = 'overrides/' + os.path.relpath(path, ours).replace(os.sep, '/')
+                z.write(path, name)
+                replaced.add(name)
         for name in base.namelist():
-            if name != 'modrinth.index.json':
+            if name != 'modrinth.index.json' and name not in replaced:
                 z.writestr(base.getinfo(name), base.read(name))
         if jars:
             z.write(os.path.join(libs, jars[-1]), 'overrides/mods/' + jars[-1])

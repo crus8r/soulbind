@@ -199,12 +199,12 @@ public final class Trails {
 				switch (effect) {
 					case "strike" -> {
 						Beams.bolt(level, at.add(0, 6, 0), at, a.color);
-						Modifiers.withSpellElement(a.element, () -> e.hurtServer(level, level.damageSources().indirectMagic(owner, owner), damage));
+						Modifiers.withSpellElement(a.element, () -> e.omni$hurtServer(level, level.damageSources().indirectMagic(owner, owner), damage));
 						if (a.element.equals("storm")) level.playSound(null, e.blockPosition(), SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.PLAYERS, 0.5f, 1.6f);
 					}
 					case "burn" -> {
 						e.igniteForSeconds(3);
-						Modifiers.withSpellElement("fire", () -> e.hurtServer(level, level.damageSources().indirectMagic(owner, owner), damage * 0.5f));
+						Modifiers.withSpellElement("fire", () -> e.omni$hurtServer(level, level.damageSources().indirectMagic(owner, owner), damage * 0.5f));
 					}
 					case "chill" -> {
 						e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 2), owner);

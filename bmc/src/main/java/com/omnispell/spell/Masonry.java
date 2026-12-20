@@ -521,7 +521,7 @@ public final class Masonry {
 		private float hurt(LivingEntity e, double amount) {
 			float before = e.getHealth();
 			float dealt = (float) (amount * cast.scale * cast.damageBonus(cast.spell.code.element));
-			Modifiers.withSpellElement(element, () -> e.hurtServer(level, level.damageSources().indirectMagic(owner, owner), dealt));
+			Modifiers.withSpellElement(element, () -> e.omni$hurtServer(level, level.damageSources().indirectMagic(owner, owner), dealt));
 			float done = Math.max(0, before - e.getHealth());
 			if (done > 0 && owner.isAlive()) Conjuring.soulLink(owner, done);
 			return done;
@@ -830,7 +830,7 @@ public final class Masonry {
 					Tasks.later(t, () -> {
 						if (!target.isAlive() || target.position().distanceToSqr(held) > 4) return; // out of the cage, out of its grip
 						target.setAirSupply(Math.max(-19, target.getAirSupply() - 80));
-						target.hurtServer(level, level.damageSources().indirectMagic(p, p), (float) ((1.5 + 0.5 * tier) * cast.damageBonus(spell.code.element)));
+						target.omni$hurtServer(level, level.damageSources().indirectMagic(p, p), (float) ((1.5 + 0.5 * tier) * cast.damageBonus(spell.code.element)));
 						level.sendParticles(ParticleTypes.SMOKE, target.getX(), target.getY() + target.getBbHeight() * 0.6, target.getZ(), 8, 0.3, 0.3, 0.3, 0.01);
 					});
 				}
@@ -915,7 +915,7 @@ public final class Masonry {
 				if (b.stones.isEmpty()) return cast.fail("There is no room above you for a cloud.");
 				int life = lifeOf(spell, lifeOverride);
 				for (ServerPlayer friend : level.getEntitiesOfClass(ServerPlayer.class, p.getBoundingBox().inflate(4), e -> e == p || Defenses.ally(p, e))) {
-					friend.teleportTo(level, friend.getX(), deck.getY() + 1.05, friend.getZ(), java.util.Set.of(), friend.getYRot(), friend.getXRot(), true);
+					friend.omni$teleportTo(level, friend.getX(), deck.getY() + 1.05, friend.getZ(), java.util.Set.of(), friend.getYRot(), friend.getXRot(), true);
 					friend.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOW_FALLING, life + 200, 0, false, false));
 				}
 			}
@@ -992,7 +992,7 @@ public final class Masonry {
 			default -> { // tower
 				int height = 4 + tier + (big ? 4 : 0);
 				BlockPos base = feet;
-				p.teleportTo(level, p.getX(), base.getY() + height + 1.05, p.getZ(), java.util.Set.of(), p.getYRot(), p.getXRot(), true);
+				p.omni$teleportTo(level, p.getX(), base.getY() + height + 1.05, p.getZ(), java.util.Set.of(), p.getYRot(), p.getXRot(), true);
 				for (int h = 0; h < height; h++) {
 					for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) b.set(base.offset(dx, h, dz), pal.deck);
 				}

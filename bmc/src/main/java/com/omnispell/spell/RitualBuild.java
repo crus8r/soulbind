@@ -863,7 +863,7 @@ public final class RitualBuild {
 		int half = wider ? 2 : 1, steps = wider ? 40 : 30;
 		Site site = new Site(start, f, steps / 2.0, "none", 0);
 		Direction s = f.getClockWise();
-		int minY = c.level.getMinY() + 6;
+		int minY = c.level.omni$getMinY() + 6;
 		for (int k = 1; k <= steps; k++) {
 			BlockPos tread = start.relative(f, k).below(k);
 			if (tread.getY() < minY) break;
@@ -939,7 +939,7 @@ public final class RitualBuild {
 			}
 		}
 		if (seed == null) {
-			c.player.sendOverlayMessage(net.minecraft.network.chat.Component.literal("There is no lake there to drain."));
+			c.player.omni$sendOverlayMessage(net.minecraft.network.chat.Component.literal("There is no lake there to drain."));
 			return new Site(aim, c.facing, 4, "none", 0);
 		}
 		m.topDown = true;
@@ -1071,7 +1071,7 @@ public final class RitualBuild {
 			}
 		}
 		if (m.crowding() > 0.15) {
-			c.player.sendOverlayMessage(net.minecraft.network.chat.Component.literal("There is no room for the traps: something already stands where they would go.").withStyle(net.minecraft.ChatFormatting.GOLD));
+			c.player.omni$sendOverlayMessage(net.minecraft.network.chat.Component.literal("There is no room for the traps: something already stands where they would go.").withStyle(net.minecraft.ChatFormatting.GOLD));
 			return;
 		}
 		m.raise(20);
@@ -1089,13 +1089,13 @@ public final class RitualBuild {
 				if (element.equals("storm")) {
 					net.minecraft.world.entity.LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(c.level);
 					if (bolt != null) {
-						bolt.snapTo(e.getX(), e.getY(), e.getZ());
+						bolt.omni$snapTo(e.getX(), e.getY(), e.getZ());
 						bolt.setVisualOnly(true);
 						c.level.addFreshEntity(bolt);
 					}
-					e.hurtServer(c.level, c.level.damageSources().indirectMagic(c.player, c.player), 6f);
+					e.omni$hurtServer(c.level, c.level.damageSources().indirectMagic(c.player, c.player), 6f);
 				} else {
-					e.hurtServer(c.level, c.level.damageSources().stalagmite(), (float) damage);
+					e.omni$hurtServer(c.level, c.level.damageSources().stalagmite(), (float) damage);
 				}
 			}
 			return true;
@@ -1116,7 +1116,7 @@ public final class RitualBuild {
 				default -> EntityType.WOLF.create(c.level);
 			};
 			if (mob == null) continue;
-			mob.snapTo(at.x + i, at.y + 0.1, at.z, c.player.getYRot(), 0);
+			mob.omni$snapTo(at.x + i, at.y + 0.1, at.z, c.player.getYRot(), 0);
 			if (mob instanceof net.minecraft.world.entity.TamableAnimal pet) pet.tame(c.player);
 			if (mob instanceof net.minecraft.world.entity.animal.horse.AbstractHorse horse) horse.tameWithName(c.player);
 			if (mob instanceof net.minecraft.world.entity.animal.IronGolem golem) golem.setPlayerCreated(true);

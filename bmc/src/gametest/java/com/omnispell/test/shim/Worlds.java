@@ -46,8 +46,21 @@ public final class Worlds {
 					new TitleScreen());
 		});
 		Threads.waitUntilClient(c -> c.player != null && c.level != null && c.getSingleplayerServer() != null && c.screen == null
-				&& c.levelRenderer.countRenderedSections() > 0, 20 * 300);
+				&& c.getOverlay() == null && drawn(c), 20 * 300);
+		// Sodium draws the world itself, so give its first chunks a moment to appear.
+		if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("sodium")) Threads.waitTicks(40);
 		var server = Threads.computeOnClient(c -> c.getSingleplayerServer());
 		return new TestSingleplayerContext(new TestServerContext(server));
+	}
+
+	/** Whether the world around the player has started to draw. Sodium replaces the vanilla renderer, whose count stays 0. */
+	private static boolean drawn(net.minecraft.client.Minecraft c) {
+		try {
+			if (c.levelRenderer.countRenderedSections() > 0) return true;
+		} catch (RuntimeException e) {
+			// Sodium's renderer is not set up yet
+		}
+		return net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("sodium")
+				&& c.level.hasChunk(c.player.getBlockX() >> 4, c.player.getBlockZ() >> 4);
 	}
 }

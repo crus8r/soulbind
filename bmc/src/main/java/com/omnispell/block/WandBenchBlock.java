@@ -151,6 +151,6 @@ public class WandBenchBlock extends Block {
 	}
 
 	private static void say(ServerPlayer player, String text, boolean good) {
-		player.sendOverlayMessage(Component.literal(text).withStyle(good ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.GRAY));
+		player.omni$sendOverlayMessage(Component.literal(text).withStyle(good ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.GRAY));
 	}
 }

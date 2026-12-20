@@ -97,7 +97,7 @@ public final class Lairs {
 		if (!(who instanceof ServerPlayer player) || !(who.level() instanceof ServerLevel level)) return;
 		if (sealedBetween(level, from, who.position()) > 0) {
 			player.teleportTo(from.x, from.y, from.z);
-			player.sendOverlayMessage(Component.literal("A sealed lair turns you aside."));
+			player.omni$sendOverlayMessage(Component.literal("A sealed lair turns you aside."));
 		}
 	}
 
@@ -107,7 +107,7 @@ public final class Lairs {
 			int needed = new Guard(serverLevel).tierNeeded(pos);
 			if (needed == 0) return true;
 			if (player instanceof ServerPlayer serverPlayer) {
-				serverPlayer.sendOverlayMessage(Component.literal("The lair is sealed. Only an environment spell of tier " + needed + " or stronger will open it."));
+				serverPlayer.omni$sendOverlayMessage(Component.literal("The lair is sealed. Only an environment spell of tier " + needed + " or stronger will open it."));
 			}
 			return false;
 		});

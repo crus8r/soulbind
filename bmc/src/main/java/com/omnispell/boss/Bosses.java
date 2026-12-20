@@ -105,7 +105,7 @@ public final class Bosses {
 		double[] scale = {1.0};
 		Mob mob = body(level, def, scale);
 		if (mob == null) return null;
-		mob.snapTo(at.x, at.y, at.z, 0, 0);
+		mob.omni$snapTo(at.x, at.y, at.z, 0, 0);
 		set(mob.getAttribute(Attributes.SCALE), scale[0]);
 		set(mob.getAttribute(Attributes.MAX_HEALTH), def.health());
 		set(mob.getAttribute(Attributes.ATTACK_DAMAGE), def.damage());
@@ -152,7 +152,7 @@ public final class Bosses {
 		String element = Modifiers.elementOf(source);
 		if (active.reflectUntil > Tasks.now() && source.getEntity() instanceof ServerPlayer attacker && attacker != entity) {
 			ServerLevel level = ((net.minecraft.server.level.ServerLevel) attacker.level());
-			attacker.hurtServer(level, level.damageSources().thorns(entity), amount * 0.5f);
+			attacker.omni$hurtServer(level, level.damageSources().thorns(entity), amount * 0.5f);
 			return amount * 0.25f;
 		}
 		if (element.equals(active.def.weakness)) return amount * 1.5f;
@@ -165,7 +165,7 @@ public final class Bosses {
 		if (active == null || dealt <= 0) return;
 		if (active.def.abilities.contains("thorns") && source.getDirectEntity() instanceof LivingEntity attacker && attacker != entity) {
 			ServerLevel level = (ServerLevel) entity.level();
-			attacker.hurtServer(level, level.damageSources().thorns(entity), Math.max(1f, dealt * 0.2f));
+			attacker.omni$hurtServer(level, level.damageSources().thorns(entity), Math.max(1f, dealt * 0.2f));
 		}
 	}
 
@@ -221,7 +221,7 @@ public final class Bosses {
 					if (player.getAbilities().invulnerable || player.distanceToSqr(mob) > reach * reach) continue;
 					boss.nextStrike = now + 30;
 					boolean fights = mob instanceof net.minecraft.world.entity.monster.Enemy;
-					player.hurtServer(level, level.damageSources().mobAttack(mob), (float) (boss.def.damage() * (fights ? 0.35 : 1.0)));
+					player.omni$hurtServer(level, level.damageSources().mobAttack(mob), (float) (boss.def.damage() * (fights ? 0.35 : 1.0)));
 					break;
 				}
 			}
@@ -248,7 +248,7 @@ public final class Bosses {
 			Mob minion = body(level, boss.def, minionScale);
 			if (minion == null) continue;
 			Vec3 at = boss.entity.position().add(i == 0 ? 1.5 : -1.5, 0, 0);
-			minion.snapTo(at.x, at.y, at.z, 0, 0);
+			minion.omni$snapTo(at.x, at.y, at.z, 0, 0);
 			set(minion.getAttribute(Attributes.SCALE), minionScale[0] * 0.6);
 			set(minion.getAttribute(Attributes.MAX_HEALTH), boss.def.health() * 0.15);
 			set(minion.getAttribute(Attributes.ATTACK_DAMAGE), boss.def.damage() * 0.5);
@@ -266,7 +266,7 @@ public final class Bosses {
 		if (com.omnispell.spell.Hex.hexed(mob) || com.omnispell.spell.Modifiers.wardUnravels(level, near)) {
 			level.sendParticles(ParticleTypes.SMOKE, mob.getX(), mob.getY() + mob.getBbHeight() * 0.7, mob.getZ(), 30, 0.5, 0.5, 0.5, 0.05);
 			String why = com.omnispell.spell.Hex.hexed(mob) ? boss.def.name + " is hexed: its attack comes to nothing." : "A ward unravels " + boss.def.name + "'s attack.";
-			for (ServerPlayer p : near) p.sendOverlayMessage(net.minecraft.network.chat.Component.literal(why).withStyle(net.minecraft.ChatFormatting.LIGHT_PURPLE));
+			for (ServerPlayer p : near) p.omni$sendOverlayMessage(net.minecraft.network.chat.Component.literal(why).withStyle(net.minecraft.ChatFormatting.LIGHT_PURPLE));
 			return;
 		}
 		int tier = Math.min(6, boss.def.tier);
@@ -295,7 +295,7 @@ public final class Bosses {
 					Fx.impact(level, now, "fire", 4);
 					for (ServerPlayer p : level.players()) {
 						if (p.distanceToSqr(mob) > 36) continue;
-						p.hurtServer(level, level.damageSources().mobAttack(mob), (float) (boss.def.damage() * 0.8));
+						p.omni$hurtServer(level, level.damageSources().mobAttack(mob), (float) (boss.def.damage() * 0.8));
 						p.igniteForSeconds(4);
 					}
 				});
@@ -317,7 +317,7 @@ public final class Bosses {
 						Fx.line(level, strike.add(0, 16, 0), strike, Fx.color("light"), ParticleTypes.ELECTRIC_SPARK, 5);
 						level.playSound(null, BlockPos.containing(strike), SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.HOSTILE, 1.0f, 1.0f);
 						if (p.position().distanceToSqr(strike) < 6.25) {
-							p.hurtServer(level, level.damageSources().lightningBolt(), (float) boss.def.damage());
+							p.omni$hurtServer(level, level.damageSources().lightningBolt(), (float) boss.def.damage());
 							// The storm drains mana as well as health.
 							double[] mana = PlayerStore.get(p).mana;
 							for (ManaPool pool : ManaPool.values()) mana[pool.ordinal()] *= 0.75;
@@ -330,14 +330,14 @@ public final class Bosses {
 				for (ServerPlayer p : near) {
 					if (p.distanceToSqr(mob) > 100) continue;
 					Casting.lengthenCooldowns(p, 100);
-					p.sendOverlayMessage(Component.literal("Silenced: your spells are slow to return.").withStyle(ChatFormatting.DARK_PURPLE));
+					p.omni$sendOverlayMessage(Component.literal("Silenced: your spells are slow to return.").withStyle(ChatFormatting.DARK_PURPLE));
 				}
 			}
 			case "reflect" -> {
 				boss.reflectUntil = Tasks.now() + 80;
 				mob.addEffect(new MobEffectInstance(MobEffects.GLOWING, 80, 0, false, false));
 				Fx.helix(level, at, 3, 1.4, Fx.color("light"), ParticleTypes.END_ROD);
-				for (ServerPlayer p : near) p.sendOverlayMessage(Component.literal(boss.def.name + " shines like a mirror. Hold your fire.").withStyle(ChatFormatting.YELLOW));
+				for (ServerPlayer p : near) p.omni$sendOverlayMessage(Component.literal(boss.def.name + " shines like a mirror. Hold your fire.").withStyle(ChatFormatting.YELLOW));
 			}
 			case "exhaust" -> {
 				Fx.ring(level, at, 9, Fx.color("dark"), ParticleTypes.SMOKE);
@@ -373,7 +373,7 @@ public final class Bosses {
 				Tasks.later(22, () -> {
 					for (ServerPlayer p : level.players()) {
 						if (!mob.isAlive() || p.distanceToSqr(mob) > 9) continue;
-						p.hurtServer(level, level.damageSources().mobAttack(mob), (float) (boss.def.damage() * 1.2));
+						p.omni$hurtServer(level, level.damageSources().mobAttack(mob), (float) (boss.def.damage() * 1.2));
 						Vec3 away = p.position().subtract(mob.position()).normalize();
 						p.push(away.x * 1.4, 0.5, away.z * 1.4);
 						p.hurtMarked = true;
@@ -388,7 +388,7 @@ public final class Bosses {
 					Fx.line(level, from, to, Fx.color("nature"), ParticleTypes.COMPOSTER, 2);
 					Tasks.later(8, () -> {
 						if (p.position().add(0, 1, 0).distanceToSqr(to) < 4) {
-							p.hurtServer(level, level.damageSources().mobAttack(mob), (float) (boss.def.damage() * 0.7));
+							p.omni$hurtServer(level, level.damageSources().mobAttack(mob), (float) (boss.def.damage() * 0.7));
 							p.addEffect(new MobEffectInstance(MobEffects.POISON, 60, 0), mob);
 						}
 					});
@@ -405,7 +405,7 @@ public final class Bosses {
 					mob.teleportTo(behind.x, target.getY(), behind.z);
 					mob.removeEffect(MobEffects.INVISIBILITY);
 					Fx.impact(level, mob.position(), "shadow", 4);
-					if (target instanceof ServerPlayer p) p.hurtServer(level, level.damageSources().mobAttack(mob), (float) (boss.def.damage() * 1.3));
+					if (target instanceof ServerPlayer p) p.omni$hurtServer(level, level.damageSources().mobAttack(mob), (float) (boss.def.damage() * 1.3));
 				});
 			}
 			case "root_slam", "tidal_slam" -> {
@@ -422,7 +422,7 @@ public final class Bosses {
 						for (ServerPlayer p : level.players()) {
 							double d = Math.sqrt(p.distanceToSqr(mob));
 							if (d > radius + 0.8 || d < radius - 3.5 || !p.onGround()) continue; // jump the wave to dodge it
-							p.hurtServer(level, level.damageSources().mobAttack(mob), (float) (boss.def.damage() * 0.8));
+							p.omni$hurtServer(level, level.damageSources().mobAttack(mob), (float) (boss.def.damage() * 0.8));
 							p.push(0, 0.9, 0);
 							p.hurtMarked = true;
 							p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 1), mob);
@@ -440,11 +440,11 @@ public final class Bosses {
 					Tasks.later(32, () -> {
 						Fx.line(level, mark.add(holy ? 0 : 6, 18, 0), mark, Fx.color(element), holy ? ParticleTypes.END_ROD : ParticleTypes.FLAME, 5);
 						Fx.impact(level, mark, element, 5);
-						level.playSound(null, BlockPos.containing(mark), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 0.8f, holy ? 1.6f : 0.8f);
+						level.omni$playSound(null, BlockPos.containing(mark), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 0.8f, holy ? 1.6f : 0.8f);
 						boolean hit = false;
 						for (ServerPlayer q : level.players()) {
 							if (q.position().distanceToSqr(mark) > 7.5) continue;
-							q.hurtServer(level, holy ? level.damageSources().magic() : level.damageSources().mobAttack(mob), (float) (boss.def.damage() * 1.3));
+							q.omni$hurtServer(level, holy ? level.damageSources().magic() : level.damageSources().mobAttack(mob), (float) (boss.def.damage() * 1.3));
 							if (!holy) q.igniteForSeconds(5);
 							hit = true;
 						}
@@ -465,7 +465,7 @@ public final class Bosses {
 						Fx.line(level, spot, spot.add(0, 2.2, 0), Fx.color("ice"), ParticleTypes.SNOWFLAKE, 3);
 						for (ServerPlayer p : level.players()) {
 							if (p.position().distanceToSqr(spot) > 3.2) continue;
-							p.hurtServer(level, level.damageSources().freeze(), (float) (boss.def.damage() * 0.8));
+							p.omni$hurtServer(level, level.damageSources().freeze(), (float) (boss.def.damage() * 0.8));
 							p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 2), mob);
 							p.setTicksFrozen(p.getTicksFrozen() + 120);
 						}
@@ -504,7 +504,7 @@ public final class Bosses {
 						Fx.ring(level, mark, 2.2, Fx.color("poison"), ParticleTypes.ITEM_SLIME);
 						for (ServerPlayer q : level.players()) {
 							if (q.position().distanceToSqr(mark) > 5.5) continue;
-							q.hurtServer(level, level.damageSources().magic(), (float) (boss.def.damage() * 0.25));
+							q.omni$hurtServer(level, level.damageSources().magic(), (float) (boss.def.damage() * 0.25));
 							q.addEffect(new MobEffectInstance(MobEffects.POISON, 60, 1), mob);
 						}
 					});
@@ -515,7 +515,7 @@ public final class Bosses {
 				if (boss.healthFiveSecondsAgo > mob.getHealth()) {
 					mob.setHealth(Math.min(mob.getMaxHealth(), mob.getHealth() + (boss.healthFiveSecondsAgo - mob.getHealth()) * 0.6f));
 					Fx.helix(level, at, 3.5, 1.5, Fx.color("arcane"), ParticleTypes.REVERSE_PORTAL);
-					for (ServerPlayer p : near) p.sendOverlayMessage(Component.literal("Time runs backward. " + boss.def.name + " mends.").withStyle(ChatFormatting.LIGHT_PURPLE));
+					for (ServerPlayer p : near) p.omni$sendOverlayMessage(Component.literal("Time runs backward. " + boss.def.name + " mends.").withStyle(ChatFormatting.LIGHT_PURPLE));
 				}
 			}
 			case "mythic_starfall" -> {
@@ -532,10 +532,10 @@ public final class Bosses {
 						Tasks.later(delay, () -> {
 							Fx.line(level, mark.add(2, 20, 0), mark, Fx.color("arcane"), ParticleTypes.END_ROD, 5);
 							Fx.impact(level, mark, "arcane", 4);
-							level.playSound(null, BlockPos.containing(mark), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 0.7f, 1.4f);
+							level.omni$playSound(null, BlockPos.containing(mark), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 0.7f, 1.4f);
 							for (ServerPlayer q : level.players()) {
 								if (q.position().distanceToSqr(mark) > 6.25) continue;
-								q.hurtServer(level, level.damageSources().magic(), (float) (boss.def.damage() * 0.7));
+								q.omni$hurtServer(level, level.damageSources().magic(), (float) (boss.def.damage() * 0.7));
 							}
 						});
 					}
@@ -554,7 +554,7 @@ public final class Bosses {
 						Vec3 pull = in.normalize().scale(Math.min(2.4, 0.5 + in.length() * 0.12));
 						p.setDeltaMovement(pull.x, 0.4, pull.z);
 						p.hurtMarked = true;
-						p.hurtServer(level, level.damageSources().magic(), (float) (boss.def.damage() * 0.5));
+						p.omni$hurtServer(level, level.damageSources().magic(), (float) (boss.def.damage() * 0.5));
 						Fx.line(level, mob.getBoundingBox().getCenter(), p.getBoundingBox().getCenter(), Fx.color("light"), ParticleTypes.ENCHANTED_HIT, 4);
 					});
 				}
@@ -566,7 +566,7 @@ public final class Bosses {
 				mob.addEffect(new MobEffectInstance(MobEffects.GLOWING, 120, 0, false, false));
 				Fx.helix(level, at, 3.5, 1.6, Fx.color("arcane"), ParticleTypes.END_ROD);
 				Fx.ring(level, at.add(0, 1, 0), 3, Fx.color("light"), ParticleTypes.ENCHANT);
-				for (ServerPlayer p : near) p.sendOverlayMessage(Component.literal(boss.def.name + " becomes a mirror for six seconds: what you strike it with comes back to you.").withStyle(ChatFormatting.LIGHT_PURPLE));
+				for (ServerPlayer p : near) p.omni$sendOverlayMessage(Component.literal(boss.def.name + " becomes a mirror for six seconds: what you strike it with comes back to you.").withStyle(ChatFormatting.LIGHT_PURPLE));
 			}
 			case "cage" -> {
 				for (ServerPlayer p : near) {
@@ -579,7 +579,7 @@ public final class Bosses {
 					}
 					com.omnispell.spell.TempBlocks.place(level, c.above(2), glass, 70);
 					Fx.impact(level, p.position(), "arcane", 4);
-					p.sendOverlayMessage(Component.literal("Sealed. Break out or blink away.").withStyle(ChatFormatting.DARK_PURPLE));
+					p.omni$sendOverlayMessage(Component.literal("Sealed. Break out or blink away.").withStyle(ChatFormatting.DARK_PURPLE));
 				}
 			}
 			default -> {

@@ -95,7 +95,7 @@ public final class ThreatScale {
 
 	/** Does tonight's horde (Undead Nights) come for this player? Once a night it is decided, and if not, they are told. */
 	public static boolean hordeTonight(ServerPlayer p) {
-		long night = (p.level().getOverworldClockTime() + 12000L) / 24000L; // one roll from noon to noon, so a night is never split
+		long night = (p.level().omni$getOverworldClockTime() + 12000L) / 24000L; // one roll from noon to noon, so a night is never split
 		boolean comes = roll(rate(p), night, p.getUUID().getMostSignificantBits() ^ ((net.minecraft.server.level.ServerLevel) p.level()).getSeed());
 		if (!comes && !Long.valueOf(night).equals(HORDES.get(p.getUUID()))) {
 			HORDES.put(p.getUUID(), night);

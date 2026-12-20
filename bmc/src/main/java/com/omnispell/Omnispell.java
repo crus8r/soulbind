@@ -75,6 +75,7 @@ public class Omnispell implements ModInitializer {
 		OmniNet.register();
 		com.omnispell.compat.Tints.register();
 		com.omnispell.compat.LootDrops.register();
+		com.omnispell.compat.GraveDanger.register();
 		OmniLoot.register();
 		OmniCommands.register();
 		registerMessages();
@@ -205,13 +206,13 @@ public class Omnispell implements ModInitializer {
 			if (!(player instanceof ServerPlayer serverPlayer)) return net.minecraft.world.InteractionResult.SUCCESS;
 			net.minecraft.server.level.ServerLevel serverLevel = ((net.minecraft.server.level.ServerLevel) serverPlayer.level());
 			if (!PlayerStore.get(serverPlayer).bosses.contains("ender_dragon")) {
-				serverPlayer.sendOverlayMessage(net.minecraft.network.chat.Component.literal("The egg is silent. Its mother still lives in your memory."));
+				serverPlayer.omni$sendOverlayMessage(net.minecraft.network.chat.Component.literal("The egg is silent. Its mother still lives in your memory."));
 				return net.minecraft.world.InteractionResult.SUCCESS;
 			}
 			for (net.minecraft.world.entity.Entity e : serverLevel.getAllEntities()) {
 				com.omnispell.boss.BossDef def = com.omnispell.boss.Bosses.defOf(e);
 				if (def != null && def.id.equals("razza") && e.isAlive()) {
-					serverPlayer.sendOverlayMessage(net.minecraft.network.chat.Component.literal("He is already here."));
+					serverPlayer.omni$sendOverlayMessage(net.minecraft.network.chat.Component.literal("He is already here."));
 					return net.minecraft.world.InteractionResult.SUCCESS;
 				}
 			}

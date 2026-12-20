@@ -497,7 +497,7 @@ public final class Defenses {
 				} else if (who != p) {
 					Fx.line(level, Targeting.hand(p), who.getBoundingBox().getCenter(), color, ParticleTypes.END_ROD, 4);
 					level.playSound(null, who.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.0f, 1.4f);
-					if (who instanceof ServerPlayer friend) friend.sendOverlayMessage(net.minecraft.network.chat.Component.literal(p.getName().getString() + "'s spell reaches you.").withStyle(net.minecraft.ChatFormatting.AQUA));
+					if (who instanceof ServerPlayer friend) friend.omni$sendOverlayMessage(net.minecraft.network.chat.Component.literal(p.getName().getString() + "'s spell reaches you.").withStyle(net.minecraft.ChatFormatting.AQUA));
 				}
 			}
 			case "sanctuary" -> sanctuary(cast, p.position(), amount, heal, ticks, element, color);
@@ -557,7 +557,7 @@ public final class Defenses {
 				}
 				give(cast, p, amount * 0.5f, heal, ticks);
 				level.sendParticles(Beams.storm(spell) ? ParticleTypes.ELECTRIC_SPARK : ParticleTypes.CLOUD, p.getX(), p.getY() + 0.5, p.getZ(), 30, 0.4, 0.4, 0.4, 0.2);
-				level.playSound(null, p.blockPosition(), Beams.storm(spell) ? SoundEvents.TRIDENT_THUNDER : SoundEvents.BREEZE_WIND_CHARGE_BURST, SoundSource.PLAYERS, 0.6f, 1.5f);
+				level.omni$playSound(null, p.blockPosition(), Beams.storm(spell) ? SoundEvents.TRIDENT_THUNDER : SoundEvents.BREEZE_WIND_CHARGE_BURST, SoundSource.PLAYERS, 0.6f, 1.5f);
 			}
 			case "cocoon" -> {
 				// Cast on others, it closes around the creature you look at: a foe is shut in with no way out, a friend sheltered.
@@ -584,7 +584,7 @@ public final class Defenses {
 			// It reaches the friend: a line of the spell's colour to them, and a word.
 			Fx.line(level, Targeting.hand(p), reachedFriend.getBoundingBox().getCenter(), color, ParticleTypes.END_ROD, 4);
 			level.playSound(null, reachedFriend.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.0f, 1.4f);
-			if (reachedFriend instanceof ServerPlayer friend) friend.sendOverlayMessage(net.minecraft.network.chat.Component.literal(p.getName().getString() + "'s spell reaches you.").withStyle(net.minecraft.ChatFormatting.AQUA));
+			if (reachedFriend instanceof ServerPlayer friend) friend.omni$sendOverlayMessage(net.minecraft.network.chat.Component.literal(p.getName().getString() + "'s spell reaches you.").withStyle(net.minecraft.ChatFormatting.AQUA));
 		}
 		extras(cast, form, element, heal, amount, ticks, color);
 		// Maxima sometimes reaches out: a self spell also covers the friends close by, at half strength.
@@ -958,10 +958,10 @@ public final class Defenses {
 	/** A blow struck at someone wearing a venomous creature's traits poisons the striker. */
 	public static void aspectStruck(ServerPlayer p, LivingEntity attacker) {
 		// Undead (and spiders) shrug off poison, so venom burns them directly instead.
-		if (Modifiers.has(p, "aspect_snake") && !attacker.addEffect(new MobEffectInstance(MobEffects.POISON, 80, 0), p)) attacker.hurtServer(((net.minecraft.server.level.ServerLevel) p.level()), p.level().damageSources().thorns(p), 3f);
+		if (Modifiers.has(p, "aspect_snake") && !attacker.addEffect(new MobEffectInstance(MobEffects.POISON, 80, 0), p)) attacker.omni$hurtServer(((net.minecraft.server.level.ServerLevel) p.level()), p.level().damageSources().thorns(p), 3f);
 		if (Modifiers.has(p, "aspect_insect")) {
 			attacker.addEffect(new MobEffectInstance(MobEffects.POISON, 40, 0), p);
-			attacker.hurtServer(((net.minecraft.server.level.ServerLevel) p.level()), p.level().damageSources().thorns(p), 2f);
+			attacker.omni$hurtServer(((net.minecraft.server.level.ServerLevel) p.level()), p.level().damageSources().thorns(p), 2f);
 		}
 	}
 
@@ -974,7 +974,7 @@ public final class Defenses {
 		ServerPlayer p = cast.player;
 		ServerLevel level = cast.level;
 		int life = Math.min(ticks, 1200);
-		if (who instanceof ServerPlayer friend) friend.sendOverlayMessage(net.minecraft.network.chat.Component.literal(p.getName().getString() + "'s beam holds you.").withStyle(net.minecraft.ChatFormatting.AQUA));
+		if (who instanceof ServerPlayer friend) friend.omni$sendOverlayMessage(net.minecraft.network.chat.Component.literal(p.getName().getString() + "'s beam holds you.").withStyle(net.minecraft.ChatFormatting.AQUA));
 		for (int t = 0; t < life; t += 10) {
 			int at = t;
 			Tasks.later(t, () -> {

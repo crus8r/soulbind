@@ -182,7 +182,7 @@ public final class Charms {
 		List<Set> out = new ArrayList<>();
 		CustomData data = armor.get(DataComponents.CUSTOM_DATA);
 		if (data == null) return out;
-		String text = data.copyTag().getStringOr(DATA, "");
+		String text = data.copyTag().omni$getStringOr(DATA, "");
 		for (String part : text.split(";")) {
 			int bar = part.indexOf('|');
 			if (bar <= 0) continue;

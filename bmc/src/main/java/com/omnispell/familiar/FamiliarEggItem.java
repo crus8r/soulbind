@@ -21,11 +21,11 @@ public class FamiliarEggItem extends Item {
 		if (!(context.getPlayer() instanceof ServerPlayer player)) return InteractionResult.SUCCESS;
 		ItemStack stack = context.getItemInHand();
 		if (!player.isShiftKeyDown()) {
-			player.sendOverlayMessage(Component.literal("Sneak and use the egg on the ground to hatch it. Soak it first to shape it."));
+			player.omni$sendOverlayMessage(Component.literal("Sneak and use the egg on the ground to hatch it. Soak it first to shape it."));
 			return InteractionResult.SUCCESS;
 		}
 		if (Familiars.familiarOf(player) != null) {
-			player.sendOverlayMessage(Component.literal("You already have a familiar at your side. Pocket it first."));
+			player.omni$sendOverlayMessage(Component.literal("You already have a familiar at your side. Pocket it first."));
 			return InteractionResult.SUCCESS;
 		}
 		BlockPos pos = context.getClickedPos().relative(context.getClickedFace());
@@ -33,7 +33,7 @@ public class FamiliarEggItem extends Item {
 		int[] stats = Familiars.hatchStats(stack);
 		Mob mob = Familiars.release(player, species, stats, "", Vec3.atBottomCenterOf(pos));
 		if (mob == null) {
-			player.sendOverlayMessage(Component.literal("Nothing stirs inside."));
+			player.omni$sendOverlayMessage(Component.literal("Nothing stirs inside."));
 			return InteractionResult.SUCCESS;
 		}
 		stack.shrink(1);

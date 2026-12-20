@@ -126,7 +126,7 @@ public final class Weapons {
 		IMBUED.put(p.getUUID(), new Imbued(cast.spell, kind, Tasks.now() + seconds * 20L));
 		Fx.helix(level, p.position(), 2.0, 0.6, color, null);
 		level.playSound(null, p.blockPosition(), SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 1.0f, 1.3f);
-		p.sendOverlayMessage(Component.literal("Your wand strikes like a " + kind + " of " + cast.spell.label() + " for " + seconds + " seconds. Left-click to strike."));
+		p.omni$sendOverlayMessage(Component.literal("Your wand strikes like a " + kind + " of " + cast.spell.label() + " for " + seconds + " seconds. Left-click to strike."));
 		return true;
 	}
 
@@ -141,7 +141,7 @@ public final class Weapons {
 		if (imbued == null) return false;
 		if (imbued.until() <= Tasks.now()) {
 			IMBUED.remove(player.getUUID());
-			player.sendOverlayMessage(Component.literal("The enchantment leaves your wand."));
+			player.omni$sendOverlayMessage(Component.literal("The enchantment leaves your wand."));
 			return false;
 		}
 		return true;

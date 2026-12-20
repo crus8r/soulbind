@@ -149,7 +149,7 @@ public final class Terraform {
 				}
 			});
 		}
-		level.playSound(null, BlockPos.containing(eye), SoundEvents.BREEZE_WIND_CHARGE_BURST, SoundSource.PLAYERS, 1.0f, 0.6f + 0.1f * tier);
+		level.omni$playSound(null, BlockPos.containing(eye), SoundEvents.BREEZE_WIND_CHARGE_BURST, SoundSource.PLAYERS, 1.0f, 0.6f + 0.1f * tier);
 	}
 
 	/**
@@ -535,7 +535,7 @@ public final class Terraform {
 		ServerLevel level = ((net.minecraft.server.level.ServerLevel) p.level());
 		BlockHitResult hit = Targeting.block(p, reach);
 		if (hit.getType() == HitResult.Type.MISS) {
-			p.sendOverlayMessage(net.minecraft.network.chat.Component.literal("Nothing in reach to bite."));
+			p.omni$sendOverlayMessage(net.minecraft.network.chat.Component.literal("Nothing in reach to bite."));
 			return -1;
 		}
 		Vec3 at = hit.getLocation();
@@ -723,7 +723,7 @@ public final class Terraform {
 					if (pos.distSqr(center) <= r * r + 1) job.remove(pos);
 				}
 				Fx.impact(level, Vec3.atCenterOf(center), fx, tier);
-				level.playSound(null, center, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 0.8f, 1.1f);
+				level.omni$playSound(null, center, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 0.8f, 1.1f);
 			}
 			case "raise_wall" -> {
 				Direction facing = p.getDirection();
@@ -759,7 +759,7 @@ public final class Terraform {
 				if (stormWord(c.spell)) {
 					net.minecraft.world.entity.LightningBolt bolt = net.minecraft.world.entity.EntityType.LIGHTNING_BOLT.create(level);
 					if (bolt != null) {
-						bolt.snapTo(at.x, at.y, at.z, 0, 0);
+						bolt.omni$snapTo(at.x, at.y, at.z, 0, 0);
 						bolt.setVisualOnly(true);
 						level.addFreshEntity(bolt);
 					}
@@ -779,7 +779,7 @@ public final class Terraform {
 				int r = 2 + tier;
 				float damage = 4 + 2 * tier;
 				for (net.minecraft.world.entity.LivingEntity e : Targeting.around(p, at, r, false)) {
-					e.hurtServer(level, level.damageSources().indirectMagic(p, p), damage);
+					e.omni$hurtServer(level, level.damageSources().indirectMagic(p, p), damage);
 				}
 				for (BlockPos pos : BlockPos.betweenClosed(ground.offset(-r, -1, -r), ground.offset(r, 2, r))) {
 					if (pos.distSqr(ground) <= r * r && level.getBlockState(pos).canBeReplaced() && !level.getBlockState(pos.below()).canBeReplaced()) job.touch(pos);
@@ -824,7 +824,7 @@ public final class Terraform {
 				Fx.line(level, from, to, 0xFF6633, net.minecraft.core.particles.ParticleTypes.FLAME, 2);
 				level.playSound(null, p.blockPosition(), SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 0.8f, 1.2f);
 				if (foe != null) {
-					foe.hurtServer(level, level.damageSources().indirectMagic(p, p), 3f);
+					foe.omni$hurtServer(level, level.damageSources().indirectMagic(p, p), 3f);
 					foe.igniteForSeconds(4);
 				}
 				int heatedStacks = 0;
@@ -890,7 +890,7 @@ public final class Terraform {
 				p.fallDistance = 0;
 				p.hurtMarked = true;
 				level.sendParticles(net.minecraft.core.particles.ParticleTypes.CLOUD, p.getX(), p.getY(), p.getZ(), 10, 0.3, 0.05, 0.3, 0.02);
-				level.playSound(null, p.blockPosition(), SoundEvents.BREEZE_WIND_CHARGE_BURST, SoundSource.PLAYERS, 0.6f, 1.5f);
+				level.omni$playSound(null, p.blockPosition(), SoundEvents.BREEZE_WIND_CHARGE_BURST, SoundSource.PLAYERS, 0.6f, 1.5f);
 				job.changed++;
 			}
 			case "clod" -> {
@@ -977,7 +977,7 @@ public final class Terraform {
 				p.fallDistance = 0;
 				p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOW_FALLING, 120 + 40 * tier, 0, false, false));
 				Fx.impact(level, p.position(), fx, tier);
-				level.playSound(null, p.blockPosition(), SoundEvents.BREEZE_WIND_CHARGE_BURST, SoundSource.PLAYERS, 1.0f, 1.2f);
+				level.omni$playSound(null, p.blockPosition(), SoundEvents.BREEZE_WIND_CHARGE_BURST, SoundSource.PLAYERS, 1.0f, 1.2f);
 				job.changed++;
 			}
 			case "launch" -> {
@@ -987,7 +987,7 @@ public final class Terraform {
 				p.fallDistance = 0;
 				p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOW_FALLING, 200 + 60 * tier, 0, false, false));
 				Fx.impact(level, p.position(), fx, tier);
-				level.playSound(null, p.blockPosition(), SoundEvents.BREEZE_WIND_CHARGE_BURST, SoundSource.PLAYERS, 1.0f, 0.8f);
+				level.omni$playSound(null, p.blockPosition(), SoundEvents.BREEZE_WIND_CHARGE_BURST, SoundSource.PLAYERS, 1.0f, 0.8f);
 				job.changed++;
 			}
 			case "survey" -> {
@@ -1357,7 +1357,7 @@ public final class Terraform {
 					if (shown++ < 60) {
 						net.minecraft.world.entity.monster.Shulker marker = net.minecraft.world.entity.EntityType.SHULKER.create(level);
 						if (marker != null) {
-							marker.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 0, 0);
+							marker.omni$snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 0, 0);
 							marker.setNoAi(true);
 							marker.setInvisible(true);
 							marker.setInvulnerable(true);
@@ -1657,7 +1657,7 @@ public final class Terraform {
 	private static void marker(ServerLevel level, BlockPos pos, int tier) {
 		net.minecraft.world.entity.monster.Shulker marker = net.minecraft.world.entity.EntityType.SHULKER.create(level);
 		if (marker == null) return;
-		marker.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 0, 0);
+		marker.omni$snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 0, 0);
 		marker.setNoAi(true);
 		marker.setInvisible(true);
 		marker.setInvulnerable(true);

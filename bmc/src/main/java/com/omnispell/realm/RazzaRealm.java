@@ -164,7 +164,7 @@ public final class RazzaRealm {
 	public static void enter(ServerPlayer player, ServerLevel from, BlockPos returnTo) {
 		ServerLevel realm = from.getServer().getLevel(KEY);
 		if (realm == null) {
-			player.sendOverlayMessage(Component.literal("Razza's prison is missing from this world.").withStyle(ChatFormatting.RED));
+			player.omni$sendOverlayMessage(Component.literal("Razza's prison is missing from this world.").withStyle(ChatFormatting.RED));
 			return;
 		}
 		if (!is(from)) PlayerStore.get(player).razzaReturn = from.dimension().location() + " " + returnTo.getX() + " " + (returnTo.getY() + 1) + " " + returnTo.getZ();
@@ -172,7 +172,7 @@ public final class RazzaRealm {
 		long idle = idle(server);
 		boolean empty = realm.players().isEmpty();
 		build(realm, empty && idle > IDLE); // left alone long enough, the prison is made whole again
-		player.teleportTo(realm, ARRIVAL.getX() + 0.5, ARRIVAL.getY(), ARRIVAL.getZ() + 0.5, java.util.Set.of(), 180f, 0f, true);
+		player.omni$teleportTo(realm, ARRIVAL.getX() + 0.5, ARRIVAL.getY(), ARRIVAL.getZ() + 0.5, java.util.Set.of(), 180f, 0f, true);
 		player.setPortalCooldown();
 		player.fallDistance = 0;
 		realm.sendParticles(ParticleTypes.REVERSE_PORTAL, ARRIVAL.getX() + 0.5, ARRIVAL.getY() + 1, ARRIVAL.getZ() + 0.5, 50, 0.4, 0.8, 0.4, 0.05);
@@ -191,7 +191,7 @@ public final class RazzaRealm {
 			long away = empty ? idle : 0;
 			awaitRazza(realm, one, away, 0);
 		}
-		player.sendOverlayMessage(Component.literal("Razza's Prison").withStyle(ChatFormatting.DARK_PURPLE));
+		player.omni$sendOverlayMessage(Component.literal("Razza's Prison").withStyle(ChatFormatting.DARK_PURPLE));
 	}
 
 	/** Look for the Razza on record for up to five seconds; he mends for the time the prison stood empty. If he never appears, call him anew. */
@@ -289,10 +289,10 @@ public final class RazzaRealm {
 			at = com.omnispell.waypoint.Summoning.landing(to, at.getX(), at.getZ());
 		}
 		to.getChunk(at.getX() >> 4, at.getZ() >> 4);
-		player.teleportTo(to, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, java.util.Set.of(), player.getYRot(), player.getXRot(), true);
+		player.omni$teleportTo(to, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, java.util.Set.of(), player.getYRot(), player.getXRot(), true);
 		player.setPortalCooldown();
 		player.fallDistance = 0;
 		to.sendParticles(ParticleTypes.REVERSE_PORTAL, at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5, 40, 0.3, 0.6, 0.3, 0.05);
-		player.sendOverlayMessage(Component.literal("Out of the dark.").withStyle(ChatFormatting.LIGHT_PURPLE));
+		player.omni$sendOverlayMessage(Component.literal("Out of the dark.").withStyle(ChatFormatting.LIGHT_PURPLE));
 	}
 }

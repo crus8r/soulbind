@@ -87,7 +87,7 @@ public final class Arcanist {
 		var newcomer = net.minecraft.world.entity.EntityType.VILLAGER.create(level);
 		if (newcomer == null) return;
 		newcomer.addTag(SEEN);
-		newcomer.snapTo(well.getX() + 1.5, well.getY(), well.getZ() + 0.5, 0, 0);
+		newcomer.omni$snapTo(well.getX() + 1.5, well.getY(), well.getZ() + 0.5, 0, 0);
 		newcomer.setPersistenceRequired();
 		level.addFreshEntity(newcomer);
 	}

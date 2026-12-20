@@ -13,35 +13,35 @@ public interface GuiCompat {
 		return (GuiGraphics) this;
 	}
 
-	default int text(Font font, String text, int x, int y, int color, boolean shadow) {
+	default int omni$text(Font font, String text, int x, int y, int color, boolean shadow) {
 		return self().drawString(font, text, x, y, color, shadow);
 	}
 
-	default int text(Font font, Component text, int x, int y, int color, boolean shadow) {
+	default int omni$text(Font font, Component text, int x, int y, int color, boolean shadow) {
 		return self().drawString(font, text, x, y, color, shadow);
 	}
 
-	default int text(Font font, FormattedCharSequence text, int x, int y, int color, boolean shadow) {
+	default int omni$text(Font font, FormattedCharSequence text, int x, int y, int color, boolean shadow) {
 		return self().drawString(font, text, x, y, color, shadow);
 	}
 
-	default void centeredText(Font font, String text, int x, int y, int color) {
+	default void omni$centeredText(Font font, String text, int x, int y, int color) {
 		self().drawCenteredString(font, text, x, y, color);
 	}
 
-	default void centeredText(Font font, Component text, int x, int y, int color) {
+	default void omni$centeredText(Font font, Component text, int x, int y, int color) {
 		self().drawCenteredString(font, text, x, y, color);
 	}
 
-	default void outline(int x, int y, int width, int height, int color) {
+	default void omni$outline(int x, int y, int width, int height, int color) {
 		self().renderOutline(x, y, width, height, color);
 	}
 
-	default void horizontalLine(int x1, int x2, int y, int color) {
+	default void omni$horizontalLine(int x1, int x2, int y, int color) {
 		self().hLine(x1, x2, y, color);
 	}
 
-	default void setComponentTooltipForNextFrame(Font font, List<Component> lines, int x, int y) {
+	default void omni$setComponentTooltipForNextFrame(Font font, List<Component> lines, int x, int y) {
 		self().renderComponentTooltip(font, lines, x, y);
 	}
 }

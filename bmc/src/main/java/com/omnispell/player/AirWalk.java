@@ -40,7 +40,7 @@ public final class AirWalk {
 		if (WALKING.remove(player.getUUID())) return;
 		if (WandItem.heldWand(player).isEmpty() || player.onGround() || player.isInWater() || player.getAbilities().flying) return;
 		if (Mana.available(player, ManaPool.PHASE) < 0.5) {
-			player.sendOverlayMessage(Component.literal("Not enough Phase mana to walk on air."));
+			player.omni$sendOverlayMessage(Component.literal("Not enough Phase mana to walk on air."));
 			return;
 		}
 		player.fallDistance *= 0.2; // like landing on hay: most of the fall is forgiven, not all of it
@@ -80,7 +80,7 @@ public final class AirWalk {
 			}
 			if (Mana.spend(player, ManaPool.PHASE, COST) < COST) {
 				WALKING.remove(id);
-				player.sendOverlayMessage(Component.literal("Your Phase mana is spent. The air gives way."));
+				player.omni$sendOverlayMessage(Component.literal("Your Phase mana is spent. The air gives way."));
 				continue;
 			}
 			Vec3 motion = player.getDeltaMovement();

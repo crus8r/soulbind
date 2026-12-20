@@ -52,6 +52,9 @@
 			"net/minecraft/class_332": [
 				"com/omnispell/compat/GuiCompat"
 			]
+		},
+		"lithium:options": {
+			"mixin.entity.collisions.intersection": false
 		}
 	}
 }

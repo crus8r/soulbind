@@ -200,7 +200,7 @@ public class OmnispellClient implements ClientModInitializer {
 		while (HUD.consumeClick()) {
 			settings.showMana = !settings.showMana;
 			ClientSettings.save();
-			client.player.sendOverlayMessage(Component.literal(settings.showMana ? "Mana shown" : "Mana hidden"));
+			client.player.omni$sendOverlayMessage(Component.literal(settings.showMana ? "Mana shown" : "Mana hidden"));
 		}
 		while (BOOK.consumeClick()) {
 			if (client.screen != null) continue;
@@ -208,7 +208,7 @@ public class OmnispellClient implements ClientModInitializer {
 				ClientPlayNetworking.send(new OmniNet.BookAction("sync", ""));
 				client.setScreen(new BookScreen());
 			} else {
-				client.player.sendOverlayMessage(Component.literal("You need a Book of Words."));
+				client.player.omni$sendOverlayMessage(Component.literal("You need a Book of Words."));
 			}
 		}
 		for (int i = 0; i < CAST.length; i++) {
@@ -232,7 +232,7 @@ public class OmnispellClient implements ClientModInitializer {
 		// Pressing the key of the spell that is already selected, without it being a double-tap, puts the wand back to no spell: left-click is then the plain bolt.
 		if (settings.doubleTap && !second && since >= 2 && WandItem.selected(wand) == slot && WandItem.spell(wand, slot) != null) {
 			ClientPlayNetworking.send(new OmniNet.BookAction("select", "-1"));
-			client.player.sendOverlayMessage(net.minecraft.network.chat.Component.literal("No spell selected: left-click throws a bolt"));
+			client.player.omni$sendOverlayMessage(net.minecraft.network.chat.Component.literal("No spell selected: left-click throws a bolt"));
 			ClientState.shownSlot = slot;          // a quick second press still casts it
 			ClientState.shownAtTick = ClientState.clientTick;
 			ClientState.hideName = true;

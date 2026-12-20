@@ -159,7 +159,7 @@ public final class Effigies {
 		if (statue == null) return null;
 		String kind = kind(spell);
 		Block stuff = block(kind, spell);
-		statue.snapTo(at.x, at.y, at.z, p.getYRot(), 0);
+		statue.omni$snapTo(at.x, at.y, at.z, p.getYRot(), 0);
 		statue.setCustomName(p.getName());
 		statue.setCustomNameVisible(true);
 		((com.omnispell.mixin.StatueAccess) statue).omnispell$setShowArms(true);
@@ -219,7 +219,7 @@ public final class Effigies {
 					level.sendParticles(ParticleTypes.SNOWFLAKE, striker.getX(), striker.getY() + 1, striker.getZ(), 8, 0.3, 0.4, 0.3, 0.02);
 				}
 				case "moss" -> striker.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 6));
-				case "thorn", "wood" -> striker.hurtServer(level, level.damageSources().thorns(statue), kind.equals("thorn") ? 3f : 2f);
+				case "thorn", "wood" -> striker.omni$hurtServer(level, level.damageSources().thorns(statue), kind.equals("thorn") ? 3f : 2f);
 				case "iron" -> {
 					Vec3 away = striker.position().subtract(statue.position()).multiply(1, 0, 1);
 					if (away.lengthSqr() > 1e-4) {
@@ -244,7 +244,7 @@ public final class Effigies {
 			level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.AMETHYST_BLOCK.defaultBlockState()), statue.getX(), statue.getY() + 1, statue.getZ(), 40, 0.6, 0.8, 0.6, 0.2);
 			level.playSound(null, statue.blockPosition(), SoundEvents.AMETHYST_BLOCK_BREAK, SoundSource.PLAYERS, 1f, 0.8f);
 			for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, statue.getBoundingBox().inflate(3), x -> x instanceof Monster && x.isAlive())) {
-				e.hurtServer(level, level.damageSources().magic(), 4f);
+				e.omni$hurtServer(level, level.damageSources().magic(), 4f);
 			}
 		}
 	}

@@ -72,7 +72,7 @@ public final class Corruption {
 		broadcast(player, data.corruption);
 		if (data.corruption >= MAX - 0.5 && WARNED.add(player.getUUID())) {
 			// Said once a life; it fades from the screen on its own.
-			player.sendOverlayMessage(net.minecraft.network.chat.Component.literal("Corruption is full. Your power can feed on other reserves.").withStyle(net.minecraft.ChatFormatting.DARK_PURPLE));
+			player.omni$sendOverlayMessage(net.minecraft.network.chat.Component.literal("Corruption is full. Your power can feed on other reserves.").withStyle(net.minecraft.ChatFormatting.DARK_PURPLE));
 		}
 	}
 

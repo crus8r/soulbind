@@ -100,10 +100,10 @@ public class WordScrollItem extends Item {
 		CompoundTag tag = custom == null ? new CompoundTag() : custom.copyTag();
 		PlayerData data = PlayerStore.get(serverPlayer);
 
-		String typeId = tag.getStringOr(SPELL_TYPE, "");
+		String typeId = tag.omni$getStringOr(SPELL_TYPE, "");
 		if (!typeId.isEmpty()) {
 			if (data.spellTypes.contains(typeId)) {
-				serverPlayer.sendOverlayMessage(Component.literal("You already know this craft."));
+				serverPlayer.omni$sendOverlayMessage(Component.literal("You already know this craft."));
 				return InteractionResult.FAIL;
 			}
 			data.spellTypes.add(typeId);
@@ -112,9 +112,9 @@ public class WordScrollItem extends Item {
 			return InteractionResult.SUCCESS;
 		}
 
-		Word word = WordBank.word(tag.getStringOr(WORD, ""));
+		Word word = WordBank.word(tag.omni$getStringOr(WORD, ""));
 		if (word != null && data.words.contains(word.id)) word = null; // already known: fall through to a random word
-		if (word == null) word = pickUnknown(data, tag.getIntOr(RARITY, word == null && tag.contains(WORD) ? 4 : 1), serverPlayer.getRandom());
+		if (word == null) word = pickUnknown(data, tag.omni$getIntOr(RARITY, word == null && tag.contains(WORD) ? 4 : 1), serverPlayer.getRandom());
 
 		if (word == null) {
 			// The dictionary is complete: the scroll's magic becomes essence instead.

@@ -69,7 +69,7 @@ public class AlchemyCauldronBlock extends Block {
 	}
 
 	private static void say(ServerPlayer player, String text, ChatFormatting color) {
-		player.sendOverlayMessage(Component.literal(text).withStyle(color));
+		player.omni$sendOverlayMessage(Component.literal(text).withStyle(color));
 	}
 
 	private static void give(ServerPlayer player, ItemStack stack) {
@@ -356,12 +356,12 @@ public class AlchemyCauldronBlock extends Block {
 			vat.items.clear();
 			look(level, pos, vat);
 			Vats.save(level.getServer());
-			level.playSound(null, pos, SoundEvents.GENERIC_EXPLODE, SoundSource.BLOCKS, 1.0f, 1.2f);
+			level.omni$playSound(null, pos, SoundEvents.GENERIC_EXPLODE, SoundSource.BLOCKS, 1.0f, 1.2f);
 			level.sendParticles(ParticleTypes.EXPLOSION, pos.getX() + 0.5, pos.getY() + 1.2, pos.getZ() + 0.5, 3, 0.4, 0.3, 0.4, 0.0);
 			level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, pos.getX() + 0.5, pos.getY() + 1.2, pos.getZ() + 0.5, 20, 0.4, 0.4, 0.4, 0.02);
 			for (ServerPlayer near : level.players()) {
 				if (near.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) > 16) continue;
-				near.hurtServer(level, level.damageSources().magic(), 6f);
+				near.omni$hurtServer(level, level.damageSources().magic(), 6f);
 				if (base.temperature.equals("high")) near.igniteForSeconds(3);
 			}
 			player.sendSystemMessage(Component.literal("The brew boils over! It was too volatile to hold together. A harmonizer (honeycomb) would have calmed it.").withStyle(ChatFormatting.RED));

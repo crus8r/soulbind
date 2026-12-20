@@ -14,5 +14,5 @@ aerial-hell
 undead-nights              # zombie horde nights
 enhanced-celestials        # blood moons and other lunar events (Omnispell hooks into this version, not Enhanced Celestials 2)
 
-# --- playing together
-e4mc                       # Open to LAN gives a public address friends can join: no port forwarding, no server to run
+# Playing together: Better MC's own Luna mod already gives Open to LAN a public address friends can join (it is
+# e4mc built in), so e4mc itself is not added; the two clash.

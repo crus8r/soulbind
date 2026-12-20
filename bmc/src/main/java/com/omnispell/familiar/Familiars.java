@@ -182,7 +182,7 @@ public final class Familiars {
 	}
 
 	public static int[] soaks(ItemStack egg) {
-		return ints(tag(egg).getStringOr("soaks", "0,0,0,0"));
+		return ints(tag(egg).omni$getStringOr("soaks", "0,0,0,0"));
 	}
 
 	private static int sum(int[] values) {
@@ -192,9 +192,9 @@ public final class Familiars {
 	/** What the egg is worth right now: its nature, its species' gift, and every soak so far. */
 	public static int[] eggStats(ItemStack egg) {
 		CompoundTag tag = tag(egg);
-		Species species = SPECIES.getOrDefault(tag.getStringOr("species", ""), SPECIES.get("griffin"));
-		Stat primary = Stat.of(tag.getStringOr("primary", ""));
-		Stat secondary = Stat.of(tag.getStringOr("secondary", ""));
+		Species species = SPECIES.getOrDefault(tag.omni$getStringOr("species", ""), SPECIES.get("griffin"));
+		Stat primary = Stat.of(tag.omni$getStringOr("primary", ""));
+		Stat secondary = Stat.of(tag.omni$getStringOr("secondary", ""));
 		int[] stats = {1, 1, 1, 1};
 		if (primary != null) stats[primary.ordinal()] += 3;
 		if (secondary != null) stats[secondary.ordinal()] += 1;
@@ -214,8 +214,8 @@ public final class Familiars {
 		int[] stats = eggStats(egg);
 		int used = sum(soaks(egg));
 		int spare = Math.max(0, MAX_SOAKS - used) * SOAK_POINTS;
-		Stat primary = Stat.of(tag.getStringOr("primary", ""));
-		Stat secondary = Stat.of(tag.getStringOr("secondary", ""));
+		Stat primary = Stat.of(tag.omni$getStringOr("primary", ""));
+		Stat secondary = Stat.of(tag.omni$getStringOr("secondary", ""));
 		int highest = 0;
 		for (int i = 1; i < 4; i++) if (stats[i] > stats[highest]) highest = i;
 		if (used == 0 && primary != null && secondary != null) {
@@ -242,7 +242,7 @@ public final class Familiars {
 		CompoundTag tag = tag(egg);
 		int[] soaks = soaks(egg);
 		if (sum(soaks) >= MAX_SOAKS) return "The shell has taken all it can. It is ready to hatch.";
-		long last = tag.getLongOr("last_soak", -1);
+		long last = tag.omni$getLongOr("last_soak", -1);
 		if (last >= 0 && gameTime - last < SOAK_INTERVAL && gameTime >= last) {
 			long seconds = (SOAK_INTERVAL - (gameTime - last)) / 20;
 			return "The shell is still drinking in the last soak. Try again in " + (seconds >= 60 ? (seconds / 60 + 1) + " minutes." : seconds + " seconds.");
@@ -287,11 +287,11 @@ public final class Familiars {
 	}
 
 	public static int[] pocketStats(ItemStack stack) {
-		return ints(tag(stack).getStringOr("stats", "1,1,1,1"));
+		return ints(tag(stack).omni$getStringOr("stats", "1,1,1,1"));
 	}
 
 	public static Species pocketSpecies(ItemStack stack) {
-		return SPECIES.getOrDefault(tag(stack).getStringOr("species", ""), SPECIES.get("griffin"));
+		return SPECIES.getOrDefault(tag(stack).omni$getStringOr("species", ""), SPECIES.get("griffin"));
 	}
 
 	public static void describe(ServerPlayer player, String name, int[] stats, float health, float maxHealth) {
@@ -321,7 +321,7 @@ public final class Familiars {
 		ServerLevel level = ((net.minecraft.server.level.ServerLevel) owner.level());
 		FamiliarEntity mob = TYPE.create(level);
 		if (mob == null) return null;
-		mob.snapTo(at.x, at.y, at.z, owner.getYRot(), 0);
+		mob.omni$snapTo(at.x, at.y, at.z, owner.getYRot(), 0);
 		mob.addTag(TAG);
 		mob.addTag(DATA_PREFIX + owner.getUUID() + "|" + species.id() + "|" + text(stats));
 		mob.setCustomName(Component.literal(name == null || name.isEmpty() ? owner.getGameProfile().getName() + "'s " + species.name() : name).withStyle(ChatFormatting.LIGHT_PURPLE));
@@ -453,7 +453,7 @@ public final class Familiars {
 						active.cooldown = Math.max(8, 22 - active.stats[Stat.SWIFTNESS.ordinal()]);
 						float damage = (float) (2.0 + 0.6 * active.stats[Stat.POWER.ordinal()]);
 						float before = foe.getHealth();
-						foe.hurtServer(level, level.damageSources().mobAttack(mob), damage);
+						foe.omni$hurtServer(level, level.damageSources().mobAttack(mob), damage);
 						com.omnispell.spell.Conjuring.soulLink(owner, Math.max(0, before - foe.getHealth()));
 						if (active.species.id().equals("phoenix")) foe.igniteForSeconds(3);
 					}
@@ -464,7 +464,7 @@ public final class Familiars {
 			}
 			double far = mob.distanceToSqr(owner);
 			if (far > 24 * 24) {
-				mob.snapTo(owner.getX(), owner.getY(), owner.getZ(), mob.getYRot(), 0);
+				mob.omni$snapTo(owner.getX(), owner.getY(), owner.getZ(), mob.getYRot(), 0);
 				mob.getNavigation().stop();
 			} else if (far > 5 * 5) {
 				mob.getNavigation().moveTo(owner, speed);
@@ -503,7 +503,7 @@ public final class Familiars {
 			ItemStack one = held;
 			boolean[] changed = {false};
 			String message = soak(one, stat, level.getGameTime(), changed);
-			serverPlayer.sendOverlayMessage(Component.literal(message));
+			serverPlayer.omni$sendOverlayMessage(Component.literal(message));
 			if (changed[0]) {
 				if (state.is(Blocks.WATER_CAULDRON)) LayeredCauldronBlock.lowerFillLevel(state, level, pos);
 				else if (!state.is(OmniItems.ARCANE_WELL)) level.setBlockAndUpdate(pos, Blocks.CAULDRON.defaultBlockState());

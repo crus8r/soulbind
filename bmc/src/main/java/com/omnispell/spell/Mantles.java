@@ -108,7 +108,7 @@ public final class Mantles {
 		show(wearer, "mantle:" + look, ticks);
 		ServerLevel level = (ServerLevel) wearer.level();
 		level.sendParticles(particle(element), wearer.getX(), wearer.getY() + 1, wearer.getZ(), 30, 0.4, 0.8, 0.4, 0.05);
-		level.playSound(null, wearer.blockPosition(), net.minecraft.sounds.SoundEvents.ARMOR_EQUIP_NETHERITE, net.minecraft.sounds.SoundSource.PLAYERS, 1.0f, 0.8f);
+		level.omni$playSound(null, wearer.blockPosition(), net.minecraft.sounds.SoundEvents.ARMOR_EQUIP_NETHERITE, net.minecraft.sounds.SoundSource.PLAYERS, 1.0f, 0.8f);
 	}
 
 	private static void show(LivingEntity wearer, String look, int ticks) {
@@ -190,7 +190,7 @@ public final class Mantles {
 					hitter.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 1));
 					hitter.setTicksFrozen(Math.min(hitter.getTicksRequiredToFreeze() + 60, hitter.getTicksFrozen() + 80));
 				}
-				case "nature" -> hitter.hurtServer(level, level.damageSources().thorns(victim), 2.0f);
+				case "nature" -> hitter.omni$hurtServer(level, level.damageSources().thorns(victim), 2.0f);
 				case "shadow" -> hitter.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 40, 0));
 				case "light" -> hitter.addEffect(new MobEffectInstance(MobEffects.GLOWING, 100, 0));
 				case "water", "wind" -> {
@@ -203,7 +203,7 @@ public final class Mantles {
 					hitter.hurtMarked = true;
 				}
 				case "storm" -> {
-					if (level.getRandom().nextInt(4) == 0) hitter.hurtServer(level, level.damageSources().lightningBolt(), 3f);
+					if (level.getRandom().nextInt(4) == 0) hitter.omni$hurtServer(level, level.damageSources().lightningBolt(), 3f);
 					level.sendParticles(ParticleTypes.ELECTRIC_SPARK, hitter.getX(), hitter.getY() + 1, hitter.getZ(), 10, 0.3, 0.4, 0.3, 0.1);
 				}
 				default -> {

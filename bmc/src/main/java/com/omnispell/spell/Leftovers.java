@@ -74,15 +74,15 @@ public final class Leftovers {
 		try {
 			CompoundTag root = NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap());
 			var blocks = server.registryAccess().lookupOrThrow(Registries.BLOCK);
-			ListTag list = root.getListOrEmpty("held");
+			ListTag list = root.omni$getListOrEmpty("held");
 			// the latest first, so a block changed twice ends as it was before either
 			for (int i = list.size() - 1; i >= 0; i--) {
-				CompoundTag t = list.getCompoundOrEmpty(i);
-				ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(t.getStringOr("dim", "minecraft:overworld"))));
+				CompoundTag t = list.omni$getCompoundOrEmpty(i);
+				ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(t.omni$getStringOr("dim", "minecraft:overworld"))));
 				if (level == null) continue;
-				BlockPos pos = BlockPos.of(t.getLongOr("pos", 0L));
-				BlockState before = NbtUtils.readBlockState(blocks, t.getCompoundOrEmpty("before"));
-				BlockState now = NbtUtils.readBlockState(blocks, t.getCompoundOrEmpty("now"));
+				BlockPos pos = BlockPos.of(t.omni$getLongOr("pos", 0L));
+				BlockState before = NbtUtils.readBlockState(blocks, t.omni$getCompoundOrEmpty("before"));
+				BlockState now = NbtUtils.readBlockState(blocks, t.omni$getCompoundOrEmpty("now"));
 				BlockState here = level.getBlockState(pos);
 				if (here.is(now.getBlock()) || here.isAir()) {
 					level.setBlock(pos, before, 2);

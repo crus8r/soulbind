@@ -133,13 +133,13 @@ public final class Reliquary {
 			charm.set(DataComponents.ITEM_NAME, Component.literal(player.getName().getString() + "'s Reliquary"));
 
 			Vec3 at = player.position();
-			double y = Math.max(at.y, level.getMinY() + 1);
+			double y = Math.max(at.y, level.omni$getMinY() + 1);
 			ItemEntity token = new ItemEntity(level, at.x, y + 0.2, at.z, charm);
 			token.setDeltaMovement(Vec3.ZERO);
 			token.setUnlimitedLifetime();
 			token.setInvulnerable(true); // no blast, cactus or lava takes it
 			token.setTarget(player.getUUID());
-			if (at.y < level.getMinY() + 1) token.setNoGravity(true); // it will not fall into the void
+			if (at.y < level.omni$getMinY() + 1) token.setNoGravity(true); // it will not fall into the void
 			token.setGlowingTag(false);
 			level.addFreshEntity(token);
 			level.sendParticles(ParticleTypes.SOUL, at.x, y + 0.6, at.z, 20, 0.3, 0.4, 0.3, 0.02);
@@ -186,15 +186,15 @@ public final class Reliquary {
 	public static boolean ownedBy(ItemStack stack, ServerPlayer player) {
 		CustomData data = stack.get(DataComponents.CUSTOM_DATA);
 		if (data == null) return false;
-		return data.copyTag().getCompoundOrEmpty(DATA).getStringOr("owner", "").equals(player.getUUID().toString());
+		return data.copyTag().omni$getCompoundOrEmpty(DATA).omni$getStringOr("owner", "").equals(player.getUUID().toString());
 	}
 
 	/** The owner picks it up: everything comes back, into the inventory as far as it goes, the rest at their feet. */
 	public static ItemStack spill(ServerPlayer player, ItemStack charm) {
 		CompoundTag tag = charm.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-		CompoundTag mark = tag.getCompoundOrEmpty(DATA);
-		int xp = mark.getIntOr("xp", 0);
-		String id = mark.getStringOr("id", "");
+		CompoundTag mark = tag.omni$getCompoundOrEmpty(DATA);
+		int xp = mark.omni$getIntOr("xp", 0);
+		String id = mark.omni$getStringOr("id", "");
 		ItemContainerContents contents = charm.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY);
 		List<ItemStack> things = contents.nonEmptyStream().map(ItemStack::copy).toList();
 		ItemStack empty = charm.copy();
@@ -218,7 +218,7 @@ public final class Reliquary {
 		player.level().playSound(null, player.blockPosition(), SoundEvents.BUNDLE_DROP_CONTENTS, SoundSource.PLAYERS, 1.0f, 0.8f);
 		((net.minecraft.server.level.ServerLevel) player.level()).sendParticles(ParticleTypes.SOUL, player.getX(), player.getY() + 1, player.getZ(), 16, 0.4, 0.5, 0.4, 0.02);
 		int left = USES - empty.getDamageValue();
-		player.sendOverlayMessage(Component.literal("Your Reliquary gives back what it kept. " + (left <= 0 ? "It is spent: mend it with a bundle on an anvil." : left + (left == 1 ? " use" : " uses") + " left."))
+		player.omni$sendOverlayMessage(Component.literal("Your Reliquary gives back what it kept. " + (left <= 0 ? "It is spent: mend it with a bundle on an anvil." : left + (left == 1 ? " use" : " uses") + " left."))
 				.withStyle(ChatFormatting.LIGHT_PURPLE));
 		sendTarget(player);
 		return empty;

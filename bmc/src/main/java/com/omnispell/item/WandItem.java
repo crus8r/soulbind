@@ -94,16 +94,16 @@ public class WandItem extends Item implements net.minecraft.world.item.Equipable
 	}
 
 	public static String wood(ItemStack stack) {
-		return tag(stack).getStringOr(WOOD, "oak");
+		return tag(stack).omni$getStringOr(WOOD, "oak");
 	}
 
 	public static String core(ItemStack stack) {
-		return tag(stack).getStringOr(CORE, "flint");
+		return tag(stack).omni$getStringOr(CORE, "flint");
 	}
 
 	/** The cores set into a beacon wand's two sockets (none for any other wand). */
 	public static List<String> sockets(ItemStack stack) {
-		String raw = tag(stack).getStringOr(SOCKETS, "");
+		String raw = tag(stack).omni$getStringOr(SOCKETS, "");
 		List<String> out = new ArrayList<>();
 		if (!raw.isEmpty()) for (String id : raw.split(",")) if (!id.isBlank()) out.add(id);
 		return out;
@@ -131,7 +131,7 @@ public class WandItem extends Item implements net.minecraft.world.item.Equipable
 	}
 
 	public static int selected(ItemStack stack) {
-		return Math.max(-1, Math.min(SLOTS - 1, tag(stack).getIntOr(SELECTED, 0))); // -1: no spell selected
+		return Math.max(-1, Math.min(SLOTS - 1, tag(stack).omni$getIntOr(SELECTED, 0))); // -1: no spell selected
 	}
 
 	public static void select(ItemStack stack, int slot) {
@@ -140,7 +140,7 @@ public class WandItem extends Item implements net.minecraft.world.item.Equipable
 	}
 
 	public static Spell spell(ItemStack stack, int slot) {
-		String json = tag(stack).getStringOr(SPELL + slot, "");
+		String json = tag(stack).omni$getStringOr(SPELL + slot, "");
 		if (json.isEmpty()) return null;
 		// The spell bar asks for every slot on every frame, so the parsed spells are remembered.
 		Spell known = PARSED.get(json);
@@ -172,7 +172,7 @@ public class WandItem extends Item implements net.minecraft.world.item.Equipable
 		if (next >= SLOTS) next = -1; // after the last slot comes "none": the wand's plain bolt
 		select(stack, next);
 		Spell spell = next < 0 ? null : spell(stack, next);
-		player.sendOverlayMessage(Component.literal(next < 0 ? "No spell selected: left-click throws a bolt" : "Slot " + (next + 1) + ": " + (spell == null ? "empty" : spell.label())));
+		player.omni$sendOverlayMessage(Component.literal(next < 0 ? "No spell selected: left-click throws a bolt" : "Slot " + (next + 1) + ": " + (spell == null ? "empty" : spell.label())));
 	}
 
 	public static ItemStack heldWand(Player player) {
@@ -201,7 +201,7 @@ public class WandItem extends Item implements net.minecraft.world.item.Equipable
 
 	private void inventoryTick26(ItemStack stack, net.minecraft.server.level.ServerLevel level, net.minecraft.world.entity.Entity owner, net.minecraft.world.entity.EquipmentSlot slot) {
 		if (!stack.has(DataComponents.LORE) || stack.get(DataComponents.LORE).lines().isEmpty()) refreshLook(stack);
-		if (core(stack).equals("enchanting_table") && !tag(stack).getBooleanOr(ROLLED, false)) rollEnchantments(stack, level);
+		if (core(stack).equals("enchanting_table") && !tag(stack).omni$getBooleanOr(ROLLED, false)) rollEnchantments(stack, level);
 		if (owner instanceof ServerPlayer player && (slot == net.minecraft.world.entity.EquipmentSlot.MAINHAND || slot == net.minecraft.world.entity.EquipmentSlot.OFFHAND)
 				&& com.omnispell.spell.Weapons.imbued(player) && level.getGameTime() % 3 == 0) com.omnispell.spell.Weapons.aura(player);
 	}
@@ -248,7 +248,7 @@ public class WandItem extends Item implements net.minecraft.world.item.Equipable
 			if (!player.isShiftKeyDown()) {
 				// Held right-click: the wand's ward. It costs Barrier mana for as long as it is up.
 				if (com.omnispell.player.Mana.available(serverPlayer, com.omnispell.player.ManaPool.BARRIER) < 1) {
-					serverPlayer.sendOverlayMessage(Component.literal("No Barrier mana left to raise a ward."));
+					serverPlayer.omni$sendOverlayMessage(Component.literal("No Barrier mana left to raise a ward."));
 					return InteractionResult.FAIL;
 				}
 				player.startUsingItem(hand);
@@ -258,7 +258,7 @@ public class WandItem extends Item implements net.minecraft.world.item.Equipable
 			InteractionHand otherHand = hand == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
 			player.setItemInHand(hand, other);
 			player.setItemInHand(otherHand, stack);
-			level.playSound(null, player.blockPosition(), net.minecraft.sounds.SoundEvents.ARMOR_EQUIP_GENERIC, net.minecraft.sounds.SoundSource.PLAYERS, 0.6f, 1.4f);
+			level.omni$playSound(null, player.blockPosition(), net.minecraft.sounds.SoundEvents.ARMOR_EQUIP_GENERIC, net.minecraft.sounds.SoundSource.PLAYERS, 0.6f, 1.4f);
 		}
 		ItemStack inOtherHand = player.getItemInHand(hand == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND);
 		boolean reading = com.omnispell.familiar.Familiars.isEgg(inOtherHand) || inOtherHand.is(OmniItems.FAMILIAR); // reading an egg or familiar, not raising the ward

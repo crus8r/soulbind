@@ -70,7 +70,7 @@ public class WaypointItem extends BlockItem {
 	}
 
 	public static String pairId(ItemStack stack) {
-		return tag(stack).getStringOr(PAIR, "");
+		return tag(stack).omni$getStringOr(PAIR, "");
 	}
 
 	/** Freshly crafted waypoints are blank: bond them two at a time as soon as a player holds them. */
@@ -99,7 +99,7 @@ public class WaypointItem extends BlockItem {
 	protected BlockState getPlacementState(BlockPlaceContext context) {
 		BlockState state = super.getPlacementState(context);
 		if (state == null) return null;
-		int color = Math.floorMod(tag(context.getItemInHand()).getIntOr(COLOR, 0), Waypoints.COLORS.length);
+		int color = Math.floorMod(tag(context.getItemInHand()).omni$getIntOr(COLOR, 0), Waypoints.COLORS.length);
 		return state.setValue(WaypointBlock.COLOR, color);
 	}
 
@@ -108,22 +108,22 @@ public class WaypointItem extends BlockItem {
 		ItemStack stack = context.getItemInHand();
 		String pairId = pairId(stack);
 		if (context.getLevel().dimension() == net.minecraft.world.level.Level.END) {
-			if (context.getPlayer() instanceof ServerPlayer player) player.sendOverlayMessage(Component.literal("The End will not hold a waypoint."));
+			if (context.getPlayer() instanceof ServerPlayer player) player.omni$sendOverlayMessage(Component.literal("The End will not hold a waypoint."));
 			return InteractionResult.FAIL;
 		}
 		if (pairId.isEmpty()) {
 			if (context.getPlayer() instanceof ServerPlayer player) {
-				player.sendOverlayMessage(Component.literal("A lone waypoint has no partner. Waypoints bond in twos."));
+				player.omni$sendOverlayMessage(Component.literal("A lone waypoint has no partner. Waypoints bond in twos."));
 			}
 			return InteractionResult.FAIL;
 		}
 		CompoundTag tag = tag(stack);
-		int color = tag.getIntOr(COLOR, 0);
-		String name = tag.getStringOr(NAME, "");
+		int color = tag.omni$getIntOr(COLOR, 0);
+		String name = tag.omni$getStringOr(NAME, "");
 		if (context.getLevel() instanceof ServerLevel level) {
 			Waypoints.Pair pair = Waypoints.pair(level.getServer(), pairId);
 			if (pair != null && pair.ends.size() >= 2) {
-				if (context.getPlayer() instanceof ServerPlayer player) player.sendOverlayMessage(Component.literal("Both ends of this pair are already placed."));
+				if (context.getPlayer() instanceof ServerPlayer player) player.omni$sendOverlayMessage(Component.literal("Both ends of this pair are already placed."));
 				return InteractionResult.FAIL;
 			}
 			// A pair that was recoloured or renamed while this end was in a pocket keeps the newer look.
@@ -138,7 +138,7 @@ public class WaypointItem extends BlockItem {
 			Waypoints.Pair pair = Waypoints.pair(level.getServer(), pairId);
 			level.setBlockAndUpdate(context.getClickedPos(), level.getBlockState(context.getClickedPos()).setValue(WaypointBlock.COLOR, Math.floorMod(pair.color, Waypoints.COLORS.length)));
 			if (context.getPlayer() instanceof ServerPlayer player) {
-				player.sendOverlayMessage(Component.literal(pair.ends.size() >= 2 ? "The pair is linked." : "First waypoint set. Place its partner elsewhere."));
+				player.omni$sendOverlayMessage(Component.literal(pair.ends.size() >= 2 ? "The pair is linked." : "First waypoint set. Place its partner elsewhere."));
 			}
 		}
 		return result;

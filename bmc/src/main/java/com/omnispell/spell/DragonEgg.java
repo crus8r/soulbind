@@ -56,14 +56,14 @@ public final class DragonEgg {
 		if (DUG.getOrDefault(p.getUUID(), 0L) > now) return false;
 		boolean free = p.getAbilities().instabuild;
 		if (!free && Mana.available(p, ManaPool.PHASE) < DIG_COST) {
-			p.sendOverlayMessage(Component.literal("Not enough Phase mana."));
+			p.omni$sendOverlayMessage(Component.literal("Not enough Phase mana."));
 			return false;
 		}
 		DUG.put(p.getUUID(), now + DIG_COOLDOWN);
 		int taken = Terraform.bite(p, 6, BITE);
 		if (taken < 0) return false; // it told the player why
 		if (taken == 0) {
-			p.sendOverlayMessage(Component.literal("Nothing there the dragon can bite through."));
+			p.omni$sendOverlayMessage(Component.literal("Nothing there the dragon can bite through."));
 			return false;
 		}
 		if (!free) Mana.spend(p, ManaPool.PHASE, DIG_COST);
@@ -78,17 +78,17 @@ public final class DragonEgg {
 		if (ready > now) return false;
 		boolean free = p.getAbilities().instabuild;
 		if (!free && Mana.available(p, ManaPool.PHASE) < BLINK_COST) {
-			p.sendOverlayMessage(Component.literal("Not enough Phase mana."));
+			p.omni$sendOverlayMessage(Component.literal("Not enough Phase mana."));
 			return false;
 		}
 		Vec3 to = blinkSpot(p, BLINK_REACH);
 		if (to == null) {
-			p.sendOverlayMessage(Component.literal("There is nowhere to step to."));
+			p.omni$sendOverlayMessage(Component.literal("There is nowhere to step to."));
 			return false;
 		}
 		int sealed = com.omnispell.boss.Lairs.sealedBetween(((net.minecraft.server.level.ServerLevel) p.level()), p.position(), to);
 		if (sealed > 0) {
-			p.sendOverlayMessage(Component.literal(com.omnispell.boss.Lairs.sealedMessage(sealed)));
+			p.omni$sendOverlayMessage(Component.literal(com.omnispell.boss.Lairs.sealedMessage(sealed)));
 			return false;
 		}
 		ServerLevel level = ((net.minecraft.server.level.ServerLevel) p.level());
@@ -202,7 +202,7 @@ public final class DragonEgg {
 			if (now % 10 != 0) continue;
 			for (LivingEntity e : c.level.getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(c.at, c.at).inflate(RADIUS, 1.5, RADIUS),
 					e -> e.isAlive() && e.position().distanceToSqr(c.at) <= RADIUS * RADIUS + 1 && burns(c.owner, e))) {
-				e.hurtServer(c.level, c.level.damageSources().indirectMagic(c.owner, c.owner), BURN);
+				e.omni$hurtServer(c.level, c.level.damageSources().indirectMagic(c.owner, c.owner), BURN);
 			}
 		}
 	}

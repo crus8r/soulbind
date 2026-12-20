@@ -55,14 +55,14 @@ public class WaypointScreen extends Screen {
 	public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
 		Font font = Minecraft.getInstance().font;
 		g.fill(px, py, px + PW, py + PH, 0xF0141824);
-		g.outline(px, py, PW, PH, 0xFF000000 | Waypoints.COLORS[color]);
-		g.text(font, "Waypoint pair", px + 12, py + 10, 0xFFD8E0F0, false);
-		g.text(font, Waypoints.COLOR_NAMES[color], px + PW - 12 - font.width(Waypoints.COLOR_NAMES[color]), py + 10, 0xFF000000 | Waypoints.COLORS[color], false);
+		g.omni$outline(px, py, PW, PH, 0xFF000000 | Waypoints.COLORS[color]);
+		g.omni$text(font, "Waypoint pair", px + 12, py + 10, 0xFFD8E0F0, false);
+		g.omni$text(font, Waypoints.COLOR_NAMES[color], px + PW - 12 - font.width(Waypoints.COLOR_NAMES[color]), py + 10, 0xFF000000 | Waypoints.COLORS[color], false);
 		for (int i = 0; i < Waypoints.COLORS.length; i++) {
 			int cx = px + 16 + (i % 10) * CELL;
 			int cy = py + 52 + (i / 10) * CELL;
 			g.fill(cx, cy, cx + CELL - 3, cy + CELL - 3, 0xFF000000 | Waypoints.COLORS[i]);
-			g.outline(cx - 1, cy - 1, CELL - 1, CELL - 1, i == color ? 0xFFFFFFFF : 0xFF2A3350);
+			g.omni$outline(cx - 1, cy - 1, CELL - 1, CELL - 1, i == color ? 0xFFFFFFFF : 0xFF2A3350);
 		}
 		super.render(g, mouseX, mouseY, partial);
 	}

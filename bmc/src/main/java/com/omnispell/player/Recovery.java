@@ -65,7 +65,7 @@ public final class Recovery {
 			Path file = root.resolve(name);
 			if (!Files.exists(file)) continue;
 			try {
-				CompoundTag host = NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap()).getCompoundOrEmpty("Data").getCompoundOrEmpty("Player");
+				CompoundTag host = NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap()).omni$getCompoundOrEmpty("Data").omni$getCompoundOrEmpty("Player");
 				// level.dat holds the host's save: only use it if this player is the host.
 				if (!(host.get("UUID") instanceof net.minecraft.nbt.IntArrayTag id) || !net.minecraft.core.UUIDUtil.uuidFromIntArray(id.getAsIntArray()).equals(player.getUUID())) continue;
 				String json = attachment(host, Omnispell.MOD_ID + ":player");
@@ -150,7 +150,7 @@ public final class Recovery {
 	private static String attachment(CompoundTag tag, String id) {
 		for (String holder : tag.getAllKeys()) {
 			if (!holder.contains("attachment")) continue;
-			String found = tag.getCompoundOrEmpty(holder).getStringOr(id, "");
+			String found = tag.omni$getCompoundOrEmpty(holder).omni$getStringOr(id, "");
 			if (!found.isEmpty()) return found;
 		}
 		return "";

@@ -384,7 +384,7 @@ public final class Conjuring {
 				Active mount = spawnBody(cast, "Steed of " + name, damage, life, i, n, steed);
 				if (mount != null) {
 					mount.mob.setCustomNameVisible(false);
-					rider.mob.startRiding(mount.mob, true, true);
+					rider.mob.omni$startRiding(mount.mob, true, true);
 				}
 			}
 		}
@@ -436,7 +436,7 @@ public final class Conjuring {
 		// A warden that comes with a shelter stands guard outside its doorway, not crammed inside under the roof.
 		double out = Masonry.alsoShelter(spell) && body.id.equals("hollow_knight") ? (spell.hasCharge("Maxima") ? 6.5 : 5.5) : 1.8;
 		Vec3 at = player.position().add(look.scale(out)).add(-look.z * spread, 0, look.x * spread);
-		mob.snapTo(at.x, player.getY() + (body.flies ? 1.2 : 0), at.z, player.getYRot(), 0);
+		mob.omni$snapTo(at.x, player.getY() + (body.flies ? 1.2 : 0), at.z, player.getYRot(), 0);
 		((com.omnispell.mixin.MobGoalsAccessor) mob).omnispell$targetSelector().removeAllGoals(goal -> true);
 		mob.setTarget(null);
 		mob.setPersistenceRequired();
@@ -648,7 +648,7 @@ public final class Conjuring {
 			if (!a.traits.contains("guard") || !a.owner.equals(player.getUUID()) || !a.mob.isAlive() || a.mob.distanceToSqr(player) > 8 * 8) continue;
 			if (source.getEntity() == a.mob) continue;
 			float share = amount * 0.35f;
-			a.mob.hurtServer(((net.minecraft.server.level.ServerLevel) player.level()), player.level().damageSources().generic(), share);
+			a.mob.omni$hurtServer(((net.minecraft.server.level.ServerLevel) player.level()), player.level().damageSources().generic(), share);
 			Fx.line(((net.minecraft.server.level.ServerLevel) player.level()), player.getBoundingBox().getCenter(), a.mob.getBoundingBox().getCenter(), tintFor(a.cast.spell), null, 2);
 			return amount - share;
 		}
@@ -725,7 +725,7 @@ public final class Conjuring {
 		Active a = spawnBody(cast, name, damage, turns, 0, 1, body);
 		if (a == null) return null;
 		Mob mob = a.mob;
-		mob.snapTo(at.x, at.y + (body.flies ? 1.2 : 0), at.z, player.getYRot(), 0);
+		mob.omni$snapTo(at.x, at.y + (body.flies ? 1.2 : 0), at.z, player.getYRot(), 0);
 		if (size != 1.0) {
 			var scale = mob.getAttribute(Attributes.SCALE);
 			if (scale != null) scale.setBaseValue(scale.getBaseValue() * size);
@@ -812,7 +812,7 @@ public final class Conjuring {
 						level.broadcastEntityEvent(mob, (byte) 4); // the attack animation, for the bodies that have one
 						mob.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
 						float before = foe.getHealth();
-						foe.hurtServer(level, level.damageSources().mobAttack(mob), blow.equals("dagger") ? a.bite * 0.6f : blow.equals("club") ? a.bite * 1.3f : a.gift.equals("sword") ? a.bite * 1.25f : a.bite);
+						foe.omni$hurtServer(level, level.damageSources().mobAttack(mob), blow.equals("dagger") ? a.bite * 0.6f : blow.equals("club") ? a.bite * 1.3f : a.gift.equals("sword") ? a.bite * 1.25f : a.bite);
 						if (!a.gift.isEmpty() && (a.gift.equals("sword") || a.gift.equals("dagger"))) claw(a, foe, level, owner);
 						if (mob instanceof net.minecraft.world.entity.monster.WitherSkeleton) foe.addEffect(new MobEffectInstance(MobEffects.WITHER, 100, 0), mob);
 						if (blow.equals("club")) {
@@ -848,7 +848,7 @@ public final class Conjuring {
 		Mob mob = a.mob;
 		double far = mob.position().distanceToSqr(goal);
 		if (!hunting && far > 28 * 28) {
-			mob.snapTo(goal.x, goal.y, goal.z, mob.getYRot(), 0);
+			mob.omni$snapTo(goal.x, goal.y, goal.z, mob.getYRot(), 0);
 			return;
 		}
 		if (mob instanceof ConjuredSerpent || mob instanceof net.minecraft.world.entity.monster.Vex) {
@@ -944,7 +944,7 @@ public final class Conjuring {
 		}
 		level.playSound(null, foe.blockPosition(), net.minecraft.sounds.SoundEvents.PLAYER_ATTACK_SWEEP, net.minecraft.sounds.SoundSource.HOSTILE, 1.0f, 1.2f);
 		for (LivingEntity near : level.getEntitiesOfClass(LivingEntity.class, foe.getBoundingBox().inflate(1.6), e -> e != foe && e != mob && e.isAlive() && hostileTo(owner, e))) {
-			near.hurtServer(level, level.damageSources().mobAttack(mob), a.bite * 0.5f);
+			near.omni$hurtServer(level, level.damageSources().mobAttack(mob), a.bite * 0.5f);
 		}
 	}
 
@@ -1023,7 +1023,7 @@ public final class Conjuring {
 		if (a.traits.contains("explode")) {
 			Vec3 at = mob.position();
 			level.sendParticles(net.minecraft.core.particles.ParticleTypes.EXPLOSION, at.x, at.y + 0.8, at.z, 2, 0.4, 0.4, 0.4, 0);
-			level.playSound(null, mob.blockPosition(), net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE, net.minecraft.sounds.SoundSource.HOSTILE, 0.8f, 1.2f);
+			level.omni$playSound(null, mob.blockPosition(), net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE, net.minecraft.sounds.SoundSource.HOSTILE, 0.8f, 1.2f);
 			if (owner != null) {
 				for (LivingEntity e : Targeting.around(owner, at, 3.5, false)) {
 					if (!hostileTo(owner, e)) continue;

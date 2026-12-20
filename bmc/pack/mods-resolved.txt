@@ -5,14 +5,12 @@ Useless Reptile | 0.9.13-1.21.1 | LicenseRef-All-Rights-Reserved | useless-repti
 Aerial Hell | 0.7.9 | CC-BY-NC-SA-4.0 | aerial-hell
 Undead Nights - Zombie Horde Nights / Hordes | 3.0.0-Fabric-mc1.21 | LicenseRef-All-Rights-Reserved | undead-nights
 Enhanced Celestials | 6.0.2.6-fabric | LGPL-3.0-only | enhanced-celestials
-e4mc | 6.2.3-fabric | MIT | e4mc
-Fabric API | (Better MC's own)
-Puzzles Lib | (Better MC's own)
 Forge Config API Port | (Better MC's own)
+Puzzles Lib | (Better MC's own)
+Fabric API | (Better MC's own)
 Geckolib | (Better MC's own)
 YetAnotherConfigLib (YACL) | (Better MC's own)
 Cloth Config API | (Better MC's own)
 CorgiLib | 1.21.1-5.0.0.10-Fabric | LGPL-3.0-only | corgilib
 Data Anchor | 2.0.0.18-fabric | MPL-2.0 | data-anchor
-Left out of Better MC: krypton
 Fabric API | 0.116.19+1.21.1 (replaces Better MC's) | Fabric Loader 0.19.5

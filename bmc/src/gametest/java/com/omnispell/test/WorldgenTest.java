@@ -72,7 +72,7 @@ public class WorldgenTest implements FabricClientGameTest {
 				if (level.getBlockState(pos).is(OmniItems.FAEWOOD_LOG)) logs++;
 			}
 			System.out.println("[omnispell-test] forest biomes near arrival: " + biomes + ", faewood logs within 40 blocks: " + logs);
-			p.teleportTo(level, p.getX(), p.getY() + 18, p.getZ(), java.util.Set.of(), 0f, 25f, true);
+			p.omni$teleportTo(level, p.getX(), p.getY() + 18, p.getZ(), java.util.Set.of(), 0f, 25f, true);
 		});
 		server.runCommand("gamemode spectator @a");
 		context.waitTicks(80);
@@ -88,7 +88,7 @@ public class WorldgenTest implements FabricClientGameTest {
 				level.getChunk(x >> 4, z >> 4);
 				int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
 				biomes.add(level.getBiome(new BlockPos(x, y, z)).getRegisteredName());
-				p.teleportTo(level, x + 0.5, y + 14, z + 0.5, java.util.Set.of(), 0f, 25f, true);
+				p.omni$teleportTo(level, x + 0.5, y + 14, z + 0.5, java.util.Set.of(), 0f, 25f, true);
 			});
 			context.waitTicks(90);
 			context.takeScreenshot("51-forest-view-" + (n++));
@@ -116,7 +116,7 @@ public class WorldgenTest implements FabricClientGameTest {
 			ServerLevel level = ((ServerLevel) p.level());
 			BlockPos back = null;
 			level.getChunk(gate[0].getX() >> 4, gate[0].getZ() >> 4);
-			for (BlockPos pos : BlockPos.betweenClosed(gate[0].getX() - 3, level.getMinY(), gate[0].getZ() - 3, gate[0].getX() + 3, level.getMaxY() - 1, gate[0].getZ() + 3)) {
+			for (BlockPos pos : BlockPos.betweenClosed(gate[0].getX() - 3, level.omni$getMinY(), gate[0].getZ() - 3, gate[0].getX() + 3, level.omni$getMaxY() - 1, gate[0].getZ() + 3)) {
 				if (level.getBlockState(pos).is(OmniItems.FOREST_GATE)) back = pos.immutable();
 			}
 			check(back != null, "the arrival gate is still there");
@@ -150,7 +150,7 @@ public class WorldgenTest implements FabricClientGameTest {
 							}
 						}
 					}
-					if (found[0] != null) player(s).teleportTo(level, found[0].getX() + 0.5, 220, found[0].getZ() + 0.5, java.util.Set.of(), 0f, 90f, true);
+					if (found[0] != null) player(s).omni$teleportTo(level, found[0].getX() + 0.5, 220, found[0].getZ() + 0.5, java.util.Set.of(), 0f, 90f, true);
 				});
 				if (found[0] == null) continue;
 				context.waitTicks(80);
@@ -178,7 +178,7 @@ public class WorldgenTest implements FabricClientGameTest {
 					boolean sky = kind.equals("arcane_shrine") ? level.canSeeSky(core.above()) : true;
 					ok[0] = !water && buried <= 1 && sky;
 					System.out.println("[omnispell-test] survey " + kind + " core " + core + " biome " + biome + " water=" + water + " buriedSides=" + buried + " sky=" + sky + (ok[0] ? "  GOOD" : "  BAD"));
-					p.teleportTo(level, core.getX() + 0.5, core.getY() + 14, core.getZ() - 14.5, java.util.Set.of(), 0f, 40f, true);
+					p.omni$teleportTo(level, core.getX() + 0.5, core.getY() + 14, core.getZ() - 14.5, java.util.Set.of(), 0f, 40f, true);
 				});
 				total++;
 				if (ok[0]) good++;
@@ -217,7 +217,7 @@ public class WorldgenTest implements FabricClientGameTest {
 				found[0] = locate(((ServerLevel) p.level()), "arcane_shrine", p.blockPosition());
 				check(found[0] != null, "an arcane shrine generates in a normal world");
 				System.out.println("[omnispell-test] shrine at " + found[0] + ", " + (int) Math.sqrt(found[0].distSqr(p.blockPosition())) + " blocks from spawn");
-				p.teleportTo(((ServerLevel) p.level()), found[0].getX() + 4.5, 200, found[0].getZ() - 6.5, java.util.Set.of(), 0f, 20f, true);
+				p.omni$teleportTo(((ServerLevel) p.level()), found[0].getX() + 4.5, 200, found[0].getZ() - 6.5, java.util.Set.of(), 0f, 20f, true);
 			});
 			context.waitTicks(400);
 			server.runOnServer(s -> {
@@ -229,7 +229,7 @@ public class WorldgenTest implements FabricClientGameTest {
 				}
 				check(well != null, "the generated shrine contains an arcane well");
 				System.out.println("[omnispell-test] well at " + well);
-				p.teleportTo(level, well.getX() + 0.5, well.getY() + 4, well.getZ() - 9.5, java.util.Set.of(), 0f, 20f, true);
+				p.omni$teleportTo(level, well.getX() + 0.5, well.getY() + 4, well.getZ() - 9.5, java.util.Set.of(), 0f, 20f, true);
 			});
 			context.waitTicks(60);
 			context.takeScreenshot("40-generated-shrine");
@@ -251,7 +251,7 @@ public class WorldgenTest implements FabricClientGameTest {
 					}
 				}
 				check(tier[0] >= 0, "a boss lair generates in a normal world");
-				p.teleportTo(((ServerLevel) p.level()), found[0].getX() + 6.5, 200, found[0].getZ() - 7.5, java.util.Set.of(), 0f, 20f, true);
+				p.omni$teleportTo(((ServerLevel) p.level()), found[0].getX() + 6.5, 200, found[0].getZ() - 7.5, java.util.Set.of(), 0f, 20f, true);
 			});
 			context.waitTicks(100);
 			BlockPos[] altar = new BlockPos[1];
@@ -275,7 +275,7 @@ public class WorldgenTest implements FabricClientGameTest {
 				check(!p.gameMode.destroyBlock(door) && !level.getBlockState(door).isAir(), "a sealed lair cannot be broken into by hand");
 				// Nor will a phase carry you through its walls: only an environment spell strong enough breaks the door.
 				BlockPos outside = altar[0].relative(doorSide, 8);
-				p.teleportTo(level, outside.getX() + 0.5, altar[0].getY(), outside.getZ() + 0.5, java.util.Set.of(), doorSide.getOpposite().toYRot(), 0f, true);
+				p.omni$teleportTo(level, outside.getX() + 0.5, altar[0].getY(), outside.getZ() + 0.5, java.util.Set.of(), doorSide.getOpposite().toYRot(), 0f, true);
 				com.omnispell.player.PlayerStore.get(p).mana[com.omnispell.player.ManaPool.PHASE.ordinal()] = 50;
 				com.omnispell.spell.Spell phase = new com.omnispell.spell.Spell();
 				phase.type = "exploration";
@@ -292,7 +292,7 @@ public class WorldgenTest implements FabricClientGameTest {
 						"a phase spell cannot carry you through a sealed lair's wall (" + phaseCast.failure + ")");
 				p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
 				BlockPos view = altar[0].relative(doorSide, 12).above(2);
-				p.teleportTo(level, view.getX() + 0.5, view.getY(), view.getZ() + 0.5, java.util.Set.of(), doorSide.getOpposite().toYRot(), 10f, true);
+				p.omni$teleportTo(level, view.getX() + 0.5, view.getY(), view.getZ() + 0.5, java.util.Set.of(), doorSide.getOpposite().toYRot(), 10f, true);
 			});
 			context.waitTicks(60);
 			context.takeScreenshot("41-generated-lair");
@@ -302,7 +302,7 @@ public class WorldgenTest implements FabricClientGameTest {
 			server.runCommand("effect give @a minecraft:resistance 600 4 true");
 			server.runOnServer(s -> {
 				ServerPlayer p = player(s);
-				p.teleportTo(((ServerLevel) p.level()), altar[0].getX() + 0.5, altar[0].getY(), altar[0].getZ() - 3.5, java.util.Set.of(), 0f, 0f, true);
+				p.omni$teleportTo(((ServerLevel) p.level()), altar[0].getX() + 0.5, altar[0].getY(), altar[0].getZ() - 3.5, java.util.Set.of(), 0f, 0f, true);
 			});
 			context.waitTicks(50);
 			LivingEntity[] boss = new LivingEntity[1];
@@ -331,7 +331,7 @@ public class WorldgenTest implements FabricClientGameTest {
 				// Some bodies shrug off the first blows (a wildfire's shields), so strike until it falls.
 				for (int blow = 0; blow < 12 && boss[0].isAlive(); blow++) {
 					boss[0].invulnerableTime = 0;
-					boss[0].hurtServer(level, level.damageSources().playerAttack(p), 100000f);
+					boss[0].omni$hurtServer(level, level.damageSources().playerAttack(p), 100000f);
 				}
 				check(boss[0].isDeadOrDying() || boss[0].getRemovalReason() == net.minecraft.world.entity.Entity.RemovalReason.KILLED,
 						"the boss can be killed (not merely gone: " + boss[0].getRemovalReason() + ")");
@@ -371,7 +371,7 @@ public class WorldgenTest implements FabricClientGameTest {
 						continue;
 					}
 					if (e == null) continue;
-					e.snapTo(p.getX() + 8 + (n % 10) * 3, p.getY() + 1, p.getZ() + 8 + (n / 10) * 3, 0f, 0f);
+					e.omni$snapTo(p.getX() + 8 + (n % 10) * 3, p.getY() + 1, p.getZ() + 8 + (n / 10) * 3, 0f, 0f);
 					level.addFreshEntity(e);
 					spawned.add(e);
 					n++;

@@ -22,7 +22,26 @@ public final class Threads {
 	/** Work for the server, run at the end of a server tick: outside any queued task, as Fabric's own test harness does. */
 	private static final java.util.concurrent.ConcurrentLinkedQueue<Runnable> SERVER_WORK = new java.util.concurrent.ConcurrentLinkedQueue<>();
 
+	/** Frames the open screen has drawn; clicks wait for a fresh one so the screen has laid itself out. */
+	public static volatile long screenFrames, hudFrames;
+
+	/** Waits until the open screen has drawn at least {@code count} more frames (a few seconds at most). */
+	public static void waitScreenFrames(int count) {
+		long until = screenFrames + count;
+		long deadline = System.currentTimeMillis() + 10_000;
+		while (screenFrames < until && System.currentTimeMillis() < deadline) {
+			try {
+				Thread.sleep(5);
+			} catch (InterruptedException e) {
+				throw new RuntimeException(e);
+			}
+		}
+	}
+
 	static void register() {
+		net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, w, h) ->
+				net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.afterRender(screen).register((s, g, mx, my, d) -> screenFrames++));
+		net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register((g, delta) -> hudFrames++);
 		net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(server -> {
 			Runnable work;
 			while ((work = SERVER_WORK.poll()) != null) work.run();
@@ -155,6 +174,10 @@ public final class Threads {
 	public static void waitUntilClient(Predicate<Minecraft> condition, int timeout) {
 		for (int i = 0; i <= timeout; i++) {
 			if (computeOnClient(condition::test)) return;
+			if (i % 200 == 199) System.out.println("[Omnispell test] still waiting: " + computeOnClient(c -> "screen="
+					+ (c.screen == null ? "none" : c.screen.getClass().getName()) + " player=" + (c.player != null)
+					+ " level=" + (c.level != null) + " server=" + (c.getSingleplayerServer() != null)
+					+ " overlay=" + c.getOverlay()));
 			waitTicks(1);
 		}
 		throw new AssertionError("Timed out waiting for the client");

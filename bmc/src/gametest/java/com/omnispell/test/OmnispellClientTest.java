@@ -56,6 +56,16 @@ public class OmnispellClientTest implements FabricClientGameTest {
 		}
 	}
 
+	private static String regionCount(Object screen) {
+		try {
+			var f = BookScreen.class.getDeclaredField("regions");
+			f.setAccessible(true);
+			return String.valueOf(((java.util.List<?>) f.get(screen)).size());
+		} catch (Exception e) {
+			return e.toString();
+		}
+	}
+
 	private static void check(boolean condition, String what) {
 		if (!condition) throw new AssertionError("FAILED: " + what);
 		System.out.println("[omnispell-test] ok: " + what);
@@ -103,7 +113,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 	/** A zombie that stands still (no AI) and keeps the sun off (a cap), for spells to be tried on. */
 	private static net.minecraft.world.entity.Mob stillFoe(ServerLevel level, BlockPos at, double dx, double dz) {
 		var z = EntityType.ZOMBIE.create(level);
-		z.snapTo(at.getX() + 0.5 + dx, at.getY(), at.getZ() + 0.5 + dz, 180f, 0f);
+		z.omni$snapTo(at.getX() + 0.5 + dx, at.getY(), at.getZ() + 0.5 + dz, 180f, 0f);
 		z.setNoAi(true);
 		z.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET));
 		level.addFreshEntity(z);
@@ -243,7 +253,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 		ItemStack[] ritKeptHead = new ItemStack[1];
 		server.runOnServer(s -> {
 			ServerPlayer p = player(s);
-			p.teleportTo(((ServerLevel) p.level()), ritBase.x - 260, ritBase.y, ritBase.z + 260, java.util.Set.of(), 180f, 0f, true);
+			p.omni$teleportTo(((ServerLevel) p.level()), ritBase.x - 260, ritBase.y, ritBase.z + 260, java.util.Set.of(), 180f, 0f, true);
 		});
 		context.waitTicks(20);
 		String ritKeepPlan = "{\"spell\":{\"picture\":\"Walls rise around you; fire floods the ditch; cats of flame keep the gate.\",\"concept\":\"A keep, ringed by fire, guarded by fire cats.\","
@@ -266,7 +276,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			ritKeptHead[0] = p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).copy();
 			p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, ItemStack.EMPTY);
 			p.getInventory().setItem(p.getInventory().selected, WandItem.create("oak", "flint"));
-			p.snapTo(rAt.getX() + 0.5, rAt.getY(), rAt.getZ() + 0.5, 180f, 0f);
+			p.omni$snapTo(rAt.getX() + 0.5, rAt.getY(), rAt.getZ() + 0.5, 180f, 0f);
 			SpellGenerator.oracle = body -> {
 				ritAsked[0] = body.get("spellType").getAsString();
 				ritAsked[1] = body.has("parts") ? body.getAsJsonArray("parts").size() + "" : "0";
@@ -449,7 +459,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			BlockPos rAt = BlockPos.containing(ritHome[0]);
 			for (int i = 0; i < 3; i++) ritFoes[i] = stillFoe(rLevel, rAt.offset(-2 + 2 * i, 0, -14), 0, 0);
 			ritFoeAt[0] = Vec3.atBottomCenterOf(rAt.offset(0, 0, -14));
-			p.snapTo(ritHome[0].x, ritHome[0].y, ritHome[0].z, 180f, 25f);
+			p.omni$snapTo(ritHome[0].x, ritHome[0].y, ritHome[0].z, 180f, 25f);
 			p.setYRot(180f);
 			p.setXRot(25f);
 			rData.mana[com.omnispell.player.ManaPool.FORCE.ordinal()] = com.omnispell.player.Mana.max(p, com.omnispell.player.ManaPool.FORCE);
@@ -461,7 +471,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 		server.runOnServer(s -> {
 			ServerPlayer p = player(s);
 			// broken off after the first part: the storm stays, the burning ground is lost
-			p.teleportTo(((ServerLevel) p.level()), ritHome[0].x + 3, ritHome[0].y, ritHome[0].z, java.util.Set.of(), 180f, 25f, true);
+			p.omni$teleportTo(((ServerLevel) p.level()), ritHome[0].x + 3, ritHome[0].y, ritHome[0].z, java.util.Set.of(), 180f, 25f, true);
 		});
 		context.waitTicks(3);
 		server.runOnServer(s -> {
@@ -497,7 +507,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			rData.spells.add(home);
 			ItemStack wand = WandItem.heldWand(p);
 			WandItem.setSpell(wand, 2, home);
-			p.teleportTo(((ServerLevel) p.level()), ritHome[0].x, ritHome[0].y, ritHome[0].z, java.util.Set.of(), 180f, 20f, true);
+			p.omni$teleportTo(((ServerLevel) p.level()), ritHome[0].x, ritHome[0].y, ritHome[0].z, java.util.Set.of(), 180f, 20f, true);
 			com.omnispell.spell.Casting.putCooldown(p, home.id, 0);
 			rData.mana[com.omnispell.player.ManaPool.FORCE.ordinal()] = com.omnispell.player.Mana.max(p, com.omnispell.player.ManaPool.FORCE);
 			com.omnispell.spell.Casting.cast(p, wand, 2);
@@ -559,7 +569,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			bhData.spells.add(hole);
 			ItemStack bhWand = WandItem.heldWand(p);
 			WandItem.setSpell(bhWand, 4, hole);
-			p.teleportTo(bhLevel, ritHome[0].x, ritHome[0].y, ritHome[0].z, java.util.Set.of(), 180f, 25f, true);
+			p.omni$teleportTo(bhLevel, ritHome[0].x, ritHome[0].y, ritHome[0].z, java.util.Set.of(), 180f, 25f, true);
 			bhData.mana[com.omnispell.player.ManaPool.SPIRIT.ordinal()] = com.omnispell.player.Mana.max(p, com.omnispell.player.ManaPool.SPIRIT);
 			com.omnispell.spell.Casting.cast(p, bhWand, 4);
 			check(com.omnispell.spell.RitualCast.channelling(p), "the black hole ritual begins");
@@ -581,7 +591,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, ritKeptHead[0]);
 			p.getInventory().setItem(p.getInventory().selected, ritKeptHand[0]);
 			SpellGenerator.oracle = OmnispellClientTest::fakeGenerator;
-			p.teleportTo(((ServerLevel) p.level()), ritBase.x, ritBase.y, ritBase.z, java.util.Set.of(), 0f, 0f, true);
+			p.omni$teleportTo(((ServerLevel) p.level()), ritBase.x, ritBase.y, ritBase.z, java.util.Set.of(), 0f, 0f, true);
 		});
 		context.waitTicks(5);
 
@@ -601,7 +611,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			try {
 				java.lang.reflect.Method burst = Class.forName("fr.factionbedrock.aerialhell.Entity.Monster.ElementSpirit.AbstractElementSpiritEntity").getMethod("attackSuicide");
 				var plain = (net.minecraft.world.entity.Mob) spiritType.get().create(level);
-				plain.snapTo(at.x, at.y, at.z, 0f, 0f);
+				plain.omni$snapTo(at.x, at.y, at.z, 0f, 0f);
 				level.addFreshEntity(plain);
 				burst.invoke(plain);
 				check(plain.isRemoved(), "an ordinary electro spirit bursts and is gone, as Aerial Hell made it");
@@ -632,7 +642,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			WandItem.setSockets(beacon, java.util.List.of("warden_heart"));
 			p.getInventory().setItem(p.getInventory().selected, beacon);
 			p.removeEffect(net.minecraft.world.effect.MobEffects.SLOW_FALLING);
-			p.teleportTo(((ServerLevel) p.level()), p.getX(), p.getY() + 30, p.getZ(), java.util.Set.of(), p.getYRot(), 0f, true);
+			p.omni$teleportTo(((ServerLevel) p.level()), p.getX(), p.getY() + 30, p.getZ(), java.util.Set.of(), p.getYRot(), 0f, true);
 		});
 		context.getInput().holdKey(options -> options.keyShift);
 		context.waitTicks(12);
@@ -647,13 +657,13 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			p.startUsingItem(net.minecraft.world.InteractionHand.MAIN_HAND);
 			boolean warding = WandItem.warding(p);
 			p.invulnerableTime = 0;
-			p.hurtServer(((ServerLevel) p.level()), p.level().damageSources().inWall(), 1f);
+			p.omni$hurtServer(((ServerLevel) p.level()), p.level().damageSources().inWall(), 1f);
 			p.invulnerableTime = 0;
-			p.hurtServer(((ServerLevel) p.level()), p.level().damageSources().fall(), 1f);
+			p.omni$hurtServer(((ServerLevel) p.level()), p.level().damageSources().fall(), 1f);
 			p.stopUsingItem();
 			check(warding && p.isAlive(), "suffocating or falling with the Warden's ward up does not crash the game (it did, after a blink into a wall)");
 			p.heal(20f);
-			p.teleportTo(((ServerLevel) p.level()), p.getX(), p.getY() - 30, p.getZ(), java.util.Set.of(), p.getYRot(), 0f, true);
+			p.omni$teleportTo(((ServerLevel) p.level()), p.getX(), p.getY() - 30, p.getZ(), java.util.Set.of(), p.getYRot(), 0f, true);
 			p.removeEffect(net.minecraft.world.effect.MobEffects.SLOW_FALLING);
 			p.fallDistance = 0;
 			p.getInventory().setItem(p.getInventory().selected, kept[0]);
@@ -667,7 +677,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 		ItemStack[] kept = new ItemStack[1];
 		server.runOnServer(s -> {
 			ServerPlayer p = player(s);
-			p.teleportTo(((ServerLevel) p.level()), p.getX() + 90, p.getY(), p.getZ() - 90, java.util.Set.of(), 180f, 0f, true);
+			p.omni$teleportTo(((ServerLevel) p.level()), p.getX() + 90, p.getY(), p.getZ() - 90, java.util.Set.of(), 180f, 0f, true);
 		});
 		context.waitTicks(20);
 		server.runOnServer(s -> {
@@ -693,7 +703,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 		for (float[] aim : aims) {
 			server.runOnServer(s -> {
 				ServerPlayer p = player(s);
-				p.teleportTo(((ServerLevel) p.level()), home[0].x, home[0].y, home[0].z, java.util.Set.of(), aim[0], aim[1], true);
+				p.omni$teleportTo(((ServerLevel) p.level()), home[0].x, home[0].y, home[0].z, java.util.Set.of(), aim[0], aim[1], true);
 			});
 			context.waitTicks(3);
 			server.runOnServer(s -> {
@@ -728,7 +738,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 		String plan = "{\"spell\": {\"rev\": \"10.0\", \"ideas\": [\"PLAIN: A fortified deepslate keep erupts from the earth, draped in an infinite cloaking veil that hides all within, watched over by four mythic cats pacing the battlements.\", \"TWIST: A towering stone keep rises around you, surrounded by endless folds of cloaking shadow that mire approaching foes, while mythic cats keep watch from the parapets.\", \"TWIST: A massive deepslate keep seals you in safety beneath an unseen cloak, shielded by the mythical hiss of a feline ward that violently repels intruders from the gate.\"], \"parts\": [{\"label\": \"Terra Transmutofortix Maxima\", \"words\": [{\"type\": \"base\", \"english\": \"Earth\"}, {\"type\": \"command\", \"english\": \"Transmute\"}, {\"type\": \"intention\", \"english\": \"Fortitude\"}, {\"type\": \"charge\", \"english\": \"Maxima (Amplify power)\"}]}, {\"label\": \"Infinitum Amplificomagni Sagum Maxima\", \"words\": [{\"type\": \"base\", \"english\": \"Infinity\"}, {\"type\": \"command\", \"english\": \"Enhance\"}, {\"type\": \"intention\", \"english\": \"Empowerment\"}, {\"type\": \"attribute\", \"english\": \"Cloak\"}, {\"type\": \"charge\", \"english\": \"Maxima (Amplify power)\"}]}, {\"label\": \"Mythicus Evocowardia Feles Maxima\", \"words\": [{\"type\": \"base\", \"english\": \"Mythic\"}, {\"type\": \"command\", \"english\": \"Summon\"}, {\"type\": \"intention\", \"english\": \"Warding\"}, {\"type\": \"attribute\", \"english\": \"Cat\"}, {\"type\": \"charge\", \"english\": \"Maxima (Amplify power)\"}]}], \"chosen\": \"plain 1\", \"effect\": \"Dark stone grinds upward with a deep rumble, muffled by a sudden stillness as ethereal paws patter along the ramparts.\", \"concept\": \"Fortified earth transmutes into a reinforced deepslate keep; an infinite cloaking weave conceals those within from enemy eyes; mythic warding magic summons four spectral cats to guard the walls.\", \"picture\": \"A fortified deepslate keep rises from the bedrock around you, its battlements immediately draped in an unseen veil of concealment. Atop the parapets, four glowing mythic cats manifest to stand vigilant guard over the stronghold.\", \"minecraft\": {\"rev\": \"10.0\", \"accent\": \"arcane\", \"layers\": [{\"kind\": \"ward\", \"part\": 2, \"effect\": \"conceal\"}, {\"body\": \"cat\", \"kind\": \"guardians\", \"part\": 3, \"count\": 4, \"element\": \"arcane\"}], \"element\": \"stone\", \"minutes\": 16, \"version\": 10, \"working\": \"keep\", \"material\": \"deepslate\"}, \"spell_name\": \"Terra Transmutofortix Maxima \\u00b7 Infinitum Amplificomagni Sagum Maxima \\u00b7 Mythicus Evocowardia Feles Maxima\", \"spell_type\": \"ritual\", \"ritual_kind\": \"conjuration\"}}";
 		server.runOnServer(s -> {
 			ServerPlayer p = player(s);
-			p.teleportTo(((ServerLevel) p.level()), p.getX() - 90, p.getY(), p.getZ() + 90, java.util.Set.of(), 180f, 0f, true);
+			p.omni$teleportTo(((ServerLevel) p.level()), p.getX() - 90, p.getY(), p.getZ() + 90, java.util.Set.of(), 180f, 0f, true);
 		});
 		context.waitTicks(20);
 		server.runOnServer(s -> {
@@ -775,7 +785,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 					ServerPlayer p = player(s);
 					com.omnispell.spell.DragonEgg.clear();
 					PlayerStore.get(p).mana[com.omnispell.player.ManaPool.PHASE.ordinal()] = com.omnispell.player.Mana.max(p, com.omnispell.player.ManaPool.PHASE);
-					p.teleportTo(((ServerLevel) p.level()), p.getX(), p.getY(), p.getZ(), java.util.Set.of(), aim[0], aim[1], true);
+					p.omni$teleportTo(((ServerLevel) p.level()), p.getX(), p.getY(), p.getZ(), java.util.Set.of(), aim[0], aim[1], true);
 				});
 				context.waitTicks(2);
 				// right-click, as a player does: the wand's ward and the egg's blink both answer it
@@ -791,7 +801,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			PlayerStore.get(p).spells.removeIf(x -> x.isRitual());
 			p.getInventory().setItem(p.getInventory().selected, kept[0]);
 			SpellGenerator.oracle = OmnispellClientTest::fakeGenerator;
-			p.teleportTo(((ServerLevel) p.level()), home[0].x + 90, home[0].y, home[0].z - 90, java.util.Set.of(), 0f, 0f, true);
+			p.omni$teleportTo(((ServerLevel) p.level()), home[0].x + 90, home[0].y, home[0].z - 90, java.util.Set.of(), 0f, 0f, true);
 		});
 		context.waitTicks(5);
 	}
@@ -844,7 +854,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 		server.runOnServer(s -> {
 			ServerPlayer p = player(s);
 			back[0] = p.position();
-			p.teleportTo(((ServerLevel) p.level()), p.getX() + 140, p.level().getMinY() + 24, p.getZ() + 140, java.util.Set.of(), 180f, 18f, true); // well above the world's floor, for the pools dug below
+			p.omni$teleportTo(((ServerLevel) p.level()), p.getX() + 140, p.level().omni$getMinY() + 24, p.getZ() + 140, java.util.Set.of(), 180f, 18f, true); // well above the world's floor, for the pools dug below
 			standOn(p);
 		});
 		context.waitTicks(20);
@@ -865,10 +875,10 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			p.getInventory().setItem(p.getInventory().selected, WandItem.create("oak", "flint"));
 			home[0] = Vec3.atBottomCenterOf(at);
 			// straight above the pool, looking down at it, for the cast (and back on the ground in the same moment)
-			p.teleportTo(level, at.getX() + 0.5, at.getY() + 3, at.getZ() - 4.5, java.util.Set.of(), 180f, 90f, true);
+			p.omni$teleportTo(level, at.getX() + 0.5, at.getY() + 3, at.getZ() - 4.5, java.util.Set.of(), 180f, 90f, true);
 			com.omnispell.spell.Spell unmake = transmuteSpell("unmake", "base:Lava", "command:Transform");
 			boolean cast = com.omnispell.spell.ExploreEffects.cast(new com.omnispell.spell.Cast(p, WandItem.heldWand(p), unmake));
-			p.teleportTo(level, home[0].x, home[0].y, home[0].z, java.util.Set.of(), 180f, 0f, true);
+			p.omni$teleportTo(level, home[0].x, home[0].y, home[0].z, java.util.Set.of(), 180f, 0f, true);
 			int ghosts = 0;
 			for (BlockPos pos : lavaPool) if (level.getBlockState(pos).is(OmniItems.UNMADE_LAVA)) ghosts++;
 			check(cast && ghosts == lavaPool.size(), "Lava + Transform unmakes the whole lava pool into orange glass (" + ghosts + " of " + lavaPool.size() + ")");
@@ -903,7 +913,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			level.setBlock(at.offset(-2, -3, 0), Blocks.STONE.defaultBlockState(), 2);
 			// liquefy: a held-in pool where you look
 			com.omnispell.spell.Spell melt = transmuteSpell("liquefy", "base:Water", "command:Liquefy");
-			p.teleportTo(level, home[0].x, home[0].y, home[0].z, java.util.Set.of(), 180f, 45f, true);
+			p.omni$teleportTo(level, home[0].x, home[0].y, home[0].z, java.util.Set.of(), 180f, 45f, true);
 			check(com.omnispell.spell.ExploreEffects.cast(new com.omnispell.spell.Cast(p, WandItem.heldWand(p), melt)), "Water + Liquefy casts");
 			int water = 0;
 			for (BlockPos pos : BlockPos.betweenClosed(at.offset(-6, -3, -8), at.offset(6, 0, 2))) if (level.getFluidState(pos).is(net.minecraft.tags.FluidTags.WATER)) water++;
@@ -917,7 +927,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			int wet = 0;
 			for (BlockPos pos : BlockPos.betweenClosed(at.offset(-8, 0, -10), at.offset(8, 1, 4))) if (!level.getFluidState(pos).isEmpty()) wet++;
 			check(wet == 0, "the pool stays held in: nothing spills over the ground around it");
-			p.teleportTo(level, home[0].x, home[0].y, home[0].z + 8, java.util.Set.of(), 180f, 0f, true); // out of the pool: the test player cannot swim
+			p.omni$teleportTo(level, home[0].x, home[0].y, home[0].z + 8, java.util.Set.of(), 180f, 0f, true); // out of the pool: the test player cannot swim
 		});
 		context.waitTicks((30 + 10 * 3) * 20 + 10);
 		java.util.List<BlockPos> lake = new java.util.ArrayList<>();
@@ -940,7 +950,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			data.spells.add(drain);
 			p.getInventory().setItem(p.getInventory().selected, WandItem.create("oak", "flint"));
 			WandItem.setSpell(WandItem.heldWand(p), 0, drain);
-			p.teleportTo(level, home[0].x, home[0].y, home[0].z, java.util.Set.of(), 180f, 8f, true);
+			p.omni$teleportTo(level, home[0].x, home[0].y, home[0].z, java.util.Set.of(), 180f, 8f, true);
 			data.mana[com.omnispell.player.ManaPool.FORCE.ordinal()] = com.omnispell.player.Mana.max(p, com.omnispell.player.ManaPool.FORCE);
 			com.omnispell.spell.Casting.cast(p, WandItem.heldWand(p), 0);
 			check(com.omnispell.spell.RitualCast.channelling(p), "the drain ritual begins");
@@ -1090,10 +1100,10 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND, ItemStack.EMPTY);
 			var deco = enchantedMap.get(net.minecraft.core.component.DataComponents.MAP_DECORATIONS).decorations().values().iterator().next();
 			Vec3 back = p.position();
-			p.teleportTo(((ServerLevel) p.level()), deco.x(), p.getY(), deco.z(), java.util.Set.of(), p.getYRot(), p.getXRot(), true);
+			p.omni$teleportTo(((ServerLevel) p.level()), deco.x(), p.getY(), deco.z(), java.util.Set.of(), p.getYRot(), p.getXRot(), true);
 			com.soulbind.SoulBind.showWayfinderTrail(p);
 			check(com.soulbind.SoulBind.enchantmentLevel(p.getMainHandItem(), com.soulbind.SoulBind.WAYFINDER_ID) == 0, "arriving spends the map's own Wayfinder");
-			p.teleportTo(((ServerLevel) p.level()), back.x, back.y, back.z, java.util.Set.of(), p.getYRot(), p.getXRot(), true);
+			p.omni$teleportTo(((ServerLevel) p.level()), back.x, back.y, back.z, java.util.Set.of(), p.getYRot(), p.getXRot(), true);
 			p.getInventory().setItem(p.getInventory().selected, kept[0]);
 			p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND, kept[1]);
 			p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, kept[2]);
@@ -1114,7 +1124,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 		server.runOnServer(s -> {
 			ServerPlayer p = player(s);
 			back[0] = p.position();
-			p.teleportTo(((ServerLevel) p.level()), p.getX() + 140, p.level().getMinY() + 24, p.getZ() - 140, java.util.Set.of(), 180f, 0f, true);
+			p.omni$teleportTo(((ServerLevel) p.level()), p.getX() + 140, p.level().omni$getMinY() + 24, p.getZ() - 140, java.util.Set.of(), 180f, 0f, true);
 			standOn(p);
 		});
 		context.waitTicks(20);
@@ -1143,7 +1153,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			com.omnispell.spell.Spell stone = transmuteSpell("transmute_kind", "base:Earth", "command:Transmute");
 			stone.plan.from = "trees";
 			stone.plan.to = "stone";
-			p.teleportTo(level, home[0].x, home[0].y, home[0].z, java.util.Set.of(), 180f, 10f, true); // looking at the trunk
+			p.omni$teleportTo(level, home[0].x, home[0].y, home[0].z, java.util.Set.of(), 180f, 10f, true); // looking at the trunk
 			check(com.omnispell.spell.ExploreEffects.cast(new com.omnispell.spell.Cast(p, WandItem.heldWand(p), stone)), "Earth + Transmute, planned trees into stone, casts");
 			int turned = 0;
 			for (BlockPos pos : tree) if (level.getBlockState(pos).is(Blocks.STONE)) turned++;
@@ -1158,7 +1168,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			com.omnispell.spell.Spell soul = transmuteSpell("transmute_kind", "base:Fire", "command:Transmute");
 			soul.plan.from = "sand";
 			soul.plan.to = "soul_sand";
-			p.teleportTo(level, home[0].x, home[0].y, home[0].z, java.util.Set.of(), 0f, 30f, true);
+			p.omni$teleportTo(level, home[0].x, home[0].y, home[0].z, java.util.Set.of(), 0f, 30f, true);
 			check(com.omnispell.spell.ExploreEffects.cast(new com.omnispell.spell.Cast(p, WandItem.heldWand(p), soul)), "Fire + Transmute, planned sand into soul sand, casts");
 			int souls = 0, fires = 0;
 			for (BlockPos pos : sand) {
@@ -1166,7 +1176,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				if (level.getBlockState(pos.above()).is(Blocks.SOUL_FIRE)) fires++;
 			}
 			check(souls == sand.size() && fires > 0, "the sand becomes soul sand, some of it burning with soul fire (" + souls + " of " + sand.size() + ", " + fires + " burning)");
-			p.teleportTo(level, home[0].x, home[0].y, home[0].z, java.util.Set.of(), 180f, 0f, true);
+			p.omni$teleportTo(level, home[0].x, home[0].y, home[0].z, java.util.Set.of(), 180f, 0f, true);
 		});
 		// ---- petrify: a zombie turned to stone
 		net.minecraft.world.entity.monster.Zombie[] zombie = new net.minecraft.world.entity.monster.Zombie[1];
@@ -1189,11 +1199,11 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			check(com.omnispell.spell.ExploreEffects.cast(new com.omnispell.spell.Cast(p, WandItem.heldWand(p), petrify)), "Earth + Transmute + Warding casts petrify");
 			check(com.omnispell.spell.Transfigure.solid(z) && z.isNoAi(), "the zombie is stone: still, and solid");
 			float health = z.getHealth();
-			z.hurtServer(level, level.damageSources().playerAttack(p), 10f);
+			z.omni$hurtServer(level, level.damageSources().playerAttack(p), 10f);
 			check(z.getHealth() == health, "striking it does nothing (" + z.getHealth() + " of " + health + ")");
 			check(!z.isPickable() && !z.isPushable() && z.canBeCollidedWith(), "it can't be picked out or shoved, and it is solid to walk into");
 			// stand on it
-			p.teleportTo(level, z.getX(), z.getBoundingBox().maxY + 0.6, z.getZ(), java.util.Set.of(), 180f, 0f, true);
+			p.omni$teleportTo(level, z.getX(), z.getBoundingBox().maxY + 0.6, z.getZ(), java.util.Set.of(), 180f, 0f, true);
 			p.setDeltaMovement(Vec3.ZERO);
 		});
 		context.waitTicks(30);
@@ -1202,7 +1212,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			ServerPlayer p = player(s);
 			check(p.getY() > zombie[0].getBoundingBox().maxY - 0.2, "the player stands on top of the stone zombie (feet at " + String.format("%.2f", p.getY()) + ", its head at " + String.format("%.2f", zombie[0].getBoundingBox().maxY) + ")");
 			check(!zombie[0].isOnFire(), "and stone does not burn: the zombie stands in the noon sun unlit");
-			p.teleportTo(((ServerLevel) p.level()), home[0].x - 1, home[0].y, home[0].z, java.util.Set.of(), -90f, 10f, true); // facing east, at the stone zombie
+			p.omni$teleportTo(((ServerLevel) p.level()), home[0].x - 1, home[0].y, home[0].z, java.util.Set.of(), -90f, 10f, true); // facing east, at the stone zombie
 		});
 		context.waitTicks(10);
 		context.runOnClient(c -> c.options.chatVisibility().set(net.minecraft.world.entity.player.ChatVisiblity.HIDDEN));
@@ -1228,10 +1238,12 @@ public class OmnispellClientTest implements FabricClientGameTest {
 		});
 		context.waitTicks(5);
 		net.minecraft.world.entity.animal.IronGolem[] golem = new net.minecraft.world.entity.animal.IronGolem[1];
+		String[] bobName = new String[1];
 		server.runOnServer(s -> {
 			ServerPlayer p = player(s);
 			ServerLevel level = ((ServerLevel) p.level());
 			var v = villager[0];
+			bobName[0] = v.getCustomName() == null ? null : v.getCustomName().getString(); // a naming mod in a pack may have renamed him already
 			p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, v.getEyePosition());
 			com.omnispell.spell.Spell metal = transmuteSpell("transfigure", "base:Metal", "command:Transform", "intention:Fortitude");
 			metal.plan.into = "iron_golem";
@@ -1254,8 +1266,10 @@ public class OmnispellClientTest implements FabricClientGameTest {
 		context.waitTicks(5);
 		server.runOnServer(s -> {
 			var v = villager[0];
-			check(v.isAlive() && !v.isInvisible() && !com.omnispell.spell.Transfigure.inert(v) && "Bob".equals(v.getCustomName() == null ? null : v.getCustomName().getString()),
-					"when the golem falls, Bob the villager is back as he was, unharmed");
+			check(v.isAlive() && !v.isInvisible() && !com.omnispell.spell.Transfigure.inert(v) && java.util.Objects.equals(bobName[0], v.getCustomName() == null ? null : v.getCustomName().getString()),
+					"when the golem falls, Bob the villager is back as he was, unharmed (villager alive " + v.isAlive() + " invisible " + v.isInvisible()
+							+ " inert " + com.omnispell.spell.Transfigure.inert(v) + " name " + v.getCustomName() + "; golem " + (golem[0] == null ? "none" : "alive " + golem[0].isAlive()
+							+ " removed " + golem[0].getRemovalReason() + " health " + golem[0].getHealth()) + ")");
 			v.discard();
 		});
 		// ---- the mantle: fire armor, only where the plan asks for it
@@ -1287,7 +1301,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			z.setNoAi(true);
 			level.addFreshEntity(z);
 			p.setHealth(p.getMaxHealth());
-			p.hurtServer(level, level.damageSources().mobAttack(z), 2f);
+			p.omni$hurtServer(level, level.damageSources().mobAttack(z), 2f);
 			check(z.isOnFire(), "the zombie that strikes the player catches fire");
 			z.discard();
 		});
@@ -1321,7 +1335,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			com.omnispell.spell.Spell stone = transmuteSpell("transmute_kind", "base:Earth", "command:Transmute");
 			stone.plan.from = "logs";
 			stone.plan.to = "obsidian";
-			p.teleportTo(level, home[0].x, home[0].y, home[0].z, java.util.Set.of(), 0f, 0f, true);
+			p.omni$teleportTo(level, home[0].x, home[0].y, home[0].z, java.util.Set.of(), 0f, 0f, true);
 			p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, Vec3.atCenterOf(stump.above()));
 			check(com.omnispell.spell.ExploreEffects.cast(new com.omnispell.spell.Cast(p, WandItem.heldWand(p), stone)) && level.getBlockState(stump).is(Blocks.OBSIDIAN) && com.omnispell.spell.Leftovers.held() >= 3,
 					"logs turned to obsidian are written down while they last (" + com.omnispell.spell.Leftovers.held() + " held)");
@@ -1344,7 +1358,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 		server.runOnServer(s -> {
 			ServerPlayer p = player(s);
 			back[0] = p.position();
-			p.teleportTo(((ServerLevel) p.level()), p.getX() - 140, p.level().getMinY() + 24, p.getZ() + 140, java.util.Set.of(), 180f, 15f, true);
+			p.omni$teleportTo(((ServerLevel) p.level()), p.getX() - 140, p.level().omni$getMinY() + 24, p.getZ() + 140, java.util.Set.of(), 180f, 15f, true);
 			standOn(p);
 		});
 		context.waitTicks(20);
@@ -1388,7 +1402,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			look.code.element = "stone";
 			look.words.addAll(java.util.List.of("base:Earth", "command:Summon", "attribute:Bear"));
 			look.id = com.omnispell.spell.Spell.idFor("conjuration", look.words);
-			p.teleportTo(((ServerLevel) p.level()), home[0].x, home[0].y, home[0].z, java.util.Set.of(), 0f, 60f, true);
+			p.omni$teleportTo(((ServerLevel) p.level()), home[0].x, home[0].y, home[0].z, java.util.Set.of(), 0f, 60f, true);
 			crowd[0] = com.omnispell.spell.Conjuring.ritualCreature(p, look, "bear", "stone bear", home[0].add(0.2, 0, 0.1), 1200, home[0], 0.3, 1.0, 1.0, false);
 			stood[0] = p.position();
 		});
@@ -1422,10 +1436,10 @@ public class OmnispellClientTest implements FabricClientGameTest {
 	/** Puts the player back where a test found them, on a fresh patch of floor with clear air above (they may have been falling, or in a pool, when it began). */
 	private static void setDown(ServerPlayer p, Vec3 at) {
 		ServerLevel level = ((ServerLevel) p.level());
-		BlockPos feet = BlockPos.containing(at.x, Math.max(level.getMinY() + 2, Math.floor(at.y)), at.z);
+		BlockPos feet = BlockPos.containing(at.x, Math.max(level.omni$getMinY() + 2, Math.floor(at.y)), at.z);
 		for (BlockPos pos : BlockPos.betweenClosed(feet.offset(-2, -1, -2), feet.offset(2, -1, 2))) level.setBlock(pos, Blocks.STONE.defaultBlockState(), 3);
 		for (BlockPos pos : BlockPos.betweenClosed(feet.offset(-2, 0, -2), feet.offset(2, 2, 2))) level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
-		p.teleportTo(level, feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
+		p.omni$teleportTo(level, feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
 		p.setDeltaMovement(Vec3.ZERO);
 		p.resetFallDistance();
 	}
@@ -1455,7 +1469,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 		server.runOnServer(s -> {
 			ServerPlayer p = player(s);
 			back[0] = p.position();
-			p.teleportTo(((ServerLevel) p.level()), p.getX() - 140, p.level().getMinY() + 24, p.getZ() - 140, java.util.Set.of(), 180f, 0f, true);
+			p.omni$teleportTo(((ServerLevel) p.level()), p.getX() - 140, p.level().omni$getMinY() + 24, p.getZ() - 140, java.util.Set.of(), 180f, 0f, true);
 			standOn(p);
 		});
 		context.waitTicks(20);
@@ -1501,7 +1515,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			for (BlockPos pos : BlockPos.betweenClosed(at.offset(-11, 0, -11), at.offset(11, 6, 11))) level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
 			// up on a platform, well off the ground: the keep still stands on the ground
 			for (BlockPos pos : BlockPos.betweenClosed(at.offset(-1, 9, -1), at.offset(1, 9, 1))) level.setBlock(pos, Blocks.GLASS.defaultBlockState(), 2);
-			p.teleportTo(level, home[0].x, home[0].y + 10, home[0].z, java.util.Set.of(), 180f, 0f, true);
+			p.omni$teleportTo(level, home[0].x, home[0].y + 10, home[0].z, java.util.Set.of(), 180f, 0f, true);
 			com.omnispell.spell.Casting.putCooldown(p, keep[0].id, 0);
 			PlayerStore.get(p).mana[com.omnispell.player.ManaPool.SPIRIT.ordinal()] = com.omnispell.player.Mana.max(p, com.omnispell.player.ManaPool.SPIRIT);
 			com.omnispell.spell.Casting.cast(p, WandItem.heldWand(p), 0);
@@ -1595,7 +1609,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 					server.runOnServer(s -> {
 						ServerPlayer p = player(s);
 						ServerLevel level = ((ServerLevel) p.level());
-						p.teleportTo(level, home[0].getX() + 0.5, home[0].getY(), home[0].getZ() + 0.5, java.util.Set.of(), 0f, -5f, true);
+						p.omni$teleportTo(level, home[0].getX() + 0.5, home[0].getY(), home[0].getZ() + 0.5, java.util.Set.of(), 0f, -5f, true);
 						boss[0] = com.omnispell.boss.Bosses.spawn(level, Vec3.atBottomCenterOf(home[0].offset(0, 0, 9)), def);
 						check(boss[0] != null, def.name + " spawned");
 						String body = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(boss[0].getType()).toString();
@@ -1607,7 +1621,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 					server.runOnServer(s -> {
 						ServerPlayer p = player(s);
 						check(p.isAlive(), "player survived " + def.name + " with test protection");
-						if (boss[0].isAlive()) boss[0].hurtServer(((ServerLevel) p.level()), p.level().damageSources().playerAttack(p), 100000f);
+						if (boss[0].isAlive()) boss[0].omni$hurtServer(((ServerLevel) p.level()), p.level().damageSources().playerAttack(p), 100000f);
 						for (net.minecraft.world.entity.Entity e : ((ServerLevel) p.level()).getAllEntities()) {
 							if (e != p && !(e instanceof net.minecraft.world.entity.item.ItemEntity) && e.distanceToSqr(p) < 60 * 60 && e instanceof net.minecraft.world.entity.LivingEntity) e.discard();
 						}
@@ -1624,20 +1638,20 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				server.runOnServer(s -> {
 					ServerPlayer p = player(s);
 					BlockPos at = p.blockPosition();
-					p.teleportTo(((ServerLevel) p.level()), at.getX() + 14.5, at.getY() + 3, at.getZ() - 1.5, java.util.Set.of(), 0f, 10f, true);
+					p.omni$teleportTo(((ServerLevel) p.level()), at.getX() + 14.5, at.getY() + 3, at.getZ() - 1.5, java.util.Set.of(), 0f, 10f, true);
 				});
 				server.runCommand("gamemode spectator @a");
 				context.waitTicks(30);
 				context.takeScreenshot("structure-shrine");
 				server.runOnServer(s -> {
 					ServerPlayer p = player(s);
-					p.teleportTo(((ServerLevel) p.level()), p.getX() + 78, p.getY() + 14, p.getZ() - 24, java.util.Set.of(), 0f, 25f, true);
+					p.omni$teleportTo(((ServerLevel) p.level()), p.getX() + 78, p.getY() + 14, p.getZ() - 24, java.util.Set.of(), 0f, 25f, true);
 				});
 				context.waitTicks(40);
 				context.takeScreenshot("structure-lairs");
 				server.runOnServer(s -> {
 					ServerPlayer p = player(s);
-					p.teleportTo(((ServerLevel) p.level()), p.getX() - 60.5 + 6, p.getY() - 14, p.getZ() + 24 + 5, java.util.Set.of(), 0f, 5f, true);
+					p.omni$teleportTo(((ServerLevel) p.level()), p.getX() - 60.5 + 6, p.getY() - 14, p.getZ() + 24 + 5, java.util.Set.of(), 0f, 5f, true);
 				});
 				context.waitTicks(40);
 				context.takeScreenshot("structure-lair-door");
@@ -1827,9 +1841,14 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			});
 			context.getInput().setCursorPos(at[0], at[1]);
 			context.waitTicks(3);
+			long t0 = System.currentTimeMillis();
+			for (int i = 0; i < 300 && "0".equals(context.computeOnClient(c -> regionCount(c.screen))); i++) context.waitTicks(1);
+			System.out.println("[omnispell-test] book laid out after " + (System.currentTimeMillis() - t0) + " ms; hud frames " + com.omnispell.test.shim.Threads.hudFrames);
 			context.getInput().pressMouse(0);
 			context.waitTicks(3);
-			check(context.computeOnClient(c -> BookScreen.currentTab()) == 3, "a left click on the Guide tab opens it (tab is " + context.computeOnClient(c -> BookScreen.currentTab()) + ")");
+			check(context.computeOnClient(c -> BookScreen.currentTab()) == 3, "a left click on the Guide tab opens it (tab is " + context.computeOnClient(c -> BookScreen.currentTab()) + ", screen "
+					+ context.computeOnClient(c -> c.screen == null ? "none" : c.screen.getClass().getName() + " " + c.screen.width + "x" + c.screen.height
+					+ " scale " + c.getWindow().getGuiScale() + " fps " + c.getFps() + " overlay " + c.getOverlay() + " noRender " + c.noRender + " screenFrames " + com.omnispell.test.shim.Threads.screenFrames + " hudFrames " + com.omnispell.test.shim.Threads.hudFrames + " regions " + regionCount(c.screen)) + ", clicked " + at[0] + "," + at[1] + ")");
 			context.runOnClient(c -> c.setScreen(null));
 			context.waitTicks(5);
 
@@ -1839,9 +1858,9 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				ServerPlayer p = player(s);
 				ServerLevel level = ((ServerLevel) p.level());
 				BlockPos feet = p.blockPosition();
-				p.teleportTo(level, feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
+				p.omni$teleportTo(level, feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
 				Zombie z = EntityType.ZOMBIE.create(level);
-				z.snapTo(feet.getX() + 0.5, feet.getY(), feet.getZ() + 5.5, 180f, 0f);
+				z.omni$snapTo(feet.getX() + 0.5, feet.getY(), feet.getZ() + 5.5, 180f, 0f);
 				z.setNoAi(true);
 				z.setPersistenceRequired();
 				z.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET)); // or daylight burns it
@@ -1900,7 +1919,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				if (zombie[0].isAlive()) zombie[0].discard();
 				BlockPos feet = p.blockPosition();
 				origin[0] = feet;
-				p.teleportTo(level, feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
+				p.omni$teleportTo(level, feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
 				for (BlockPos pos : BlockPos.betweenClosed(feet.offset(-2, -3, 1), feet.offset(2, -1, 12))) level.setBlockAndUpdate(pos.immutable(), Blocks.AIR.defaultBlockState());
 			});
 			context.waitTicks(10);
@@ -1937,7 +1956,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			// Turn away from the wall just raised: a teleport stops at the first thing in the way.
 			server.runOnServer(s -> {
 				ServerPlayer p = player(s);
-				p.teleportTo(((ServerLevel) p.level()), origin[0].getX() + 0.5, origin[0].getY(), origin[0].getZ() + 0.5, java.util.Set.of(), 180f, 0f, true);
+				p.omni$teleportTo(((ServerLevel) p.level()), origin[0].getX() + 0.5, origin[0].getY(), origin[0].getZ() + 0.5, java.util.Set.of(), 180f, 0f, true);
 			});
 			context.waitTicks(10);
 			cast(context, 1);
@@ -1984,7 +2003,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				for (BlockPos pos : BlockPos.betweenClosed(b.offset(-3, 0, 2), b.offset(3, 4, 8))) level.setBlockAndUpdate(pos, stone);
 				level.setBlockAndUpdate(b.offset(0, 1, 4), net.minecraft.world.level.block.Blocks.DIAMOND_ORE.defaultBlockState());
 				for (BlockPos pos : BlockPos.betweenClosed(b.offset(-2, -1, -5), b.offset(2, -1, -2))) level.setBlockAndUpdate(pos, net.minecraft.world.level.block.Blocks.WATER.defaultBlockState());
-				p.teleportTo(level, b.getX() + 0.5, b.getY(), b.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
+				p.omni$teleportTo(level, b.getX() + 0.5, b.getY(), b.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
 			});
 			context.waitTicks(10);
 			cast(context, 0);
@@ -1998,7 +2017,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				check(level.getBlockState(b.offset(0, 1, 4)).is(net.minecraft.world.level.block.Blocks.DIAMOND_ORE), "carving leaves ore standing");
 				check(!level.getBlockState(b.offset(0, -1, 4)).isAir(), "carving level leaves the floor");
 				check(!level.getBlockState(b.offset(0, 1, 8)).isAir(), "a tier 1 tunnel stops after five blocks");
-				p.teleportTo(level, b.getX() + 0.5, b.getY(), b.getZ() + 0.5, java.util.Set.of(), 180f, 40f, true);
+				p.omni$teleportTo(level, b.getX() + 0.5, b.getY(), b.getZ() + 0.5, java.util.Set.of(), 180f, 40f, true);
 			});
 			context.waitTicks(10);
 			cast(context, 1);
@@ -2014,7 +2033,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 					if (level.getBlockState(pos).is(net.minecraft.world.level.block.Blocks.GRASS_BLOCK)) grass++;
 				}
 				check(water <= 4 && grass >= 12, "mending covered the water with grass (" + grass + " grass, " + water + " water left)");
-				p.teleportTo(level, b.getX() + 0.5, b.getY(), b.getZ() + 0.5, java.util.Set.of(), 90f, 0f, true);
+				p.omni$teleportTo(level, b.getX() + 0.5, b.getY(), b.getZ() + 0.5, java.util.Set.of(), 90f, 0f, true);
 			});
 			context.waitTicks(10);
 			cast(context, 2);
@@ -2031,11 +2050,11 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				ItemStack wand = p.getMainHandItem();
 				WandItem.select(wand, 4);
 				Zombie z = EntityType.ZOMBIE.create(level);
-				z.snapTo(b.getX() + 0.5, b.getY(), b.getZ() - 5.5, 0f, 0f);
+				z.omni$snapTo(b.getX() + 0.5, b.getY(), b.getZ() - 5.5, 0f, 0f);
 				z.setNoAi(true);
 				z.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET));
 				level.addFreshEntity(z);
-				p.teleportTo(level, b.getX() + 0.5, b.getY(), b.getZ() + 0.5, java.util.Set.of(), 180f, 0f, true);
+				p.omni$teleportTo(level, b.getX() + 0.5, b.getY(), b.getZ() + 0.5, java.util.Set.of(), 180f, 0f, true);
 				p.setYRot(180f);
 				p.setXRot(0f);
 				PlayerStore.get(p).mana[com.omnispell.player.ManaPool.FORCE.ordinal()] = 6;
@@ -2067,7 +2086,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				check(pillar != null && "pillar".equals(pillar.toggle) && com.omnispell.spell.ExploreEffects.cast(new com.omnispell.spell.Cast(p, wand, pillar)), "Earth + Ascend + Transportation is a pillar");
 				check(p.getY() >= yBefore + 4.9 && level.getBlockState(b).is(net.minecraft.world.level.block.Blocks.DIRT), "the pillar lifted the caster five blocks on dirt (rose " + (p.getY() - yBefore) + ")");
 				for (int h = 0; h < 6; h++) level.setBlockAndUpdate(b.above(h), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
-				p.teleportTo(level, b.getX() + 0.5, b.getY(), b.getZ() + 0.5, java.util.Set.of(), 180f, 0f, true);
+				p.omni$teleportTo(level, b.getX() + 0.5, b.getY(), b.getZ() + 0.5, java.util.Set.of(), 180f, 0f, true);
 				PlayerStore.get(p).pending = null;
 
 				// Launch: Air + Envelop + Liberation throws the caster upward.
@@ -2113,7 +2132,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				check(clod != null && "clod".equals(clod.toggle) && com.omnispell.spell.ExploreEffects.cast(new com.omnispell.spell.Cast(p, wand, clod)) && p.getY() > clodY + 0.9
 						&& level.getBlockState(b).is(net.minecraft.world.level.block.Blocks.DIRT), "Earth alone sets a dirt block underfoot and lifts the caster (rose " + (p.getY() - clodY) + ")");
 				level.setBlockAndUpdate(b, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
-				p.teleportTo(level, b.getX() + 0.5, b.getY(), b.getZ() + 0.5, java.util.Set.of(), 180f, 0f, true);
+				p.omni$teleportTo(level, b.getX() + 0.5, b.getY(), b.getZ() + 0.5, java.util.Set.of(), 180f, 0f, true);
 				com.omnispell.spell.SpellCrafting.craft(p, "exploration", java.util.List.of("base:Air"));
 				com.omnispell.spell.Spell gust = PlayerStore.get(p).pending;
 				PlayerStore.get(p).pending = null;
@@ -2124,7 +2143,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				PlayerStore.get(p).pending = null;
 				// A vortex takes hold of a creature.
 				Zombie spun = EntityType.ZOMBIE.create(level);
-				spun.snapTo(b.getX() + 3.5, b.getY(), b.getZ() - 3.5, 0f, 0f);
+				spun.omni$snapTo(b.getX() + 3.5, b.getY(), b.getZ() - 3.5, 0f, 0f);
 				spun.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET));
 				level.addFreshEntity(spun);
 				com.omnispell.spell.Terraform.vortex(level, p, spun, 3);
@@ -2145,11 +2164,11 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				blade.code.element = "fire";
 				check(com.omnispell.spell.Weapons.cast(new com.omnispell.spell.Cast(p, wand, blade)) && com.omnispell.spell.Weapons.imbued(p), "a Sword attack spell makes the wand a weapon");
 				Zombie dummy = EntityType.ZOMBIE.create(level);
-				dummy.snapTo(b.getX() + 0.5, b.getY(), b.getZ() - 2.0, 0f, 0f);
+				dummy.omni$snapTo(b.getX() + 0.5, b.getY(), b.getZ() - 2.0, 0f, 0f);
 				dummy.setNoAi(true);
 				dummy.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET));
 				level.addFreshEntity(dummy);
-				p.teleportTo(level, b.getX() + 0.5, b.getY(), b.getZ() + 0.5, java.util.Set.of(), 180f, 10f, true);
+				p.omni$teleportTo(level, b.getX() + 0.5, b.getY(), b.getZ() + 0.5, java.util.Set.of(), 180f, 10f, true);
 				p.setYRot(180f);
 				p.setXRot(10f);
 				com.omnispell.spell.Casting.primary(p, wand);
@@ -2190,7 +2209,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				check(fullVeil != null && "invisibility".equals(fullVeil.toggle) && com.omnispell.spell.ExploreEffects.cast(new com.omnispell.spell.Cast(p, wand, fullVeil))
 						&& com.omnispell.spell.Shroud.active(p), "a Maxima invisibility shrouds armour and held items too");
 				Zombie hunter = EntityType.ZOMBIE.create(level);
-				hunter.snapTo(p.getX() + 3, p.getY(), p.getZ(), 0f, 0f);
+				hunter.omni$snapTo(p.getX() + 3, p.getY(), p.getZ(), 0f, 0f);
 				hunter.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET));
 				level.addFreshEntity(hunter);
 				hunter.setTarget(p);
@@ -2246,7 +2265,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				com.omnispell.spell.Spell fireStrike = PlayerStore.get(p).pending;
 				PlayerStore.get(p).pending = null;
 				var cow = EntityType.COW.create(level);
-				cow.snapTo(b.getX() + 0.5, b.getY(), b.getZ() - 3.5, 0f, 0f);
+				cow.omni$snapTo(b.getX() + 0.5, b.getY(), b.getZ() - 3.5, 0f, 0f);
 				cow.setNoAi(true);
 				cow.setHealth(1f);
 				level.addFreshEntity(cow);
@@ -2311,7 +2330,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 					var iceCow = EntityType.COW.create(level);
 					BlockPos icePos = b.offset(6, 0, 6);
 					for (BlockPos clear : BlockPos.betweenClosed(icePos.offset(-2, 0, -2), icePos.offset(2, 3, 2))) level.setBlock(clear, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
-					iceCow.snapTo(icePos.getX() + 0.5, icePos.getY(), icePos.getZ() + 0.5, 0f, 0f);
+					iceCow.omni$snapTo(icePos.getX() + 0.5, icePos.getY(), icePos.getZ() + 0.5, 0f, 0f);
 					iceCow.setNoAi(true);
 					level.addFreshEntity(iceCow);
 					com.omnispell.spell.Cast frostCast = new com.omnispell.spell.Cast(p, WandItem.create("oak", "flint"), frost);
@@ -2457,7 +2476,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 
 					p.getInventory().setItem(p.getInventory().selected, WandItem.create("oak", "wither_skeleton_skull"));
 					var witherCow = EntityType.COW.create(level);
-					witherCow.snapTo(b.getX() + 0.5, b.getY(), b.getZ() + 3.5, 0f, 0f);
+					witherCow.omni$snapTo(b.getX() + 0.5, b.getY(), b.getZ() + 3.5, 0f, 0f);
 					witherCow.setNoAi(true);
 					level.addFreshEntity(witherCow);
 					com.omnispell.item.CoreAbilities.onStrike(p, witherCow, 2f, false, true);
@@ -2481,7 +2500,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 						}
 						check("blood".equals(com.omnispell.item.WandParts.wood("bone").element) && "minecraft:end_rod".equals(com.omnispell.item.WandParts.wood("end_rod").item), "a bone wand favours blood, an end rod wand is made of end rods");
 						var sweepCow = EntityType.COW.create(level);
-						sweepCow.snapTo(b.getX() + 0.5, b.getY(), b.getZ() + 3.5, 0f, 0f);
+						sweepCow.omni$snapTo(b.getX() + 0.5, b.getY(), b.getZ() + 3.5, 0f, 0f);
 						sweepCow.setNoAi(true);
 						level.addFreshEntity(sweepCow);
 						p.getInventory().setItem(p.getInventory().selected, WandItem.create("oak", "pufferfish"));
@@ -2547,7 +2566,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 					// The ravager horn: struck, you roar back, and the foes around you are stunned.
 					p.getInventory().setItem(p.getInventory().selected, WandItem.create("oak", "ravager_horn"));
 					var roared = EntityType.ZOMBIE.create(level);
-					roared.snapTo(p.getX() + 2, p.getY(), p.getZ(), 0f, 0f);
+					roared.omni$snapTo(p.getX() + 2, p.getY(), p.getZ(), 0f, 0f);
 					roared.setNoAi(true);
 					level.addFreshEntity(roared);
 					com.omnispell.item.CoreAbilities.afterHurt(p, level.damageSources().mobAttack(roared), 2f);
@@ -2566,7 +2585,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 					com.omnispell.item.CoreAbilities.afterHurt(p, level.damageSources().mobAttack(roared), 2f);
 					check(p.position().distanceTo(stoodAt) > 3, "a blow that leaves you badly hurt blinks you away (" + String.format("%.1f", p.position().distanceTo(stoodAt)) + " blocks)");
 					p.setHealth(p.getMaxHealth());
-					p.teleportTo(level, stoodAt.x, stoodAt.y, stoodAt.z, java.util.Set.of(), p.getYRot(), p.getXRot(), true);
+					p.omni$teleportTo(level, stoodAt.x, stoodAt.y, stoodAt.z, java.util.Set.of(), p.getYRot(), p.getXRot(), true);
 					// The bottle o' enchanting: experience gathered refills mana, and kills give more of it.
 					p.getInventory().setItem(p.getInventory().selected, WandItem.create("oak", "experience_bottle"));
 					com.omnispell.item.CoreAbilities.everySecond(p);
@@ -2634,7 +2653,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				for (int lv = 1; lv <= 5 && allLevels; lv++) allLevels &= arcanistTrades.get(lv) != null && arcanistTrades.get(lv).length > 0;
 				check(allLevels, "the Arcanist has trades for all five levels");
 				var keeper = EntityType.VILLAGER.create(level);
-				keeper.snapTo(b.getX() + 4.5, b.getY(), b.getZ() - 6.5, 0f, 0f);
+				keeper.omni$snapTo(b.getX() + 4.5, b.getY(), b.getZ() - 6.5, 0f, 0f);
 				keeper.setNoAi(true);
 				level.addFreshEntity(keeper);
 				keeper.setVillagerData(keeper.getVillagerData().setProfession(com.omnispell.world.Arcanist.ARCANIST));
@@ -2730,7 +2749,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 
 				// Air-walk: hardened air underfoot for as long as Phase mana lasts.
 				PlayerStore.get(p).mana[com.omnispell.player.ManaPool.PHASE.ordinal()] = 5;
-				p.teleportTo(((ServerLevel) p.level()), site[0].getX() + 0.5, site[0].getY() + 12, site[0].getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
+				p.omni$teleportTo(((ServerLevel) p.level()), site[0].getX() + 0.5, site[0].getY() + 12, site[0].getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
 			});
 			context.waitTicks(9);
 			server.runOnServer(s -> com.omnispell.player.AirWalk.toggle(player(s)));
@@ -2760,9 +2779,9 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				// Clear whatever earlier checks left standing on the firing line.
 				for (BlockPos pos : BlockPos.betweenClosed(feet.offset(-3, 0, -2), feet.offset(3, 8, 10))) level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
 				for (BlockPos pos : BlockPos.betweenClosed(feet.offset(-3, -1, -2), feet.offset(3, -1, 10))) level.setBlockAndUpdate(pos, Blocks.GRASS_BLOCK.defaultBlockState());
-				p.teleportTo(level, feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, java.util.Set.of(), 0f, 5f, true);
+				p.omni$teleportTo(level, feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, java.util.Set.of(), 0f, 5f, true);
 				Zombie z = EntityType.ZOMBIE.create(level);
-				z.snapTo(feet.getX() + 0.5, feet.getY(), feet.getZ() + 7.5, 180f, 0f);
+				z.omni$snapTo(feet.getX() + 0.5, feet.getY(), feet.getZ() + 7.5, 180f, 0f);
 				z.setNoAi(true);
 				z.setPersistenceRequired();
 				z.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(500);
@@ -2784,7 +2803,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			server.runOnServer(s -> {
 				zombie[0].discard();
 				ServerPlayer p = player(s);
-				p.teleportTo(((ServerLevel) p.level()), origin[0].getX() + 0.5, origin[0].getY(), origin[0].getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
+				p.omni$teleportTo(((ServerLevel) p.level()), origin[0].getX() + 0.5, origin[0].getY(), origin[0].getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
 				p.getInventory().setItem(3, ItemStack.EMPTY);
 			});
 			context.getInput().pressKey(options -> options.keyHotbarSlots[1]);
@@ -2830,7 +2849,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				for (BlockPos pos : BlockPos.betweenClosed(c0.offset(-6, -2, -6), c0.offset(6, -1, 6))) level.setBlockAndUpdate(pos, Blocks.DIRT.defaultBlockState());
 				for (BlockPos pos : BlockPos.betweenClosed(c0.offset(-6, 0, -6), c0.offset(6, 4, 6))) level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
 				var cow = EntityType.COW.create(level);
-				cow.snapTo(c0.getX() + 0.5, c0.getY(), c0.getZ() + 0.5, 0f, 0f);
+				cow.omni$snapTo(c0.getX() + 0.5, c0.getY(), c0.getZ() + 0.5, 0f, 0f);
 				cow.setNoAi(true);
 				cow.setOnGround(true);
 				level.addFreshEntity(cow);
@@ -2842,13 +2861,13 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				check(turned >= 9 && level.getBlockState(c0.below()).is(Blocks.GRAVEL) && caught == 1, "quicksand turns " + turned + " blocks of ground to gravel and catches the cow (" + caught + ")");
 				// A black hole beside a second cow.
 				var cow2 = EntityType.COW.create(level);
-				cow2.snapTo(c0.getX() + 5.5, c0.getY(), c0.getZ() + 0.5, 0f, 0f);
+				cow2.omni$snapTo(c0.getX() + 5.5, c0.getY(), c0.getZ() + 0.5, 0f, 0f);
 				level.addFreshEntity(cow2);
 				sinker[1] = cow2;
 				com.omnispell.spell.Rifts.blackHole(new com.omnispell.spell.Cast(p, WandItem.create("oak", "flint"), hole), Vec3.atBottomCenterOf(c0.offset(1, 0, 0)), 2, 1.0, 1.0, 0x8020C0);
 				// A vacuum beside a third creature, well away from the hole.
 				var gasp = EntityType.PIG.create(level);
-				gasp.snapTo(c0.getX() - 20.5, c0.getY() + 1, c0.getZ() + 0.5, 0f, 0f);
+				gasp.omni$snapTo(c0.getX() - 20.5, c0.getY() + 1, c0.getZ() + 0.5, 0f, 0f);
 				level.addFreshEntity(gasp);
 				int airBefore = gasp.getAirSupply();
 				com.omnispell.spell.Rifts.vacuum(new com.omnispell.spell.Cast(p, WandItem.create("oak", "flint"), vac), new Vec3(c0.getX() - 16.5, c0.getY(), c0.getZ() + 0.5), 2, 1.0);
@@ -2901,9 +2920,9 @@ public class OmnispellClientTest implements FabricClientGameTest {
 					BlockPos spot = home.offset(-24 + (i % 4) * 16, 0, 50 + (i / 4) * 16);
 					for (BlockPos pos : BlockPos.betweenClosed(spot.offset(-6, -1, -6), spot.offset(6, -1, 6))) level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
 					for (BlockPos pos : BlockPos.betweenClosed(spot.offset(-6, 0, -6), spot.offset(6, 6, 6))) level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
-					p.teleportTo(level, spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
+					p.omni$teleportTo(level, spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
 					var cow = EntityType.COW.create(level);
-					cow.snapTo(spot.getX() + 0.5, spot.getY(), spot.getZ() + 4.5, 0f, 0f);
+					cow.omni$snapTo(spot.getX() + 0.5, spot.getY(), spot.getZ() + 4.5, 0f, 0f);
 					cow.setNoAi(true);
 					cow.setOnGround(true);
 					level.addFreshEntity(cow);
@@ -2915,7 +2934,8 @@ public class OmnispellClientTest implements FabricClientGameTest {
 					sp.tier = 5;
 					sp.element = com.omnispell.data.WordBank.word(wonders[i][1]).explore;
 					com.omnispell.spell.Cast wc = new com.omnispell.spell.Cast(p, WandItem.create("oak", "flint"), sp);
-					check(com.omnispell.spell.Wonders.cast(wc, wonders[i][0]), wonders[i][0] + " is cast");
+					check(com.omnispell.spell.Wonders.cast(wc, wonders[i][0]), wonders[i][0] + " is cast (cow removed " + cow.isRemoved() + " " + cow.getRemovalReason()
+							+ ", cow at " + cow.position() + ", player at " + p.position() + ", entities near " + level.getEntities(p, p.getBoundingBox().inflate(8)) + ")");
 				}
 			});
 			context.waitTicks(50);
@@ -2928,7 +2948,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 					if (cow.isAlive()) cow.discard();
 				}
 				ServerPlayer p = player(s);
-				p.teleportTo(((ServerLevel) p.level()), homeAt[0].x, homeAt[0].y, homeAt[0].z, java.util.Set.of(), 0f, 0f, true);
+				p.omni$teleportTo(((ServerLevel) p.level()), homeAt[0].x, homeAt[0].y, homeAt[0].z, java.util.Set.of(), 0f, 0f, true);
 			});
 			context.waitTicks(5);
 			BlockPos[] vat = new BlockPos[1];
@@ -3046,8 +3066,8 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				check(brew != null && brew.splash, "a weaponized brew is a potion for throwing");
 				Zombie z = EntityType.ZOMBIE.create(level);
 				BlockPos feet = p.blockPosition();
-				p.teleportTo(level, feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
-				z.snapTo(feet.getX() + 0.5, feet.getY(), feet.getZ() + 5.5, 180f, 0f);
+				p.omni$teleportTo(level, feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
+				z.omni$snapTo(feet.getX() + 0.5, feet.getY(), feet.getZ() + 5.5, 180f, 0f);
 				z.setNoAi(true);
 				z.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET));
 				level.addFreshEntity(z);
@@ -3240,7 +3260,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				check(mob.getMaxHealth() == 25.0f, "Vitality 3 gives 25 health (has " + mob.getMaxHealth() + ")");
 				check(com.omnispell.familiar.Familiars.spiritPercent(p) == 6.0, "Spirit 4 refills mana 6% faster");
 				Zombie z = EntityType.ZOMBIE.create(level);
-				z.snapTo(feet.getX() + 0.5, feet.getY(), feet.getZ() + 4.5, 180f, 0f);
+				z.omni$snapTo(feet.getX() + 0.5, feet.getY(), feet.getZ() + 4.5, 180f, 0f);
 				z.setNoAi(true);
 				z.setPersistenceRequired();
 				z.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET));
@@ -3257,7 +3277,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				var mob = com.omnispell.familiar.Familiars.familiarOf(p);
 				check(mob != null && mob.isAlive(), "the familiar is still with its owner");
 				float healthBefore = mob.getHealth();
-				mob.hurtServer(((ServerLevel) p.level()), p.damageSources().playerAttack(p), 5f);
+				mob.omni$hurtServer(((ServerLevel) p.level()), p.damageSources().playerAttack(p), 5f);
 				check(mob.getHealth() == healthBefore, "its owner cannot hurt it");
 				com.omnispell.familiar.Familiars.pocket(p, mob, 0);
 				boolean carried = false;
@@ -3285,19 +3305,19 @@ public class OmnispellClientTest implements FabricClientGameTest {
 					body.setSpecies(species.id());
 					body.setNoAi(true);
 					body.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.SCALE).setBaseValue(species.scale());
-					body.snapTo(b.getX() - 6.5 + n * 1.9, b.getY(), b.getZ() - 7.5, 20f, 0f);
+					body.omni$snapTo(b.getX() - 6.5 + n * 1.9, b.getY(), b.getZ() - 7.5, 20f, 0f);
 					body.setYBodyRot(20f);
 					body.setYHeadRot(20f);
 					level.addFreshEntity(body);
 					parade.add(body);
 					n++;
 				}
-				p.teleportTo(level, b.getX() + 0.5, b.getY(), b.getZ() - 1.5, java.util.Set.of(), 180f, 12f, true);
+				p.omni$teleportTo(level, b.getX() + 0.5, b.getY(), b.getZ() - 1.5, java.util.Set.of(), 180f, 12f, true);
 			});
-			server.runOnServer(s -> player(s).teleportTo(((ServerLevel) player(s).level()), ruinSites[0].getX() + 6.5, ruinSites[0].getY() + 4, ruinSites[0].getZ() + 6.5, java.util.Set.of(), 135f, 25f, true));
+			server.runOnServer(s -> player(s).omni$teleportTo(((ServerLevel) player(s).level()), ruinSites[0].getX() + 6.5, ruinSites[0].getY() + 4, ruinSites[0].getZ() + 6.5, java.util.Set.of(), 135f, 25f, true));
 			context.waitTicks(30);
 			context.takeScreenshot("29c-forest-gate-ruin");
-			server.runOnServer(s -> player(s).teleportTo(((ServerLevel) player(s).level()), ruinSites[1].getX() + 7.5, ruinSites[1].getY() + 3, ruinSites[1].getZ() + 0.5, java.util.Set.of(), 90f, 15f, true));
+			server.runOnServer(s -> player(s).omni$teleportTo(((ServerLevel) player(s).level()), ruinSites[1].getX() + 7.5, ruinSites[1].getY() + 3, ruinSites[1].getZ() + 0.5, java.util.Set.of(), 90f, 15f, true));
 			context.waitTicks(30);
 			context.takeScreenshot("29d-sky-portal-ruin");
 			context.waitTicks(30);
@@ -3351,7 +3371,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				BlockPos villageWell = com.omnispell.world.Arcanist.placeWell(level, b);
 				check(villageWell != null && level.getBlockState(villageWell).is(OmniItems.ARCANE_WELL), "a village well finds a place in the open");
 				var villager = EntityType.VILLAGER.create(level);
-				villager.snapTo(b.getX() + 5.5, b.getY(), b.getZ() + 5.5, 0f, 0f);
+				villager.omni$snapTo(b.getX() + 5.5, b.getY(), b.getZ() + 5.5, 0f, 0f);
 				villager.setPersistenceRequired();
 				level.addFreshEntity(villager);
 				seeker[0] = villager;
@@ -3362,7 +3382,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			}
 			server.runOnServer(s -> {
 				check(seeker[0].getVillagerData().getProfession() == com.omnispell.world.Arcanist.ARCANIST, "an unemployed villager takes up the Arcane Well and becomes an Arcanist (is " + seeker[0].getVillagerData().getProfession().name() + ")");
-				player(s).teleportTo(((ServerLevel) player(s).level()), seeker[0].getX() + 3, seeker[0].getY(), seeker[0].getZ() + 3, java.util.Set.of(), 135f, 10f, true);
+				player(s).omni$teleportTo(((ServerLevel) player(s).level()), seeker[0].getX() + 3, seeker[0].getY(), seeker[0].getZ() + 3, java.util.Set.of(), 135f, 10f, true);
 			});
 			server.runOnServer(s -> {
 				ItemStack hat = new ItemStack(OmniItems.WIZARD_HAT);
@@ -3370,7 +3390,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				player(s).getInventory().setItem(5, hat.copy());
 				for (int k = 0; k < 2; k++) {
 					Zombie model = EntityType.ZOMBIE.create(player(s).level());
-					model.snapTo(seeker[0].getX() + 1.6 - k * 3.4, seeker[0].getY(), seeker[0].getZ() - 1.0, 150f + k * 60f, 0f);
+					model.omni$snapTo(seeker[0].getX() + 1.6 - k * 3.4, seeker[0].getY(), seeker[0].getZ() - 1.0, 150f + k * 60f, 0f);
 					model.setNoAi(true);
 					model.setYHeadRot(150f + k * 60f);
 					ItemStack worn = hat.copy();
@@ -3449,14 +3469,14 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				}
 				p.setYRot(0f);
 				var conjZombie = EntityType.ZOMBIE.create(level);
-				conjZombie.snapTo(conjAt.getX() + 0.5, conjAt.getY(), conjAt.getZ() + 9.5, 180f, 0f);
+				conjZombie.omni$snapTo(conjAt.getX() + 0.5, conjAt.getY(), conjAt.getZ() + 9.5, 180f, 0f);
 				conjZombie.setNoAi(true);
 				conjZombie.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.FIRE_RESISTANCE, 2000, 0));
 				level.addFreshEntity(conjZombie);
 				conjPrey[0] = conjZombie;
-				p.hurtServer(level, level.damageSources().mobAttack(conjZombie), 0.01f); // the zombie "hit" the caster, so the creatures know their foe
+				p.omni$hurtServer(level, level.damageSources().mobAttack(conjZombie), 0.01f); // the zombie "hit" the caster, so the creatures know their foe
 				casterHealth[0] = p.getHealth();
-				p.teleportTo(level, conjAt.getX() + 0.5, conjAt.getY(), conjAt.getZ() - 3.5, java.util.Set.of(), 0f, 10f, true);
+				p.omni$teleportTo(level, conjAt.getX() + 0.5, conjAt.getY(), conjAt.getZ() - 3.5, java.util.Set.of(), 0f, 10f, true);
 			});
 			context.runOnClient(c -> c.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
 			context.waitTicks(25);
@@ -3493,7 +3513,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				com.omnispell.spell.Casting.cast(p, shieldWand, 0);
 				check(com.omnispell.spell.Wards.active(p) && p.getAbsorptionAmount() > 0 && p.hasEffect(MobEffects.FIRE_RESISTANCE), "casting it raises a fire ward with its hearts (" + p.getAbsorptionAmount() + " absorption)");
 				var z = EntityType.ZOMBIE.create(level);
-				z.snapTo(p.getX() + 1.2, p.getY(), p.getZ(), 90f, 0f);
+				z.omni$snapTo(p.getX() + 1.2, p.getY(), p.getZ(), 90f, 0f);
 				z.setNoAi(true);
 				level.addFreshEntity(z);
 				striker[0] = z;
@@ -3526,7 +3546,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				for (BlockPos pos : BlockPos.betweenClosed(netherLava.offset(-8, 0, -8), netherLava.offset(8, 6, 8))) nether.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
 				// a lava pool ahead of the player, 3 x 3, one deep
 				for (BlockPos pos : BlockPos.betweenClosed(netherLava.offset(-1, -1, 3), netherLava.offset(1, -1, 5))) nether.setBlockAndUpdate(pos, Blocks.LAVA.defaultBlockState());
-				p.teleportTo(nether, netherLava.getX() + 0.5, netherLava.getY(), netherLava.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
+				p.omni$teleportTo(nether, netherLava.getX() + 0.5, netherLava.getY(), netherLava.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
 				check(com.omnispell.spell.TempBlocks.scorching(nether, netherLava) && !com.omnispell.spell.TempBlocks.scorching(s.overworld(), BlockPos.containing(beforeNether[0])), "the Nether is scorching and the Overworld is not");
 			});
 			context.waitTicks(20);
@@ -3582,7 +3602,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 					if (nether.getBlockState(pos).is(Blocks.LAVA)) lava++;
 				}
 				check(left == 0 && lava >= 12, "after its time the ice melts back to lava (" + left + " ice left, " + lava + " lava)");
-				p.teleportTo(s.overworld(), beforeNether[0].x, beforeNether[0].y, beforeNether[0].z, java.util.Set.of(), 0f, 0f, true);
+				p.omni$teleportTo(s.overworld(), beforeNether[0].x, beforeNether[0].y, beforeNether[0].z, java.util.Set.of(), 0f, 0f, true);
 			});
 			context.waitTicks(20);
 
@@ -3687,7 +3707,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				// a gap to the north for the bridge to span
 				for (BlockPos pos : BlockPos.betweenClosed(field.offset(-5, -5, -22), field.offset(5, -1, -2))) level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
 				for (BlockPos pos : BlockPos.betweenClosed(field.offset(-5, -6, -22), field.offset(5, -6, -2))) level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
-				p.teleportTo(level, field.getX() + 0.5, field.getY(), field.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
+				p.omni$teleportTo(level, field.getX() + 0.5, field.getY(), field.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
 				int crowdBefore = level.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(20), com.omnispell.spell.Conjuring::isConjured).size();
 				com.omnispell.spell.Spell twoOrThree = new com.omnispell.spell.Spell();
 				twoOrThree.type = "conjuration";
@@ -3710,12 +3730,12 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				p.setYRot(-90f);
 				check(com.omnispell.spell.Conjuring.spawn(new com.omnispell.spell.Cast(p, testWand, archerSpell), "Frost Archer", 10, 20), "an archer is conjured");
 				var target = EntityType.ZOMBIE.create(level);
-				target.snapTo(field.getX() + 9.5, field.getY(), field.getZ() + 0.5, 90f, 0f);
+				target.omni$snapTo(field.getX() + 9.5, field.getY(), field.getZ() + 0.5, 90f, 0f);
 				target.setNoAi(true);
 				target.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.FIRE_RESISTANCE, 2000, 0));
 				level.addFreshEntity(target);
 				archerPrey[0] = target;
-				p.hurtServer(level, level.damageSources().mobAttack(target), 0.01f);
+				p.omni$hurtServer(level, level.damageSources().mobAttack(target), 0.01f);
 				for (var stray : level.getEntitiesOfClass(net.minecraft.world.entity.monster.Stray.class, p.getBoundingBox().inflate(20), com.omnispell.spell.Conjuring::isConjured)) {
 					check(stray.getMainHandItem().is(Items.BOW) && stray.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).is(Items.LEATHER_HELMET), "a frost archer is a stray with a bow and a cap against the sun");
 					break;
@@ -3741,7 +3761,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 
 				// Defense forms.
 				var dog = EntityType.WOLF.create(level);
-				dog.snapTo(field.getX() + 2.5, field.getY(), field.getZ() + 2.5, 0f, 0f);
+				dog.omni$snapTo(field.getX() + 2.5, field.getY(), field.getZ() + 2.5, 0f, 0f);
 				dog.tame(p);
 				dog.setNoAi(true);
 				level.addFreshEntity(dog);
@@ -3816,7 +3836,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				ServerPlayer p = player(s);
 				BlockPos field = BlockPos.containing(notesHome[0]).offset(60, 0, 0);
 				// stand back to the south-east and look over the bridge, the archers and the giant
-				p.teleportTo(((ServerLevel) p.level()), field.getX() + 6.5, field.getY() + 3, field.getZ() + 5.5, java.util.Set.of(), 150f, 22f, true);
+				p.omni$teleportTo(((ServerLevel) p.level()), field.getX() + 6.5, field.getY() + 3, field.getZ() + 5.5, java.util.Set.of(), 150f, 22f, true);
 			});
 			context.waitTicks(15);
 			context.takeScreenshot("34-conjured-bridge-and-warriors");
@@ -3827,7 +3847,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				check(shot, "the conjured archers shoot the zombie (health " + z.getHealth() + ")");
 				if (!z.isRemoved()) z.discard();
 				for (var e : player(s).level().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, player(s).getBoundingBox().inflate(40), com.omnispell.spell.Conjuring::isConjured)) com.omnispell.spell.Summons.dismiss(e);
-				player(s).teleportTo(((ServerLevel) player(s).level()), notesHome[0].x, notesHome[0].y, notesHome[0].z, java.util.Set.of(), 0f, 0f, true);
+				player(s).omni$teleportTo(((ServerLevel) player(s).level()), notesHome[0].x, notesHome[0].y, notesHome[0].z, java.util.Set.of(), 0f, 0f, true);
 			});
 			context.waitTicks(10);
 
@@ -3878,12 +3898,12 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				BlockPos field = BlockPos.containing(cHome[0]).offset(-60, 0, 0);
 				for (BlockPos pos : BlockPos.betweenClosed(field.offset(-10, -1, -10), field.offset(10, -1, 10))) level.setBlockAndUpdate(pos, Blocks.GRASS_BLOCK.defaultBlockState());
 				for (BlockPos pos : BlockPos.betweenClosed(field.offset(-10, 0, -10), field.offset(10, 18, 10))) level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
-				p.teleportTo(level, field.getX() + 0.5, field.getY(), field.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
+				p.omni$teleportTo(level, field.getX() + 0.5, field.getY(), field.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
 				var weak = EntityType.ZOMBIE.create(level);
-				weak.snapTo(field.getX() + 3.5, field.getY(), field.getZ() + 0.5, 0f, 0f);
+				weak.omni$snapTo(field.getX() + 3.5, field.getY(), field.getZ() + 0.5, 0f, 0f);
 				level.addFreshEntity(weak);
 				var strong = EntityType.RAVAGER.create(level);
-				strong.snapTo(field.getX() - 4.5, field.getY(), field.getZ() + 0.5, 0f, 0f);
+				strong.omni$snapTo(field.getX() - 4.5, field.getY(), field.getZ() + 0.5, 0f, 0f);
 				level.addFreshEntity(strong);
 				swayed[0] = weak;
 				swayed[1] = strong;
@@ -3909,7 +3929,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, Vec3.atCenterOf(field.offset(0, -1, 4)));
 				check(com.omnispell.spell.Mines.cast(new com.omnispell.spell.Cast(p, WandItem.create("oak", "flint"), fireBed), "mine"), "a fire mine is set");
 				var walker = EntityType.ZOMBIE.create(level);
-				walker.snapTo(field.getX() + 0.5, field.getY(), field.getZ() + 4.5, 0f, 0f);
+				walker.omni$snapTo(field.getX() + 0.5, field.getY(), field.getZ() + 4.5, 0f, 0f);
 				walker.setNoAi(true);
 				walker.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.FIRE_RESISTANCE, 400, 0));
 				level.addFreshEntity(walker);
@@ -3923,7 +3943,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, Vec3.atCenterOf(field.offset(5, -1, 0)));
 				com.omnispell.spell.Mines.cast(new com.omnispell.spell.Cast(p, WandItem.create("oak", "flint"), waterBed), "mine");
 				var pig = EntityType.PIG.create(level);
-				pig.snapTo(field.getX() + 5.5, field.getY() + 16, field.getZ() + 0.5, 0f, 0f);
+				pig.omni$snapTo(field.getX() + 5.5, field.getY() + 16, field.getZ() + 0.5, 0f, 0f);
 				level.addFreshEntity(pig);
 				mineVictims[1] = pig;
 				dropFrom[0] = pig.getHealth();
@@ -3936,7 +3956,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, Vec3.atCenterOf(field.offset(-8, 0, 0)));
 				com.omnispell.spell.Mines.cast(new com.omnispell.spell.Cast(p, WandItem.create("oak", "flint"), wireSpell), "tripwire");
 				var crosser = EntityType.ZOMBIE.create(level);
-				crosser.snapTo(field.getX() - 3.5, field.getY(), field.getZ() + 0.5, 0f, 0f);
+				crosser.omni$snapTo(field.getX() - 3.5, field.getY(), field.getZ() + 0.5, 0f, 0f);
 				crosser.setNoAi(true);
 				level.addFreshEntity(crosser);
 				mineVictims[2] = crosser;
@@ -3950,7 +3970,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				var crosser = mineVictims[2];
 				check(crosser.isRemoved() || crosser.getHealth() < crosser.getMaxHealth(), "the tripwire shocks the zombie standing across it (health " + crosser.getHealth() + ")");
 				for (var e : mineVictims) if (!e.isRemoved()) e.discard();
-				player(s).teleportTo(((ServerLevel) player(s).level()), cHome[0].x, cHome[0].y, cHome[0].z, java.util.Set.of(), 0f, 0f, true);
+				player(s).omni$teleportTo(((ServerLevel) player(s).level()), cHome[0].x, cHome[0].y, cHome[0].z, java.util.Set.of(), 0f, 0f, true);
 				// A wand named on an anvil: its name shows above the spell bar, clear of it.
 				ItemStack named = WandItem.create("oak", "flint");
 				named.set(DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Brawler's Wand"));
@@ -3971,12 +3991,12 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				for (BlockPos pos : BlockPos.betweenClosed(sgArena.offset(-12, 0, -6), sgArena.offset(12, 6, 16))) sgLevel.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
 				// a stone wall twelve blocks out: the surge carries what it catches up to it, and no further
 				for (BlockPos pos : BlockPos.betweenClosed(sgArena.offset(-6, 0, 12), sgArena.offset(6, 3, 12))) sgLevel.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
-				p.teleportTo(sgLevel, sgArena.getX() + 0.5, sgArena.getY(), sgArena.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
+				p.omni$teleportTo(sgLevel, sgArena.getX() + 0.5, sgArena.getY(), sgArena.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
 				p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, Vec3.atCenterOf(sgArena.offset(0, 1, 8)));
 				// two zombies and a tamed wolf in its path, and a cow off to the side for the crumbling earth
 				for (int i = 0; i < 4; i++) {
 					net.minecraft.world.entity.Mob sgA = i < 2 ? EntityType.ZOMBIE.create(sgLevel) : i == 2 ? EntityType.WOLF.create(sgLevel) : EntityType.COW.create(sgLevel);
-					sgA.snapTo(sgArena.getX() + (i == 0 ? 0.5 : i == 1 ? 2.5 : i == 2 ? -1.5 : -9.5), sgArena.getY(), sgArena.getZ() + 3.5 + (i == 3 ? 0 : i), 0f, 0f);
+					sgA.omni$snapTo(sgArena.getX() + (i == 0 ? 0.5 : i == 1 ? 2.5 : i == 2 ? -1.5 : -9.5), sgArena.getY(), sgArena.getZ() + 3.5 + (i == 3 ? 0 : i), 0f, 0f);
 					// They keep their AI (a mob without it skips movement altogether, so nothing could push it), but cannot walk off.
 					sgA.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 600, 9));
 					sgA.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.FIRE_RESISTANCE, 600, 0));
@@ -4020,12 +4040,12 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				sgPet.discard();
 				// A defense: Air + Repel + Wall drives hostile creatures back and leaves the cow be.
 				var sgFoe = EntityType.ZOMBIE.create(sgLevel);
-				sgFoe.snapTo(sgArena.getX() + 0.5, sgArena.getY(), sgArena.getZ() + 3.5, 0f, 0f);
+				sgFoe.omni$snapTo(sgArena.getX() + 0.5, sgArena.getY(), sgArena.getZ() + 3.5, 0f, 0f);
 				sgFoe.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 600, 9));
 				sgFoe.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.FIRE_RESISTANCE, 600, 0));
 				sgLevel.addFreshEntity(sgFoe);
 				var sgCow = EntityType.COW.create(sgLevel);
-				sgCow.snapTo(sgArena.getX() + 2.5, sgArena.getY(), sgArena.getZ() + 3.5, 0f, 0f);
+				sgCow.omni$snapTo(sgArena.getX() + 2.5, sgArena.getY(), sgArena.getZ() + 3.5, 0f, 0f);
 				sgCow.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 600, 9));
 				sgLevel.addFreshEntity(sgCow);
 				surgeMobs[4] = sgFoe;
@@ -4091,7 +4111,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				ServerLevel sgLevel = ((ServerLevel) p.level());
 				String[][] sgLook = {{"fire", "attribute:Fox", "Ember Fox"}, {"storm", "attribute:Wolf", "Storm Hound"}, {"ice", "attribute:Bear", "Frost Bear"}, {"stone", "", "Stone Golem"}};
 				net.minecraft.world.entity.EntityType<?>[] sgTypes = {EntityType.FOX, EntityType.WOLF, EntityType.POLAR_BEAR, EntityType.IRON_GOLEM};
-				p.teleportTo(sgLevel, sgArena.getX() + 0.5, sgArena.getY(), sgArena.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
+				p.omni$teleportTo(sgLevel, sgArena.getX() + 0.5, sgArena.getY(), sgArena.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
 				for (int i = 0; i < sgLook.length; i++) {
 					com.omnispell.spell.Spell sgBeast = new com.omnispell.spell.Spell();
 					sgBeast.type = "conjuration";
@@ -4103,7 +4123,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 					final int sgK = i;
 					for (var sgM : sgLevel.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(16), m -> m.getType() == sgTypes[sgK] && !m.isNoAi())) {
 						sgM.setNoAi(true);
-						sgM.snapTo(sgArena.getX() + 0.5 - 2.85 + 1.9 * sgK, sgArena.getY(), sgArena.getZ() + 5.5, 180f, 0f);
+						sgM.omni$snapTo(sgArena.getX() + 0.5 - 2.85 + 1.9 * sgK, sgArena.getY(), sgArena.getZ() + 5.5, 180f, 0f);
 						sgM.setYHeadRot(180f);
 						surgeLook.add(sgM);
 					}
@@ -4115,7 +4135,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			context.takeScreenshot("38-element-markings");
 			server.runOnServer(s -> {
 				surgeLook.forEach(net.minecraft.world.entity.Entity::discard);
-				player(s).teleportTo(((ServerLevel) player(s).level()), cHome[0].x, cHome[0].y, cHome[0].z, java.util.Set.of(), 0f, 0f, true);
+				player(s).omni$teleportTo(((ServerLevel) player(s).level()), cHome[0].x, cHome[0].y, cHome[0].z, java.util.Set.of(), 0f, 0f, true);
 			});
 			context.waitTicks(5);
 
@@ -4127,7 +4147,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				ServerLevel cgLevel = ((ServerLevel) p.level());
 				BlockPos cgArena = BlockPos.containing(cHome[0]).offset(0, 0, -90);
 				for (BlockPos pos : BlockPos.betweenClosed(cgArena.offset(-12, 0, -6), cgArena.offset(12, 8, 16))) cgLevel.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
-				p.teleportTo(cgLevel, cgArena.getX() + 0.5, cgArena.getY(), cgArena.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
+				p.omni$teleportTo(cgLevel, cgArena.getX() + 0.5, cgArena.getY(), cgArena.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
 				p.removeAllEffects();
 				// The base word decides the element, whatever the Oracle labelled it.
 				String[][] cgLabels = {{"base:Water", "ice", "water"}, {"base:Earth", "nature", "stone"}, {"base:Lightning", "arcane", "storm"}, {"base:Thunder", "storm", "wind"}, {"base:Wave", "nature", "water"}, {"base:Memory", "arcane", "arcane"}};
@@ -4144,7 +4164,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				cgRock.code.element = "nature";
 				cgRock.words.addAll(java.util.List.of("base:Earth", "command:Envelop", "intention:Malice"));
 				var cgCow = EntityType.COW.create(cgLevel);
-				cgCow.snapTo(cgArena.getX() + 8.5, cgArena.getY(), cgArena.getZ() + 0.5, 0f, 0f);
+				cgCow.omni$snapTo(cgArena.getX() + 8.5, cgArena.getY(), cgArena.getZ() + 0.5, 0f, 0f);
 				cgLevel.addFreshEntity(cgCow);
 				for (int i = 0; i < 6; i++) {
 					cgCow.invulnerableTime = 0;
@@ -4167,7 +4187,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				com.omnispell.spell.SpellCrafting.refresh(cgCage);
 				check(cgCage.description.contains("barred cage") && !cgCage.description.contains("spirit"), "an older spell's description is brought up to date: " + cgCage.description);
 				var cgFoe = EntityType.ZOMBIE.create(cgLevel);
-				cgFoe.snapTo(cgArena.getX() + 0.5, cgArena.getY(), cgArena.getZ() + 5.5, 180f, 0f);
+				cgFoe.omni$snapTo(cgArena.getX() + 0.5, cgArena.getY(), cgArena.getZ() + 5.5, 180f, 0f);
 				cgFoe.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 600, 9));
 				cgFoe.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.FIRE_RESISTANCE, 600, 0));
 				cgLevel.addFreshEntity(cgFoe);
@@ -4214,7 +4234,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				check(!p.hasEffect(MobEffects.POISON) && !p.hasEffect(MobEffects.DAMAGE_BOOST) && p.hasEffect(MobEffects.INVISIBILITY), "it strips poison and strength alike and leaves you invisible");
 				// Invisible: a zombie hunting you loses you, until you strike it.
 				var cgHunter = EntityType.ZOMBIE.create(cgLevel);
-				cgHunter.snapTo(cgArena.getX() - 8.5, cgArena.getY(), cgArena.getZ() + 0.5, 0f, 0f);
+				cgHunter.omni$snapTo(cgArena.getX() - 8.5, cgArena.getY(), cgArena.getZ() + 0.5, 0f, 0f);
 				cgHunter.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 600, 9));
 				cgHunter.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.FIRE_RESISTANCE, 600, 0));
 				cgLevel.addFreshEntity(cgHunter);
@@ -4232,14 +4252,14 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				check(cgHunter.getTarget() == null, "and it stays lost while you are unseen");
 				p.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.INVISIBILITY, 200, 0));
 				cgHunter.invulnerableTime = 0;
-				boolean cgHit = cgHunter.hurtServer(((ServerLevel) p.level()), p.damageSources().playerAttack(p), 4f);
+				boolean cgHit = cgHunter.omni$hurtServer(((ServerLevel) p.level()), p.damageSources().playerAttack(p), 4f);
 				check(!com.omnispell.spell.Shroud.hiddenFrom(p, cgHunter) && com.omnispell.spell.Shroud.hiddenFrom(p, EntityType.ZOMBIE.create(p.level())), "strike it while invisible and it alone knows where you are (hit " + cgHit + ", invisible " + p.hasEffect(MobEffects.INVISIBILITY) + ", alive " + cgHunter.isAlive() + ")");
 				for (var m : cageMobs) if (m != null && !m.isRemoved()) m.discard();
 				p.removeAllEffects();
 				p.setHealth(p.getMaxHealth());
 				BlockPos cgArena = BlockPos.containing(cHome[0]).offset(0, 0, -90);
 				for (BlockPos pos : BlockPos.betweenClosed(cgArena.offset(-3, 0, 2), cgArena.offset(3, 5, 8))) com.omnispell.spell.Masonry.breakBlock(((ServerLevel) p.level()), pos.immutable());
-				p.teleportTo(((ServerLevel) p.level()), cHome[0].x, cHome[0].y, cHome[0].z, java.util.Set.of(), 0f, 0f, true);
+				p.omni$teleportTo(((ServerLevel) p.level()), cHome[0].x, cHome[0].y, cHome[0].z, java.util.Set.of(), 0f, 0f, true);
 			});
 			context.waitTicks(5);
 
@@ -4263,7 +4283,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 					fpLevel.setBlockAndUpdate(fpIn.offset(2, h, 0), Blocks.MOSSY_COBBLESTONE.defaultBlockState());
 				}
 				fpOrigin[0] = fpIn;
-				p.teleportTo(fpLevel, fpAt.getX() + 1.0, fpAt.getY(), fpAt.getZ() + 3.5, java.util.Set.of(), 180f, 0f, true);
+				p.omni$teleportTo(fpLevel, fpAt.getX() + 1.0, fpAt.getY(), fpAt.getZ() + 3.5, java.util.Set.of(), 180f, 0f, true);
 				fpLevel.setBlockAndUpdate(fpIn.offset(2, 1, 0), Blocks.STONE.defaultBlockState());
 				check(!com.omnispell.realm.ForestPortalBlock.light(fpLevel, fpIn.offset(-1, 1, 0)), "a frame with a plain stone in it does not wake");
 				fpLevel.setBlockAndUpdate(fpIn.offset(2, 1, 0), Blocks.MOSSY_COBBLESTONE.defaultBlockState());
@@ -4288,7 +4308,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				check(fpLevel.getBlockState(fpIn).isAir() && fpLevel.getBlockState(fpIn.offset(1, 2, 0)).isAir(), "break the frame and the portal goes out");
 				fpLevel.setBlockAndUpdate(fpIn.offset(0, 3, 0), Blocks.MOSS_BLOCK.defaultBlockState());
 				check(com.omnispell.realm.ForestPortalBlock.light(fpLevel, fpIn.offset(0, 3, 0)), "mended, it wakes again");
-				p.teleportTo(fpLevel, fpIn.getX() + 0.5, fpIn.getY(), fpIn.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
+				p.omni$teleportTo(fpLevel, fpIn.getX() + 0.5, fpIn.getY(), fpIn.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
 			});
 			context.waitTicks(60);
 			server.runOnServer(s -> {
@@ -4296,18 +4316,18 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				check(com.omnispell.realm.Realms.isForest(p.level()), "walking into it carries you to the Enchanted Forest");
 				check(p.level().getBlockState(p.blockPosition()).is(OmniItems.FOREST_PORTAL), "a portal back stands where you arrive");
 				fpArrival[0] = p.position();
-				p.teleportTo(((ServerLevel) p.level()), p.getX() + 0.0, p.getY(), p.getZ() + 3.0, java.util.Set.of(), 0f, 0f, true);
+				p.omni$teleportTo(((ServerLevel) p.level()), p.getX() + 0.0, p.getY(), p.getZ() + 3.0, java.util.Set.of(), 0f, 0f, true);
 			});
 			context.waitTicks(40);
 			server.runOnServer(s -> {
 				ServerPlayer p = player(s); // back to where you came out (stepping aside can drop you off the portal's ledge)
-				p.teleportTo(((ServerLevel) p.level()), fpArrival[0].x, fpArrival[0].y, fpArrival[0].z, java.util.Set.of(), 0f, 0f, true);
+				p.omni$teleportTo(((ServerLevel) p.level()), fpArrival[0].x, fpArrival[0].y, fpArrival[0].z, java.util.Set.of(), 0f, 0f, true);
 			});
 			context.waitTicks(60);
 			server.runOnServer(s -> {
 				ServerPlayer p = player(s);
 				check(p.level().dimension() == net.minecraft.world.level.Level.OVERWORLD && p.blockPosition().distManhattan(fpOrigin[0]) <= 3, "walking into that one brings you back to the first (" + p.level().dimension().location() + ")");
-				p.teleportTo(s.overworld(), cHome[0].x, cHome[0].y, cHome[0].z, java.util.Set.of(), 0f, 0f, true);
+				p.omni$teleportTo(s.overworld(), cHome[0].x, cHome[0].y, cHome[0].z, java.util.Set.of(), 0f, 0f, true);
 			});
 			context.waitTicks(20);
 
@@ -4319,7 +4339,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				ItemStack psKept = p.getItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND).copy();
 				p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(OmniItems.PET_SHELL));
 				var psWild = EntityType.WOLF.create(psLevel);
-				psWild.snapTo(psAt.getX() + 2.5, psAt.getY(), psAt.getZ() + 0.5, 0f, 0f);
+				psWild.omni$snapTo(psAt.getX() + 2.5, psAt.getY(), psAt.getZ() + 0.5, 0f, 0f);
 				psLevel.addFreshEntity(psWild);
 				com.omnispell.item.PetShellItem.capture(p, net.minecraft.world.InteractionHand.MAIN_HAND, psWild);
 				check(psWild.isAlive() && !com.omnispell.item.PetShellItem.full(p.getMainHandItem()), "a wild wolf will not go into a Pet Shell");
@@ -4333,7 +4353,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				ItemStack psShell = p.getMainHandItem();
 				check(psWild.isRemoved() && com.omnispell.item.PetShellItem.full(psShell) && psShell.getHoverName().getString().equals("Shell of Biscuit"), "a tamed wolf goes in, and the shell takes its name (" + psShell.getHoverName().getString() + ")");
 				var psOther = EntityType.CAT.create(psLevel);
-				psOther.snapTo(psAt.getX() + 2.5, psAt.getY(), psAt.getZ() + 2.5, 0f, 0f);
+				psOther.omni$snapTo(psAt.getX() + 2.5, psAt.getY(), psAt.getZ() + 2.5, 0f, 0f);
 				psLevel.addFreshEntity(psOther);
 				psOther.tame(p);
 				com.omnispell.item.PetShellItem.capture(p, net.minecraft.world.InteractionHand.MAIN_HAND, psOther);
@@ -4359,7 +4379,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				for (BlockPos pos : BlockPos.betweenClosed(fdAt.offset(-4, -3, -24), fdAt.offset(4, -3, 2))) fdLevel.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
 				for (BlockPos pos : BlockPos.betweenClosed(fdAt.offset(-4, -2, -24), fdAt.offset(4, 6, 2))) fdLevel.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
 				fdLevel.setBlockAndUpdate(fdAt.below(), Blocks.STONE.defaultBlockState());
-				p.teleportTo(fdLevel, fdAt.getX() + 0.5, fdAt.getY(), fdAt.getZ() + 0.5, java.util.Set.of(), 180f, 0f, true);
+				p.omni$teleportTo(fdLevel, fdAt.getX() + 0.5, fdAt.getY(), fdAt.getZ() + 0.5, java.util.Set.of(), 180f, 0f, true);
 				com.omnispell.spell.Spell fdBridge = new com.omnispell.spell.Spell();
 				fdBridge.type = "conjuration";
 				fdBridge.tier = 1;
@@ -4396,7 +4416,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				check(!fdParrots.isEmpty() && fdParrots.stream().allMatch(bird -> ((com.omnispell.mixin.MobGoalsAccessor) bird).omnispell$goalSelector().getAvailableGoals().stream()
 						.noneMatch(g -> g.getGoal() instanceof net.minecraft.world.entity.ai.goal.LandOnOwnersShoulderGoal)), "a conjured bird never perches on its caster's shoulder (" + fdParrots.size() + " birds)");
 				fdParrots.forEach(net.minecraft.world.entity.Entity::discard);
-				player(s).teleportTo(fdLevel, cHome[0].x, cHome[0].y, cHome[0].z, java.util.Set.of(), 0f, 0f, true);
+				player(s).omni$teleportTo(fdLevel, cHome[0].x, cHome[0].y, cHome[0].z, java.util.Set.of(), 0f, 0f, true);
 			});
 			context.waitTicks(5);
 
@@ -4408,7 +4428,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				BlockPos jkAt = BlockPos.containing(cHome[0]).offset(-30, 0, -90);
 				for (BlockPos pos : BlockPos.betweenClosed(jkAt.offset(-5, -1, -8), jkAt.offset(5, -1, 3))) jkLevel.setBlockAndUpdate(pos, Blocks.GRASS_BLOCK.defaultBlockState());
 				for (BlockPos pos : BlockPos.betweenClosed(jkAt.offset(-5, 0, -8), jkAt.offset(5, 5, 3))) jkLevel.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
-				p.teleportTo(jkLevel, jkAt.getX() + 0.5, jkAt.getY(), jkAt.getZ() + 0.5, java.util.Set.of(), 180f, 10f, true);
+				p.omni$teleportTo(jkLevel, jkAt.getX() + 0.5, jkAt.getY(), jkAt.getZ() + 0.5, java.util.Set.of(), 180f, 10f, true);
 				com.omnispell.spell.Spell jkSpell = new com.omnispell.spell.Spell();
 				jkSpell.type = "conjuration";
 				jkSpell.tier = 3;
@@ -4447,7 +4467,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			context.takeScreenshot("40-jockey");
 			server.runOnServer(s -> {
 				for (var e : jkMobs) if (!e.isRemoved()) e.discard();
-				player(s).teleportTo(((ServerLevel) player(s).level()), cHome[0].x, cHome[0].y, cHome[0].z, java.util.Set.of(), 0f, 0f, true);
+				player(s).omni$teleportTo(((ServerLevel) player(s).level()), cHome[0].x, cHome[0].y, cHome[0].z, java.util.Set.of(), 0f, 0f, true);
 			});
 			context.waitTicks(5);
 
@@ -4461,7 +4481,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				for (BlockPos pos : BlockPos.betweenClosed(bsAt.offset(-6, -12, -6), bsAt.offset(6, -1, 6))) bsLevel.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
 				for (BlockPos pos : BlockPos.betweenClosed(bsAt.offset(-6, 0, -6), bsAt.offset(6, 5, 6))) bsLevel.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
 				for (BlockPos pos : BlockPos.betweenClosed(bsAt.offset(-2, -9, -2), bsAt.offset(2, -6, 2))) bsLevel.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState()); // a sealed chamber below
-				p.teleportTo(bsLevel, bsAt.getX() + 0.5, bsAt.getY(), bsAt.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
+				p.omni$teleportTo(bsLevel, bsAt.getX() + 0.5, bsAt.getY(), bsAt.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
 				p.setHealth(p.getMaxHealth());
 				p.removeAllEffects();
 				bsBoss[0] = com.omnispell.boss.Bosses.spawn(bsLevel, Vec3.atBottomCenterOf(bsAt.offset(0, -9, 0)), com.omnispell.boss.BossDef.ALL.get("frostweaver_arachne"));
@@ -4474,7 +4494,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				check(p.getHealth() >= bsHealth[0] && bsBoss[0].getTarget() == null && !p.hasEffect(MobEffects.MOVEMENT_SLOWDOWN),
 						"a boss sealed underground leaves the player above alone (health " + p.getHealth() + ", target " + bsBoss[0].getTarget() + ")");
 				bsBoss[0].discard();
-				p.teleportTo(((ServerLevel) p.level()), cHome[0].x, cHome[0].y, cHome[0].z, java.util.Set.of(), 0f, 0f, true);
+				p.omni$teleportTo(((ServerLevel) p.level()), cHome[0].x, cHome[0].y, cHome[0].z, java.util.Set.of(), 0f, 0f, true);
 			});
 			context.waitTicks(5);
 
@@ -4484,7 +4504,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			server.runOnServer(s -> {
 				ServerPlayer p = player(s);
 				BlockPos preKnight = BlockPos.containing(cHome[0]).offset(-60, 0, -90);
-				p.teleportTo(((ServerLevel) p.level()), preKnight.getX() + 0.5, preKnight.getY() + 1, preKnight.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
+				p.omni$teleportTo(((ServerLevel) p.level()), preKnight.getX() + 0.5, preKnight.getY() + 1, preKnight.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
 			});
 			context.waitTicks(30);
 			server.runOnServer(s -> {
@@ -4493,7 +4513,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				BlockPos hkAt = BlockPos.containing(cHome[0]).offset(-60, 0, -90);
 				for (BlockPos pos : BlockPos.betweenClosed(hkAt.offset(-6, -1, -8), hkAt.offset(6, -1, 4))) hkLevel.setBlockAndUpdate(pos, Blocks.GRASS_BLOCK.defaultBlockState());
 				for (BlockPos pos : BlockPos.betweenClosed(hkAt.offset(-6, 0, -8), hkAt.offset(6, 6, 4))) hkLevel.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
-				p.teleportTo(hkLevel, hkAt.getX() + 0.5, hkAt.getY(), hkAt.getZ() + 0.5, java.util.Set.of(), 180f, 10f, true);
+				p.omni$teleportTo(hkLevel, hkAt.getX() + 0.5, hkAt.getY(), hkAt.getZ() + 0.5, java.util.Set.of(), 180f, 10f, true);
 				// Space + Shield + Warding + Yellow + Maxima: a giant yellow hollow knight, not a shelter.
 				com.omnispell.spell.Spell hkSpell = new com.omnispell.spell.Spell();
 				hkSpell.type = "conjuration";
@@ -4530,7 +4550,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 						: " (invisible " + hkKnight.hasEffect(MobEffects.INVISIBILITY) + ", offhand " + hkKnight.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND) + ", main " + hkKnight.getMainHandItem() + ", at " + hkKnight.blockPosition() + ")"));
 				if (hkKnight != null) {
 					hkKnight.setNoAi(true);
-					hkKnight.snapTo(hkAt.getX() + 0.5, hkAt.getY(), hkAt.getZ() - 4.5, 0f, 0f);
+					hkKnight.omni$snapTo(hkAt.getX() + 0.5, hkAt.getY(), hkAt.getZ() - 4.5, 0f, 0f);
 					hkMobs.add(hkKnight);
 				}
 				// Hardened air: solid to a player, open to one crouching, still a floor for one standing on it.
@@ -4540,12 +4560,12 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				boolean solidUpright = !hkShape.getCollisionShape(hkLevel, hkAir, net.minecraft.world.phys.shapes.CollisionContext.of(p)).isEmpty();
 				p.setShiftKeyDown(true);
 				boolean openCrouched = hkShape.getCollisionShape(hkLevel, hkAir, net.minecraft.world.phys.shapes.CollisionContext.of(p)).isEmpty();
-				p.teleportTo(hkLevel, hkAir.getX() + 0.5, hkAir.getY() + 1.0, hkAir.getZ() + 0.5, java.util.Set.of(), 180f, 10f, true);
+				p.omni$teleportTo(hkLevel, hkAir.getX() + 0.5, hkAir.getY() + 1.0, hkAir.getZ() + 0.5, java.util.Set.of(), 180f, 10f, true);
 				boolean floorCrouched = !hkShape.getCollisionShape(hkLevel, hkAir, net.minecraft.world.phys.shapes.CollisionContext.of(p)).isEmpty();
 				p.setShiftKeyDown(false);
 				check(solidUpright && openCrouched && floorCrouched, "hardened air is solid, but crouch and you walk through it; standing on it you stay up (" + solidUpright + ", " + openCrouched + ", " + floorCrouched + ")");
 				hkLevel.setBlockAndUpdate(hkAir, Blocks.AIR.defaultBlockState());
-				p.teleportTo(hkLevel, hkAt.getX() + 0.5, hkAt.getY(), hkAt.getZ() + 0.5, java.util.Set.of(), 180f, 10f, true);
+				p.omni$teleportTo(hkLevel, hkAt.getX() + 0.5, hkAt.getY(), hkAt.getZ() + 0.5, java.util.Set.of(), 180f, 10f, true);
 				// A shelter with no colour word: its doorway is hardened air.
 				com.omnispell.spell.Spell hkHut = new com.omnispell.spell.Spell();
 				hkHut.type = "conjuration";
@@ -4564,7 +4584,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				for (var e : hkMobs) if (!e.isRemoved()) e.discard();
 				BlockPos hkAt = BlockPos.containing(cHome[0]).offset(-60, 0, -90);
 				for (BlockPos pos : BlockPos.betweenClosed(hkAt.offset(-5, -1, -5), hkAt.offset(5, 5, 5))) com.omnispell.spell.Masonry.breakBlock(((ServerLevel) p.level()), pos.immutable());
-				p.teleportTo(((ServerLevel) p.level()), cHome[0].x, cHome[0].y, cHome[0].z, java.util.Set.of(), 0f, 0f, true);
+				p.omni$teleportTo(((ServerLevel) p.level()), cHome[0].x, cHome[0].y, cHome[0].z, java.util.Set.of(), 0f, 0f, true);
 			});
 			context.waitTicks(5);
 
@@ -4575,7 +4595,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			server.runOnServer(s -> {
 				ServerPlayer p = player(s);
 				BlockPos preBridge = BlockPos.containing(cHome[0]).offset(108, 0, -100);
-				p.teleportTo(((ServerLevel) p.level()), preBridge.getX() + 0.5, preBridge.getY() + 1, preBridge.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
+				p.omni$teleportTo(((ServerLevel) p.level()), preBridge.getX() + 0.5, preBridge.getY() + 1, preBridge.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
 			});
 			context.waitTicks(30);
 			server.runOnServer(s -> {
@@ -4628,7 +4648,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 					for (BlockPos pos : BlockPos.betweenClosed(brHere.offset(-4, -8, -40), brHere.offset(4, 7, -1))) brLevel.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
 					for (BlockPos pos : BlockPos.betweenClosed(brHere.offset(-3, -1, 0), brHere.offset(3, -1, 3))) brLevel.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
 					for (BlockPos pos : BlockPos.betweenClosed(brHere.offset(-3, 0, 0), brHere.offset(3, 5, 3))) brLevel.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
-					p.teleportTo(brLevel, brHere.getX() + 0.5, brHere.getY(), brHere.getZ() + 0.5, java.util.Set.of(), 180f, 0f, true);
+					p.omni$teleportTo(brLevel, brHere.getX() + 0.5, brHere.getY(), brHere.getZ() + 0.5, java.util.Set.of(), 180f, 0f, true);
 					check(com.omnispell.spell.Conjuring.spawn(new com.omnispell.spell.Cast(p, WandItem.create("oak", "flint"), brSpells[i]), "Bridge " + i, 15, 3), "bridge " + i + " is conjured");
 					brAt[i] = brHere;
 				}
@@ -4640,7 +4660,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				for (int k = 0; k < 2; k++) {
 					var foe = EntityType.ZOMBIE.create(brLevel);
 					BlockPos on = brAt[k == 0 ? 1 : 3].offset(0, 0, -8);
-					foe.snapTo(on.getX() + 0.5, on.getY(), on.getZ() + 0.5, 0f, 0f);
+					foe.omni$snapTo(on.getX() + 0.5, on.getY(), on.getZ() + 0.5, 0f, 0f);
 					foe.setNoAi(true);
 					foe.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.FIRE_RESISTANCE, 600, 0));
 					brLevel.addFreshEntity(foe);
@@ -4648,7 +4668,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				}
 				// The caster waits on the platform of the soothing bridge, between the two zombies.
 				p.removeAllEffects();
-				p.teleportTo(brLevel, brAt[2].getX() + 0.5, brAt[2].getY(), brAt[2].getZ() + 1.5, java.util.Set.of(), 180f, 0f, true);
+				p.omni$teleportTo(brLevel, brAt[2].getX() + 0.5, brAt[2].getY(), brAt[2].getZ() + 1.5, java.util.Set.of(), 180f, 0f, true);
 			});
 			context.waitTicks(45);
 			server.runOnServer(s -> {
@@ -4659,7 +4679,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 						"a zombie on the jagged bridge is spiked and held fast (" + spiked.getHealth() + " of " + spiked.getMaxHealth() + ")");
 				check(plain.getHealth() >= plain.getMaxHealth() && !plain.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "one on the plain bridge is left alone");
 				check(!p.hasEffect(MobEffects.REGENERATION), "off the soothing bridge, you do not mend");
-				p.teleportTo(((ServerLevel) p.level()), brAt[2].getX() + 0.5, brAt[2].getY(), brAt[2].getZ() - 5.5, java.util.Set.of(), 180f, 0f, true);
+				p.omni$teleportTo(((ServerLevel) p.level()), brAt[2].getX() + 0.5, brAt[2].getY(), brAt[2].getZ() - 5.5, java.util.Set.of(), 180f, 0f, true);
 			});
 			context.waitTicks(20);
 			server.runOnServer(s -> {
@@ -4669,7 +4689,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				check(p.hasEffect(MobEffects.REGENERATION), "standing on the soothing bridge, you mend");
 				spiked.discard();
 				plain.discard();
-				p.teleportTo(((ServerLevel) p.level()), brAt[0].getX() + 0.5, brAt[0].getY(), brAt[0].getZ() + 2.5, java.util.Set.of(), 180f, 5f, true);
+				p.omni$teleportTo(((ServerLevel) p.level()), brAt[0].getX() + 0.5, brAt[0].getY(), brAt[0].getZ() + 2.5, java.util.Set.of(), 180f, 5f, true);
 			});
 			context.waitTicks(15);
 			context.takeScreenshot("42-gated-bridge");
@@ -4677,7 +4697,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				ServerPlayer p = player(s);
 				for (BlockPos brHere : brAt) for (BlockPos pos : BlockPos.betweenClosed(brHere.offset(-4, -14, -40), brHere.offset(4, 6, 0))) com.omnispell.spell.Masonry.breakBlock(((ServerLevel) p.level()), pos.immutable());
 				p.removeAllEffects();
-				p.teleportTo(((ServerLevel) p.level()), cHome[0].x, cHome[0].y, cHome[0].z, java.util.Set.of(), 0f, 0f, true);
+				p.omni$teleportTo(((ServerLevel) p.level()), cHome[0].x, cHome[0].y, cHome[0].z, java.util.Set.of(), 0f, 0f, true);
 			});
 			context.waitTicks(5);
 
@@ -4710,11 +4730,11 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				PlayerStore.get(p).mana[com.omnispell.player.ManaPool.BARRIER.ordinal()] = 100;
 				com.omnispell.spell.Defenses.cast(new com.omnispell.spell.Cast(p, WandItem.create("oak", "flint"), asMake.apply("Snake")), 3);
 				var asBiter = EntityType.ZOMBIE.create(asLevel);
-				asBiter.snapTo(p.getX() + 1.5, p.getY(), p.getZ(), 0f, 0f);
+				asBiter.omni$snapTo(p.getX() + 1.5, p.getY(), p.getZ(), 0f, 0f);
 				asBiter.setNoAi(true);
 				asLevel.addFreshEntity(asBiter);
 				p.invulnerableTime = 0;
-				p.hurtServer(asLevel, asLevel.damageSources().mobAttack(asBiter), 1f);
+				p.omni$hurtServer(asLevel, asLevel.damageSources().mobAttack(asBiter), 1f);
 				check(asBiter.hasEffect(MobEffects.POISON) || asBiter.getHealth() < asBiter.getMaxHealth(), "with the snake's traits, whatever strikes you is poisoned (a zombie, immune to poison, is burned by the venom instead)");
 				asBiter.discard();
 				p.removeAllEffects();
@@ -4730,20 +4750,20 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				p.removeAllEffects();
 				p.setHealth(p.getMaxHealth());
 				var tgFoe = EntityType.ZOMBIE.create(tgLevel);
-				tgFoe.snapTo(p.getX() + 2, p.getY(), p.getZ(), 0f, 0f);
+				tgFoe.omni$snapTo(p.getX() + 2, p.getY(), p.getZ(), 0f, 0f);
 				tgFoe.setNoAi(true);
 				tgFoe.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(200);
 				tgFoe.setHealth(200f);
 				tgLevel.addFreshEntity(tgFoe);
 				var tgArcher = EntityType.SKELETON.create(tgLevel);
-				tgArcher.snapTo(p.getX() - 2, p.getY(), p.getZ(), 0f, 0f);
+				tgArcher.omni$snapTo(p.getX() - 2, p.getY(), p.getZ(), 0f, 0f);
 				tgArcher.setNoAi(true);
 				tgLevel.addFreshEntity(tgArcher);
 				// Space + Reflect + Warding: half of every blow goes back, even while the barrier catches it.
 				com.omnispell.spell.Modifiers.add(p, "damage_reflection", 50, 200);
 				p.setAbsorptionAmount(10f);
 				p.invulnerableTime = 0;
-				p.hurtServer(tgLevel, tgLevel.damageSources().mobAttack(tgFoe), 4f);
+				p.omni$hurtServer(tgLevel, tgLevel.damageSources().mobAttack(tgFoe), 4f);
 				check(tgFoe.getHealth() <= 198.1f, "with the barrier up, half the blow goes back to the striker (zombie at " + tgFoe.getHealth() + ")");
 				com.omnispell.spell.Modifiers.add(p, "damage_reflection", 0, 1);
 				// The counter-spell ward unravels a monster's arrow or blast, never a plain blow.
@@ -4778,7 +4798,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			server.runOnServer(s -> {
 				ServerPlayer p = player(s);
 				BlockPos preBolt = BlockPos.containing(cHome[0]).offset(0, 0, 50);
-				p.teleportTo(((ServerLevel) p.level()), preBolt.getX() + 0.5, preBolt.getY() + 1, preBolt.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
+				p.omni$teleportTo(((ServerLevel) p.level()), preBolt.getX() + 0.5, preBolt.getY() + 1, preBolt.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
 			});
 			context.waitTicks(30);
 			server.runOnServer(s -> {
@@ -4788,11 +4808,11 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				for (BlockPos pos : BlockPos.betweenClosed(lbAt.offset(-8, -1, -3), lbAt.offset(8, -1, 22))) lbLevel.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
 				for (BlockPos pos : BlockPos.betweenClosed(lbAt.offset(-8, 0, -3), lbAt.offset(8, 6, 22))) lbLevel.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
 				for (BlockPos pos : BlockPos.betweenClosed(lbAt.offset(-8, 0, 22), lbAt.offset(8, 6, 22))) lbLevel.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
-				p.teleportTo(lbLevel, lbAt.getX() + 0.5, lbAt.getY(), lbAt.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
+				p.omni$teleportTo(lbLevel, lbAt.getX() + 0.5, lbAt.getY(), lbAt.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
 				p.removeAllEffects();
 				for (int i = 0; i < 3; i++) {
 					var z = EntityType.ZOMBIE.create(lbLevel);
-					z.snapTo(lbAt.getX() + 0.5, lbAt.getY(), lbAt.getZ() + 4.5 + 3 * i, 180f, 0f);
+					z.omni$snapTo(lbAt.getX() + 0.5, lbAt.getY(), lbAt.getZ() + 4.5 + 3 * i, 180f, 0f);
 					z.setNoAi(true);
 					z.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(200);
 					z.setHealth(200f);
@@ -4801,7 +4821,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 					lbFoes[i] = z;
 				}
 				var wolf = EntityType.WOLF.create(lbLevel);
-				wolf.snapTo(lbAt.getX() + 4.5, lbAt.getY(), lbAt.getZ() + 7.5, 0f, 0f);
+				wolf.omni$snapTo(lbAt.getX() + 4.5, lbAt.getY(), lbAt.getZ() + 7.5, 0f, 0f);
 				wolf.setNoAi(true);
 				lbLevel.addFreshEntity(wolf);
 				wolf.tame(p);
@@ -4827,7 +4847,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				com.omnispell.spell.Modifiers.add(p, "chain_lightning", 0, 1);
 				for (var z : lbFoes) {
 					z.setHealth(200f);
-					z.snapTo(z.getX(), lbAt.getY(), z.getZ(), 180f, 0f);
+					z.omni$snapTo(z.getX(), lbAt.getY(), z.getZ(), 180f, 0f);
 					z.setDeltaMovement(0, 0, 0);
 				}
 			});
@@ -4882,7 +4902,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, Vec3.atCenterOf(lbAt.offset(0, 2, 22)));
 				check(com.omnispell.spell.ExploreEffects.cast(new com.omnispell.spell.Cast(p, WandItem.create("oak", "flint"), lbGrap)) && p.getDeltaMovement().length() > 0.3, "the lightning grapple pulls you");
 				p.setDeltaMovement(0, 0, 0);
-				p.teleportTo(lbLevel, lbAt.getX() + 0.5, lbAt.getY(), lbAt.getZ() + 6.0, java.util.Set.of(), 0f, 0f, true);
+				p.omni$teleportTo(lbLevel, lbAt.getX() + 0.5, lbAt.getY(), lbAt.getZ() + 6.0, java.util.Set.of(), 0f, 0f, true);
 				for (var z : lbFoes) {
 					z.setHealth(200f);
 					z.invulnerableTime = 0; // the water ball struck the first a moment ago
@@ -4910,14 +4930,14 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				for (var z : lbFoes) z.discard();
 				lbWolf[0].discard();
 				p.removeAllEffects();
-				p.teleportTo(((ServerLevel) p.level()), cHome[0].x, cHome[0].y, cHome[0].z, java.util.Set.of(), 0f, 0f, true);
+				p.omni$teleportTo(((ServerLevel) p.level()), cHome[0].x, cHome[0].y, cHome[0].z, java.util.Set.of(), 0f, 0f, true);
 			});
 			context.waitTicks(5);
 
 			// ---- the Minecraft Oracle's plan: the spell does what the Oracle planned, whatever the words alone would give
 			server.runOnServer(s -> {
 				ServerPlayer p = player(s);
-				p.teleportTo(((ServerLevel) p.level()), cHome[0].x - 40, cHome[0].y, cHome[0].z, java.util.Set.of(), 0f, 0f, true);
+				p.omni$teleportTo(((ServerLevel) p.level()), cHome[0].x - 40, cHome[0].y, cHome[0].z, java.util.Set.of(), 0f, 0f, true);
 			});
 			context.waitTicks(30); // let that ground load
 			server.runOnServer(s -> {
@@ -5023,7 +5043,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				// Masonry rising where a foe stands lifts it on top; with no room above, it stays.
 				BlockPos plLift = p.blockPosition().offset(3, 0, 0);
 				var zLift = EntityType.ZOMBIE.create(plLevel);
-				zLift.snapTo(plLift.getX() + 0.5, plLift.getY(), plLift.getZ() + 0.5, 0f, 0f);
+				zLift.omni$snapTo(plLift.getX() + 0.5, plLift.getY(), plLift.getZ() + 0.5, 0f, 0f);
 				zLift.setNoAi(true);
 				plLevel.addFreshEntity(zLift);
 				plLevel.setBlockAndUpdate(plLift, Blocks.STONE.defaultBlockState());
@@ -5044,7 +5064,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				int st = step;
 				server.runOnServer(s -> {
 					ServerPlayer p = player(s);
-					p.teleportTo(((ServerLevel) p.level()), cHome[0].x - 40 + st, cHome[0].y, cHome[0].z, java.util.Set.of(), 0f, 0f, true);
+					p.omni$teleportTo(((ServerLevel) p.level()), cHome[0].x - 40 + st, cHome[0].y, cHome[0].z, java.util.Set.of(), 0f, 0f, true);
 				});
 				context.waitTicks(3);
 			}
@@ -5054,7 +5074,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				check(com.omnispell.spell.Trails.cells(p) >= 4, "it lays a stretch at every step (" + com.omnispell.spell.Trails.cells(p) + ")");
 				check(plLevel.getBlockState(BlockPos.containing(cHome[0].x - 39, cHome[0].y, cHome[0].z)).is(Blocks.LIGHT), "and it lights the way");
 				var z = EntityType.ZOMBIE.create(plLevel);
-				z.snapTo(cHome[0].x - 39.5 + 0.5, cHome[0].y, cHome[0].z, 0f, 0f);
+				z.omni$snapTo(cHome[0].x - 39.5 + 0.5, cHome[0].y, cHome[0].z, 0f, 0f);
 				z.setNoAi(true);
 				plLevel.addFreshEntity(z);
 				plFoe[0] = z;
@@ -5070,7 +5090,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				ServerPlayer p = player(s);
 				ServerLevel plLevel = ((ServerLevel) p.level());
 				flatGround(plLevel, BlockPos.containing(cHome[0].x - 46, 0, cHome[0].z - 6), BlockPos.containing(cHome[0].x - 24, 0, cHome[0].z + 6), (int) Math.floor(cHome[0].y) - 1);
-				p.teleportTo(plLevel, cHome[0].x - 40, cHome[0].y, cHome[0].z, java.util.Set.of(), 0f, 0f, true);
+				p.omni$teleportTo(plLevel, cHome[0].x - 40, cHome[0].y, cHome[0].z, java.util.Set.of(), 0f, 0f, true);
 				p.removeAllEffects();
 				for (var pool : com.omnispell.player.ManaPool.values()) PlayerStore.get(p).mana[pool.ordinal()] = com.omnispell.player.Mana.max(p, pool);
 				com.omnispell.spell.Spell rush = new com.omnispell.spell.Spell();
@@ -5082,7 +5102,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				check(com.omnispell.spell.CombatEffects.cast(new com.omnispell.spell.Cast(p, WandItem.create("oak", "flint"), rush)), "the charged rush is cast");
 				check(p.hasEffect(MobEffects.MOVEMENT_SPEED) && com.omnispell.spell.Auras.ramming(p) && com.omnispell.spell.Trails.laying(p), "it gives speed, a ramming aura and a trail");
 				var z = EntityType.ZOMBIE.create(plLevel);
-				z.snapTo(p.getX() + 0.6, p.getY(), p.getZ(), 0f, 0f);
+				z.omni$snapTo(p.getX() + 0.6, p.getY(), p.getZ(), 0f, 0f);
 				z.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 200, 9));
 				plLevel.addFreshEntity(z);
 				rushFoe[0] = z;
@@ -5098,7 +5118,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			// A steed called up for travel comes saddled and carries its caster.
 			server.runOnServer(s -> {
 				ServerPlayer p = player(s);
-				p.teleportTo(((ServerLevel) p.level()), cHome[0].x - 40, cHome[0].y, cHome[0].z, java.util.Set.of(), 0f, 0f, true);
+				p.omni$teleportTo(((ServerLevel) p.level()), cHome[0].x - 40, cHome[0].y, cHome[0].z, java.util.Set.of(), 0f, 0f, true);
 				com.omnispell.spell.Spell steed = new com.omnispell.spell.Spell();
 				steed.type = "conjuration";
 				steed.tier = 2;
@@ -5121,7 +5141,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				BlockPos rvAt = BlockPos.containing(cHome[0].x - 40, cHome[0].y, cHome[0].z + 16);
 				for (BlockPos pos : BlockPos.betweenClosed(rvAt.offset(-7, 0, -7), rvAt.offset(7, 5, 7))) lv.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
 				for (BlockPos pos : BlockPos.betweenClosed(rvAt.offset(-7, -1, -7), rvAt.offset(7, -1, 7))) lv.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
-				p.teleportTo(lv, rvAt.getX() + 0.5, rvAt.getY(), rvAt.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
+				p.omni$teleportTo(lv, rvAt.getX() + 0.5, rvAt.getY(), rvAt.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
 				p.removeAllEffects();
 				p.setHealth(p.getMaxHealth());
 				for (var pool : com.omnispell.player.ManaPool.values()) PlayerStore.get(p).mana[pool.ordinal()] = com.omnispell.player.Mana.max(p, pool);
@@ -5133,7 +5153,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				ItemStack rvWand = WandItem.create("oak", "flint");
 				// 1. An enchanted sword of Ice + Freeze + Weakening: each strike weakens, and seals what it hits in ice.
 				var z = EntityType.ZOMBIE.create(lv);
-				z.snapTo(p.getX(), p.getY(), p.getZ() + 2.2, 180f, 0f);
+				z.omni$snapTo(p.getX(), p.getY(), p.getZ() + 2.2, 180f, 0f);
 				z.setNoAi(true);
 				lv.addFreshEntity(z);
 				rvFoe[0] = z;
@@ -5223,7 +5243,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				check(z.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "a bolt of Time slows what it hits");
 				// 9. A hex: an attack that unravels magic stops the skeleton loosing arrows.
 				var sk = EntityType.SKELETON.create(lv);
-				sk.snapTo(p.getX() + 3, p.getY(), p.getZ(), 90f, 0f);
+				sk.omni$snapTo(p.getX() + 3, p.getY(), p.getZ(), 90f, 0f);
 				sk.setNoAi(true);
 				lv.addFreshEntity(sk);
 				rvFoe[1] = sk;
@@ -5256,7 +5276,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				rvMark[0] = p.position();
 				com.omnispell.spell.CombatEffects.cast(new com.omnispell.spell.Cast(p, WandItem.create("oak", "flint"), rewind));
 				check(com.omnispell.spell.Rewind.marked(p), "a defense of Time marks where you stand");
-				p.teleportTo(((ServerLevel) p.level()), p.getX() + 5, p.getY(), p.getZ(), java.util.Set.of(), 0f, 0f, true);
+				p.omni$teleportTo(((ServerLevel) p.level()), p.getX() + 5, p.getY(), p.getZ(), java.util.Set.of(), 0f, 0f, true);
 				p.setHealth(6f);
 			});
 			context.waitTicks(20 * 5 + 15);
@@ -5271,8 +5291,8 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				rewind.readGenerated(WordBank.GSON.fromJson("{\"tier\":2,\"description\":\"x\",\"effect_code\":{\"type\":\"shield\",\"primary_value\":20,\"duration\":2},\"minecraft\":{\"form\":\"shell\"}}", com.google.gson.JsonObject.class));
 				rvMark[0] = p.position();
 				com.omnispell.spell.CombatEffects.cast(new com.omnispell.spell.Cast(p, WandItem.create("oak", "flint"), rewind));
-				p.teleportTo(((ServerLevel) p.level()), p.getX() + 4, p.getY(), p.getZ(), java.util.Set.of(), 0f, 0f, true);
-				p.hurtServer(((ServerLevel) p.level()), p.level().damageSources().magic(), 1000f);
+				p.omni$teleportTo(((ServerLevel) p.level()), p.getX() + 4, p.getY(), p.getZ(), java.util.Set.of(), 0f, 0f, true);
+				p.omni$hurtServer(((ServerLevel) p.level()), p.level().damageSources().magic(), 1000f);
 				check(p.isAlive() && p.position().distanceTo(rvMark[0]) < 1.5 && !com.omnispell.spell.Rewind.marked(p), "a blow that would have killed you rewinds you instead");
 				// 11. Blink: a defense of Space steps you forward.
 				p.removeAllEffects();
@@ -5298,7 +5318,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
 				p.setHealth(p.getMaxHealth());
 				var w = EntityType.WITCH.create(lv);
-				w.snapTo(p.getX() + 5, p.getY(), p.getZ(), 90f, 0f);
+				w.omni$snapTo(p.getX() + 5, p.getY(), p.getZ(), 90f, 0f);
 				w.setNoAi(true);
 				lv.addFreshEntity(w);
 				com.omnispell.world.MagicMobs.become(w, com.omnispell.world.MagicMobs.Kind.TROLL_WITCH);
@@ -5321,11 +5341,11 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				p.removeAllEffects();
 				// A blood zombie villager always drops a rare scroll.
 				var bv = EntityType.ZOMBIE_VILLAGER.create(lv);
-				bv.snapTo(p.getX() + 3, p.getY(), p.getZ() + 3, 0f, 0f);
+				bv.omni$snapTo(p.getX() + 3, p.getY(), p.getZ() + 3, 0f, 0f);
 				bv.setNoAi(true);
 				lv.addFreshEntity(bv);
 				com.omnispell.world.MagicMobs.become(bv, com.omnispell.world.MagicMobs.Kind.BLOOD_VILLAGER);
-				bv.hurtServer(lv, lv.damageSources().playerAttack(p), 1000f);
+				bv.omni$hurtServer(lv, lv.damageSources().playerAttack(p), 1000f);
 				boolean rare = false;
 				for (var item : lv.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, bv.getBoundingBox().inflate(3))) {
 					if (item.getItem().is(com.omnispell.item.OmniItems.WORD_SCROLL)) rare = true;
@@ -5354,7 +5374,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			server.runOnServer(s -> {
 				ServerPlayer p = player(s);
 				ServerLevel lv = ((ServerLevel) p.level());
-				p.teleportTo(lv, cHome[0].x + 40, cHome[0].y, cHome[0].z + 40, java.util.Set.of(), 0f, 0f, true);
+				p.omni$teleportTo(lv, cHome[0].x + 40, cHome[0].y, cHome[0].z + 40, java.util.Set.of(), 0f, 0f, true);
 				BlockPos bench = p.blockPosition().offset(2, 0, 0);
 				lv.setBlockAndUpdate(bench, OmniItems.WAND_BENCH.defaultBlockState());
 				ItemStack beacon = WandItem.create("oak", "beacon");
@@ -5392,9 +5412,9 @@ public class OmnispellClientTest implements FabricClientGameTest {
 					var rod = new net.minecraft.world.entity.item.ItemEntity(keepLevel, p.getX() + 2, p.getY() + 1, p.getZ() + 2, new ItemStack(Items.BLAZE_ROD));
 					var plainWand = new net.minecraft.world.entity.item.ItemEntity(keepLevel, p.getX() + 2, p.getY() + 1, p.getZ() + 3, WandItem.create("oak", "flint"));
 					for (var dropped : java.util.List.of(heart, beaconWand, rod, plainWand)) keepLevel.addFreshEntity(dropped);
-					boolean heartSafe = !heart.hurtServer(keepLevel, keepLevel.damageSources().lava(), 100f) && heart.isAlive() && heart.isInvulnerable();
-					boolean wandSafe = !beaconWand.hurtServer(keepLevel, keepLevel.damageSources().inFire(), 100f) && beaconWand.isAlive();
-					rod.hurtServer(keepLevel, keepLevel.damageSources().lava(), 100f);
+					boolean heartSafe = !heart.omni$hurtServer(keepLevel, keepLevel.damageSources().lava(), 100f) && heart.isAlive() && heart.isInvulnerable();
+					boolean wandSafe = !beaconWand.omni$hurtServer(keepLevel, keepLevel.damageSources().inFire(), 100f) && beaconWand.isAlive();
+					rod.omni$hurtServer(keepLevel, keepLevel.damageSources().lava(), 100f);
 					check(heartSafe && wandSafe && !rod.isAlive() && !plainWand.isInvulnerable(),
 							"a dropped Warden's Heart and beacon wand are fireproof and kept; a blaze rod and a flint wand are not (" + heartSafe + ", " + wandSafe + ", " + rod.isAlive() + ")");
 					for (var dropped : java.util.List.of(heart, beaconWand, rod, plainWand)) dropped.discard();
@@ -5405,7 +5425,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				{
 					ServerLevel wLevel = ((ServerLevel) p.level());
 					var struck = EntityType.COW.create(wLevel);
-					struck.snapTo(p.getX() + 3, p.getY(), p.getZ(), 0f, 0f);
+					struck.omni$snapTo(p.getX() + 3, p.getY(), p.getZ(), 0f, 0f);
 					wLevel.addFreshEntity(struck);
 					int blinded = 0;
 					double thrown = 0;
@@ -5430,7 +5450,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 					java.util.List<net.minecraft.world.entity.monster.Zombie> armoured = new java.util.ArrayList<>();
 					for (int z = 0; z < 25; z++) {
 						var armouredZombie = EntityType.ZOMBIE.create(tLevel);
-						armouredZombie.snapTo(p.getX() + 6 + z % 5, p.getY(), p.getZ() + 6 + z / 5, 0f, 0f);
+						armouredZombie.omni$snapTo(p.getX() + 6 + z % 5, p.getY(), p.getZ() + 6 + z / 5, 0f, 0f);
 						for (var slot : new net.minecraft.world.entity.EquipmentSlot[]{net.minecraft.world.entity.EquipmentSlot.HEAD, net.minecraft.world.entity.EquipmentSlot.CHEST, net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.FEET}) {
 							armouredZombie.setItemSlot(slot, new ItemStack(slot == net.minecraft.world.entity.EquipmentSlot.HEAD ? Items.IRON_HELMET : slot == net.minecraft.world.entity.EquipmentSlot.CHEST ? Items.IRON_CHESTPLATE : slot == net.minecraft.world.entity.EquipmentSlot.LEGS ? Items.IRON_LEGGINGS : Items.IRON_BOOTS));
 						}
@@ -5459,7 +5479,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 					com.omnispell.player.Reliquary.keepSafe(fallen);
 					p.level().addFreshEntity(fallen);
 					boolean lasts = fallen.getAge() == -6000;
-					boolean safe = !fallen.hurtServer(((ServerLevel) p.level()), p.level().damageSources().lava(), 100f) && !fallen.hurtServer(((ServerLevel) p.level()), p.level().damageSources().explosion(null, null), 100f) && fallen.isAlive();
+					boolean safe = !fallen.omni$hurtServer(((ServerLevel) p.level()), p.level().damageSources().lava(), 100f) && !fallen.omni$hurtServer(((ServerLevel) p.level()), p.level().damageSources().explosion(null, null), 100f) && fallen.isAlive();
 					check(lasts && safe, "what falls from a death lies ten minutes, and fire and blasts do not take it (" + lasts + ", " + safe + ")");
 					fallen.discard();
 				}
@@ -5499,9 +5519,9 @@ public class OmnispellClientTest implements FabricClientGameTest {
 					for (var en : pr.ends) if (en.dimension.equals(p.level().dimension().location().toString()) && p.blockPosition().closerThan(en.pos().above(), 2)) atFive = true;
 				}
 				check(atFive && lv.getBlockState(sw).isAir(), "a colour takes you to a waypoint of that colour, and the summoned one is spent (" + p.blockPosition() + ")");
-				p.teleportTo(lv, endA.getX() + 0.5, endA.getY() + 1, endA.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
+				p.omni$teleportTo(lv, endA.getX() + 0.5, endA.getY() + 1, endA.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
 				// A realm: the Nether, open twenty seconds.
-				p.teleportTo(lv, sw.getX() + 0.5, sw.getY(), sw.getZ() - 2.5, java.util.Set.of(), 0f, 0f, true);
+				p.omni$teleportTo(lv, sw.getX() + 0.5, sw.getY(), sw.getZ() - 2.5, java.util.Set.of(), 0f, 0f, true);
 				data.summonReady = 0;
 				data.mana[com.omnispell.player.ManaPool.PHASE.ordinal()] = full;
 				com.omnispell.waypoint.Summoning.summon(p, lv, sw);
@@ -5562,7 +5582,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				check(prison.getBlockState(new BlockPos(9, com.omnispell.realm.RazzaRealm.FLOOR_Y + 2, 9)).is(OmniItems.MYTHWOOD_LOG), "the mythwood grows back");
 				com.omnispell.realm.RazzaRealm.leave(p);
 				check(p.level().dimension() == net.minecraft.world.level.Level.NETHER && p.blockPosition().closerThan(landed, 3), "the way out takes you back where you came in");
-				p.teleportTo(lv, cHome[0].x + 40, cHome[0].y, cHome[0].z + 40, java.util.Set.of(), 0f, 0f, true);
+				p.omni$teleportTo(lv, cHome[0].x + 40, cHome[0].y, cHome[0].z + 40, java.util.Set.of(), 0f, 0f, true);
 				p.setGameMode(mode);
 				// Mythicus spells cost what a middling spell costs.
 				com.omnispell.spell.Spell plainBolt = new com.omnispell.spell.Spell();
@@ -5578,7 +5598,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				var arcanist = EntityType.VILLAGER.create(lv);
 				arcanist.setVillagerData(arcanist.getVillagerData().setProfession(com.omnispell.world.Arcanist.ARCANIST));
 				var bitten = EntityType.ZOMBIE_VILLAGER.create(lv);
-				bitten.snapTo(p.getX() + 4, p.getY(), p.getZ(), 0f, 0f);
+				bitten.omni$snapTo(p.getX() + 4, p.getY(), p.getZ(), 0f, 0f);
 				bitten.setNoAi(true);
 				lv.addFreshEntity(bitten);
 				com.omnispell.world.MagicMobs.onConversion(arcanist, bitten);
@@ -5611,7 +5631,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 					for (int y = 0; y < 5; y++) arsLevel.setBlockAndUpdate(arsHome.offset(x, y, z), Blocks.AIR.defaultBlockState());
 				}
 				arsAt[0] = arsHome;
-				p.teleportTo(arsLevel, arsHome.getX() + 0.5, arsHome.getY(), arsHome.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
+				p.omni$teleportTo(arsLevel, arsHome.getX() + 0.5, arsHome.getY(), arsHome.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
 				com.omnispell.spell.Modifiers.clear(p);
 			});
 			context.waitTicks(20);
@@ -5621,7 +5641,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				ServerPlayer p = player(s);
 				ServerLevel arsLevel = ((ServerLevel) p.level());
 				BlockPos arsHome = arsAt[0];
-				p.teleportTo(arsLevel, arsHome.getX() + 0.5, arsHome.getY(), arsHome.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
+				p.omni$teleportTo(arsLevel, arsHome.getX() + 0.5, arsHome.getY(), arsHome.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
 				// A touch lands on a foe within arm's reach, and not on one beyond it.
 				var near = stillFoe(arsLevel, arsHome, 0, 3);
 				p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, near.getBoundingBox().getCenter());
@@ -5654,7 +5674,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				var behind = stillFoe(arsLevel, arsHome, 0, -3);
 				var side = stillFoe(arsLevel, arsHome, 3, 0);
 				var villager = EntityType.VILLAGER.create(arsLevel);
-				villager.snapTo(arsHome.getX() - 4.0, arsHome.getY(), arsHome.getZ() + 1.5, 0f, 0f); // inside the ring, and out of reach of any burst around the zombies
+				villager.omni$snapTo(arsHome.getX() - 4.0, arsHome.getY(), arsHome.getZ() + 1.5, 0f, 0f); // inside the ring, and out of reach of any burst around the zombies
 				villager.setNoAi(true);
 				arsLevel.addFreshEntity(villager);
 				castArs(p, arsSpell("nova", "none", "none"));
@@ -5669,7 +5689,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				castArs(p, arsSpell("bolt", "swap", "none"));
 				check(p.position().distanceTo(was) < 1.0 && other.position().distanceTo(new Vec3(arsHome.getX() + 0.5, arsHome.getY(), arsHome.getZ() + 0.5)) < 1.0, "a swapping bolt trades your place with the foe's");
 				other.discard();
-				p.teleportTo(arsLevel, arsHome.getX() + 0.5, arsHome.getY(), arsHome.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
+				p.omni$teleportTo(arsLevel, arsHome.getX() + 0.5, arsHome.getY(), arsHome.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
 				// Unravelling strips its effects.
 				var blessed = stillFoe(arsLevel, arsHome, 0, 6);
 				blessed.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.MOVEMENT_SPEED, 600, 1));
@@ -5700,8 +5720,8 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				var plain = stillFoe(arsLevel, arsHome, -3, 6);
 				var marked = stillFoe(arsLevel, arsHome, 3, 6);
 				com.omnispell.spell.Afflictions.mark(marked, 200);
-				plain.hurtServer(arsLevel, arsLevel.damageSources().magic(), 6f);
-				marked.hurtServer(arsLevel, arsLevel.damageSources().magic(), 6f);
+				plain.omni$hurtServer(arsLevel, arsLevel.damageSources().magic(), 6f);
+				marked.omni$hurtServer(arsLevel, arsLevel.damageSources().magic(), 6f);
 				check(marked.getHealth() < plain.getHealth() - 1, "a marked foe takes more of the same blow (" + plain.getHealth() + " / " + marked.getHealth() + ")");
 				plain.discard();
 				marked.discard();
@@ -5771,7 +5791,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				String springText = com.omnispell.spell.Mechanics.account(spring);
 				check(springText.contains("spring high into the air") && springText.contains("glide") && springText.contains("bounce when you land"), "and the book says so: " + springText);
 				float arsBefore = p.getHealth();
-				p.hurtServer(((ServerLevel) p.level()), p.level().damageSources().fall(), 6f);
+				p.omni$hurtServer(((ServerLevel) p.level()), p.level().damageSources().fall(), 6f);
 				check(p.getHealth() >= arsBefore && p.getDeltaMovement().y > 0.4, "a hard landing bounces you back up instead of hurting (" + p.getHealth() + " / " + arsBefore + ")");
 				p.getAbilities().flying = false;
 				p.setOnGround(false);
@@ -5797,14 +5817,14 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				check(!thralls.isEmpty() && thralls.get(0).getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).is(Items.LEATHER_HELMET), "a risen corpse fights for you, capped against the sun (" + thralls.size() + ")");
 				check(com.omnispell.spell.Conjuring.describe(risen, "Risen Thrall").contains("risen corpse"), "and the book calls it a risen corpse");
 				for (var t : thralls) t.discard();
-				p.teleportTo(((ServerLevel) p.level()), cHome[0].x, cHome[0].y, cHome[0].z, java.util.Set.of(), 0f, 0f, true);
+				p.omni$teleportTo(((ServerLevel) p.level()), cHome[0].x, cHome[0].y, cHome[0].z, java.util.Set.of(), 0f, 0f, true);
 			});
 			context.waitTicks(3);
 			// ---- Statues of you: made of the spell's stuff, wearing your clothes, biting back at what strikes them.
 			// Back to the platform first, and a moment for it to load: what is spawned as you arrive is not found at once.
 			server.runOnServer(s -> {
 				ServerPlayer p = player(s);
-				p.teleportTo(((ServerLevel) p.level()), arsAt[0].getX() + 0.5, arsAt[0].getY(), arsAt[0].getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
+				p.omni$teleportTo(((ServerLevel) p.level()), arsAt[0].getX() + 0.5, arsAt[0].getY(), arsAt[0].getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
 			});
 			context.waitTicks(20);
 			server.runOnServer(s -> {
@@ -5834,7 +5854,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 							&& statue.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.LEGS).is(p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.LEGS).isEmpty() ? Items.LEATHER_LEGGINGS : p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.LEGS).getItem()),
 							"made of wool, and wearing your clothes (its own colour where you wear none)");
 					check(statue.getMaxHealth() <= 10 && "wool".equals(com.omnispell.spell.Effigies.kindOf(statue)), "with a little health (" + statue.getMaxHealth() + ")");
-					statue.hurtServer(stLevel, stLevel.damageSources().mobAttack(stStriker), 2f);
+					statue.omni$hurtServer(stLevel, stLevel.damageSources().mobAttack(stStriker), 2f);
 					check(stStriker.hasEffect(MobEffects.MOVEMENT_SLOWDOWN) && statue.getHealth() < statue.getMaxHealth(), "a zombie that strikes the wool statue is stuck and slowed");
 					statue.discard();
 				}
@@ -5872,13 +5892,13 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				geyser.words.clear();
 				geyser.words.addAll(java.util.List.of("base:Fire", "command:Release", "intention:Malice", "charge:Maxima (Amplify power)"));
 				check(com.omnispell.spell.Mechanics.account(geyser).contains("Geysers of fire"), "a fire eruption is a line of geysers: " + com.omnispell.spell.Mechanics.account(geyser));
-				p.teleportTo(stLevel, cHome[0].x, cHome[0].y, cHome[0].z, java.util.Set.of(), 0f, 0f, true);
+				p.omni$teleportTo(stLevel, cHome[0].x, cHome[0].y, cHome[0].z, java.util.Set.of(), 0f, 0f, true);
 			});
 			context.waitTicks(3);
 			// ---- Structures are built of the spell's own stuff: silk weaves wool in its colour, quenched lava is obsidian, metal raises iron.
 			server.runOnServer(s -> {
 				ServerPlayer p = player(s);
-				p.teleportTo(((ServerLevel) p.level()), cHome[0].x + 140, cHome[0].y, cHome[0].z - 140, java.util.Set.of(), 180f, 0f, true);
+				p.omni$teleportTo(((ServerLevel) p.level()), cHome[0].x + 140, cHome[0].y, cHome[0].z - 140, java.util.Set.of(), 180f, 0f, true);
 			});
 			context.waitTicks(20);
 			server.runOnServer(s -> {
@@ -5907,7 +5927,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				check(wool >= 20 && mossy == 0, "silk builds with green wool, not mossy stone (" + wool + " wool, " + mossy + " mossy)");
 				check(com.omnispell.spell.Masonry.describe(silkWall).contains("built of green wool"), "and its book says green wool: " + com.omnispell.spell.Masonry.describe(silkWall));
 				// Lava + Freeze: lava quenched, so obsidian.
-				p.teleportTo(mLevel, mAt.getX() + 10.5, mAt.getY(), mAt.getZ() + 0.5, java.util.Set.of(), 180f, 0f, true);
+				p.omni$teleportTo(mLevel, mAt.getX() + 10.5, mAt.getY(), mAt.getZ() + 0.5, java.util.Set.of(), 180f, 0f, true);
 				com.omnispell.spell.Spell quenched = new com.omnispell.spell.Spell();
 				quenched.type = "conjuration";
 				quenched.tier = 2;
@@ -5918,7 +5938,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				for (BlockPos pos : BlockPos.betweenClosed(mAt.offset(6, 0, -6), mAt.offset(14, 8, -1))) if (mLevel.getBlockState(pos).is(Blocks.OBSIDIAN)) obsidian++;
 				check(obsidian >= 20 && com.omnispell.spell.Masonry.describe(quenched).contains("built of obsidian"), "lava that Freeze quenches builds obsidian (" + obsidian + ")");
 				// Metal: an iron bridge, its railings of bars joined up as if laid by hand.
-				p.teleportTo(mLevel, mAt.getX() + 24.5, mAt.getY(), mAt.getZ() + 0.5, java.util.Set.of(), 180f, 0f, true);
+				p.omni$teleportTo(mLevel, mAt.getX() + 24.5, mAt.getY(), mAt.getZ() + 0.5, java.util.Set.of(), 180f, 0f, true);
 				com.omnispell.spell.Spell ironBridge = new com.omnispell.spell.Spell();
 				ironBridge.type = "conjuration";
 				ironBridge.tier = 1;
@@ -5955,7 +5975,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 					sp.code.element = com.omnispell.spell.AttackForms.element(sp);
 					check(st[1].equals(com.omnispell.spell.Masonry.materialName(sp)), st[0] + " builds with " + st[1] + " (" + com.omnispell.spell.Masonry.materialName(sp) + ")");
 				}
-				p.teleportTo(mLevel, cHome[0].x, cHome[0].y, cHome[0].z, java.util.Set.of(), 0f, 0f, true);
+				p.omni$teleportTo(mLevel, cHome[0].x, cHome[0].y, cHome[0].z, java.util.Set.of(), 0f, 0f, true);
 			});
 			context.waitTicks(3);
 			// ---- The Dragon Egg's own workings: breath on every attack, a bite through plain blocks, a blink.
@@ -5964,7 +5984,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			float[] breathedFrom = new float[1];
 			server.runOnServer(s -> {
 				ServerPlayer p = player(s);
-				p.teleportTo(((ServerLevel) p.level()), cHome[0].x - 140, cHome[0].y, cHome[0].z + 140, java.util.Set.of(), 180f, 0f, true);
+				p.omni$teleportTo(((ServerLevel) p.level()), cHome[0].x - 140, cHome[0].y, cHome[0].z + 140, java.util.Set.of(), 180f, 0f, true);
 			});
 			context.waitTicks(20);
 			server.runOnServer(s -> {
@@ -5980,7 +6000,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				// A wall of stone three blocks ahead, with a diamond ore in its face.
 				for (BlockPos pos : BlockPos.betweenClosed(eAt.offset(-2, 0, -4), eAt.offset(2, 4, -3))) eLevel.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
 				eLevel.setBlockAndUpdate(eAt.offset(0, 1, -3), Blocks.DIAMOND_ORE.defaultBlockState());
-				p.snapTo(eAt.getX() + 0.5, eAt.getY(), eAt.getZ() + 0.5, 180f, 0f);
+				p.omni$snapTo(eAt.getX() + 0.5, eAt.getY(), eAt.getZ() + 0.5, 180f, 0f);
 				p.setYRot(180f);
 				p.setXRot(0f);
 				com.omnispell.spell.DragonEgg.clear();
@@ -6014,7 +6034,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				check(blinked && moved > 5 && moved <= com.omnispell.spell.DragonEgg.BLINK_REACH + 0.5 && !com.omnispell.spell.DragonEgg.blink(p, eggWand),
 						"right-click blinks you " + String.format("%.1f", moved) + " blocks where you look, then the egg must gather itself");
 				// Looking a little down at the ground ahead (as you do walking), it still carries you forward, over a step.
-				p.teleportTo(eLevel, eggHome[0].x, eggHome[0].y, eggHome[0].z, java.util.Set.of(), 180f, 20f, true);
+				p.omni$teleportTo(eLevel, eggHome[0].x, eggHome[0].y, eggHome[0].z, java.util.Set.of(), 180f, 20f, true);
 				p.setYRot(180f);
 				p.setXRot(20f);
 				eLevel.setBlockAndUpdate(eAt.offset(0, 0, -4), Blocks.STONE.defaultBlockState());
@@ -6028,10 +6048,10 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				eLevel.setBlockAndUpdate(eAt.offset(0, 0, -4), Blocks.AIR.defaultBlockState());
 				eLevel.setBlockAndUpdate(eAt.offset(0, 0, -5), Blocks.AIR.defaultBlockState());
 				p.setXRot(0f);
-				p.teleportTo(eLevel, eggHome[0].x, eggHome[0].y, eggHome[0].z, java.util.Set.of(), 180f, 0f, true);
+				p.omni$teleportTo(eLevel, eggHome[0].x, eggHome[0].y, eggHome[0].z, java.util.Set.of(), 180f, 0f, true);
 				// The breath: it burns a zombie, never a player.
 				var z = EntityType.ZOMBIE.create(eLevel);
-				z.snapTo(eAt.getX() + 0.5, eAt.getY(), eAt.getZ() - 5.5, 0f, 0f);
+				z.omni$snapTo(eAt.getX() + 0.5, eAt.getY(), eAt.getZ() - 5.5, 0f, 0f);
 				z.setNoAi(true);
 				z.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.FIRE_RESISTANCE, 2000, 0));
 				eLevel.addFreshEntity(z);
@@ -6046,7 +6066,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				check(breathed[0].getHealth() < breathedFrom[0] - 2, "an Egg wand's attack leaves dragon's breath that burns the zombie in it (" + breathedFrom[0] + " -> " + breathed[0].getHealth() + ")");
 				breathed[0].discard();
 				ServerPlayer p = player(s);
-				p.teleportTo(((ServerLevel) p.level()), cHome[0].x, cHome[0].y, cHome[0].z, java.util.Set.of(), 0f, 0f, true);
+				p.omni$teleportTo(((ServerLevel) p.level()), cHome[0].x, cHome[0].y, cHome[0].z, java.util.Set.of(), 0f, 0f, true);
 			});
 			context.waitTicks(3);
 			// Things named by attribute words can be conjured: a hearth that draws foes in, and the rest.
@@ -6055,7 +6075,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			BlockPos[] hearthSpot = new BlockPos[1];
 			server.runOnServer(s -> {
 				ServerPlayer p = player(s);
-				p.teleportTo(((ServerLevel) p.level()), cHome[0].x + 80, cHome[0].y, cHome[0].z + 80, java.util.Set.of(), 0f, 0f, true);
+				p.omni$teleportTo(((ServerLevel) p.level()), cHome[0].x + 80, cHome[0].y, cHome[0].z + 80, java.util.Set.of(), 0f, 0f, true);
 			});
 			context.waitTicks(20); // a moment for the place to load: a zombie spawned as you arrive may never be there at all
 			server.runOnServer(s -> {
@@ -6097,7 +6117,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				check(fire != null, "with a fire in it (" + fire + ")");
 				hearthSpot[0] = fire;
 				var z = EntityType.ZOMBIE.create(lv);
-				z.snapTo(hAt.getX() + 0.5, hAt.getY(), hAt.getZ() - 12.5, 0f, 0f);
+				z.omni$snapTo(hAt.getX() + 0.5, hAt.getY(), hAt.getZ() - 12.5, 0f, 0f);
 				z.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.FIRE_RESISTANCE, 2000, 0));
 				lv.addFreshEntity(z);
 				lured[0] = z;
@@ -6241,7 +6261,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				canopy.type = "conjuration";
 				canopy.tier = 2;
 				canopy.words.addAll(java.util.List.of("base:Shadow", "command:Summon", "intention:Concealment", "attribute:Cloak"));
-				p.teleportTo(((ServerLevel) p.level()), p.getX() - 10, p.getY(), p.getZ(), java.util.Set.of(), 0f, 0f, true);
+				p.omni$teleportTo(((ServerLevel) p.level()), p.getX() - 10, p.getY(), p.getZ(), java.util.Set.of(), 0f, 0f, true);
 				check(com.omnispell.spell.Conjuring.spawn(new com.omnispell.spell.Cast(p, WandItem.create("oak", "flint"), canopy), "Canopy", 10, 20), "a canopy is raised");
 			});
 			context.waitTicks(12);
@@ -6263,7 +6283,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				for (BlockPos pos : BlockPos.betweenClosed(base.offset(-8, -1, -34), base.offset(8, 18, 6))) lv.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
 				for (BlockPos pos : BlockPos.betweenClosed(base.offset(-8, -1, -34), base.offset(8, -1, 6))) lv.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
 				for (BlockPos pos : BlockPos.betweenClosed(base.offset(-1, 11, -1), base.offset(1, 11, 1))) lv.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
-				p.teleportTo(lv, base.getX() + 0.5, top, base.getZ() + 0.5, java.util.Set.of(), 180f, 0f, true);
+				p.omni$teleportTo(lv, base.getX() + 0.5, top, base.getZ() + 0.5, java.util.Set.of(), 180f, 0f, true);
 				com.omnispell.spell.Spell fb = new com.omnispell.spell.Spell();
 				fb.type = "conjuration";
 				fb.words.addAll(java.util.List.of("base:Earth", "command:Summon", "intention:Creation", "attribute:Bridge"));
@@ -6280,7 +6300,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				p.getFoodData().setSaturation(5f);
 				fbHealth[0] = p.getHealth();
 				// off the side of the deck, twelve blocks up
-				p.teleportTo(lv, base.getX() + 3.5, top + 0.5, base.getZ() - 8.5, java.util.Set.of(), 180f, 0f, true);
+				p.omni$teleportTo(lv, base.getX() + 3.5, top + 0.5, base.getZ() - 8.5, java.util.Set.of(), 180f, 0f, true);
 			});
 			context.waitTicks(100);
 			server.runOnServer(s -> {
@@ -6299,14 +6319,14 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				BlockPos dAt = BlockPos.containing(cHome[0]).offset(-120, 0, 120);
 				for (BlockPos pos : BlockPos.betweenClosed(dAt.offset(-10, -1, -10), dAt.offset(10, -1, 10))) lv.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
 				for (BlockPos pos : BlockPos.betweenClosed(dAt.offset(-10, 0, -10), dAt.offset(10, 6, 10))) lv.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
-				p.teleportTo(lv, dAt.getX() + 0.5, dAt.getY(), dAt.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
+				p.omni$teleportTo(lv, dAt.getX() + 0.5, dAt.getY(), dAt.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
 			});
 			context.waitTicks(20); // let the place load, so what is spawned there can be found
 			server.runOnServer(s -> {
 				ServerPlayer p = player(s);
 				ServerLevel lv = ((ServerLevel) p.level());
 				BlockPos dAt = BlockPos.containing(cHome[0]).offset(-120, 0, 120);
-				p.teleportTo(lv, dAt.getX() + 0.5, dAt.getY(), dAt.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
+				p.omni$teleportTo(lv, dAt.getX() + 0.5, dAt.getY(), dAt.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
 				com.omnispell.player.PlayerData dd = PlayerStore.get(p);
 				java.util.function.Supplier<Void> fill = () -> {
 					for (com.omnispell.player.ManaPool pool : com.omnispell.player.ManaPool.values()) dd.mana[pool.ordinal()] = com.omnispell.player.Mana.max(p, pool);
@@ -6327,14 +6347,14 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				com.omnispell.spell.Spell dash8 = def.apply("base:Lightning,command:Mobilize,intention:Fortitude", "{\"tier\":2,\"description\":\"An energised dash.\",\"effect_code\":{\"type\":\"buff\",\"primary_value\":20,\"duration\":3},\"minecraft\":{\"form\":\"stride\",\"version\":8}}");
 				com.omnispell.spell.CombatEffects.cast(new com.omnispell.spell.Cast(p, dWand, dash8));
 				check(p.hasEffect(MobEffects.MOVEMENT_SPEED) && p.getAbsorptionAmount() < 0.01f && !com.omnispell.spell.Defenses.describe(dash8).contains("hearts"), "a dash from the new Oracle gives speed and no hearts (" + p.getAbsorptionAmount() + ")");
-				p.teleportTo(lv, dAt.getX() + 0.5, dAt.getY(), dAt.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
+				p.omni$teleportTo(lv, dAt.getX() + 0.5, dAt.getY(), dAt.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
 				fill.get();
 				p.setAbsorptionAmount(0);
 				p.removeAllEffects();
 				com.omnispell.spell.Spell dash7 = def.apply("base:Lightning,command:Mobilize,intention:Fortitude", "{\"tier\":2,\"description\":\"An energised dash.\",\"effect_code\":{\"type\":\"shield\",\"primary_value\":20,\"duration\":3},\"minecraft\":{\"form\":\"stride\",\"version\":7}}");
 				com.omnispell.spell.CombatEffects.cast(new com.omnispell.spell.Cast(p, dWand, dash7));
 				check(p.getAbsorptionAmount() > 0.5f, "an older dash keeps the hearts its words promised (" + p.getAbsorptionAmount() + ")");
-				p.teleportTo(lv, dAt.getX() + 0.5, dAt.getY(), dAt.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
+				p.omni$teleportTo(lv, dAt.getX() + 0.5, dAt.getY(), dAt.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
 				p.setAbsorptionAmount(0);
 				p.removeAllEffects();
 				// Mending grows crops only when the words are about growth.
@@ -6353,7 +6373,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				check(!com.omnispell.spell.Defenses.describe(waterMend).contains("crops") && com.omnispell.spell.Defenses.describe(harvest).contains("crops"), "and the book says so");
 				// Cast on others: a shield goes to the friend you look at.
 				var villager = EntityType.VILLAGER.create(lv);
-				villager.snapTo(dAt.getX() + 0.5, dAt.getY(), dAt.getZ() + 4.5, 180f, 0f);
+				villager.omni$snapTo(dAt.getX() + 0.5, dAt.getY(), dAt.getZ() + 4.5, 180f, 0f);
 				villager.setNoAi(true);
 				lv.addFreshEntity(villager);
 				p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, villager.getBoundingBox().getCenter());
@@ -6370,7 +6390,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				villager.discard();
 				// Cast on others: a cocoon shuts the foe you look at in, with no way out.
 				var shut = EntityType.ZOMBIE.create(lv);
-				shut.snapTo(dAt.getX() + 0.5, dAt.getY(), dAt.getZ() + 6.5, 180f, 0f);
+				shut.omni$snapTo(dAt.getX() + 0.5, dAt.getY(), dAt.getZ() + 6.5, 180f, 0f);
 				shut.setNoAi(true);
 				lv.addFreshEntity(shut);
 				p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, shut.getBoundingBox().getCenter());
@@ -6419,7 +6439,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				BlockPos g = BlockPos.containing(cHome[0]).offset(60, 0, -150);
 				for (BlockPos pos : BlockPos.betweenClosed(g.offset(-8, -1, -8), g.offset(8, -1, 8))) lv.setBlockAndUpdate(pos, Blocks.GRASS_BLOCK.defaultBlockState());
 				for (BlockPos pos : BlockPos.betweenClosed(g.offset(-8, 0, -8), g.offset(8, 14, 8))) lv.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
-				p.teleportTo(lv, g.getX() + 0.5, g.getY(), g.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
+				p.omni$teleportTo(lv, g.getX() + 0.5, g.getY(), g.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
 			});
 			context.waitTicks(20);
 			server.runOnServer(s -> {
@@ -6453,14 +6473,14 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				BlockPos b0 = BlockPos.containing(cHome[0]).offset(-60, 0, -150);
 				for (BlockPos pos : BlockPos.betweenClosed(b0.offset(-12, -1, -12), b0.offset(12, -1, 12))) lv.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
 				for (BlockPos pos : BlockPos.betweenClosed(b0.offset(-12, 0, -12), b0.offset(12, 6, 12))) lv.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
-				p.teleportTo(lv, b0.getX() + 0.5, b0.getY(), b0.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
+				p.omni$teleportTo(lv, b0.getX() + 0.5, b0.getY(), b0.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
 			});
 			context.waitTicks(20);
 			server.runOnServer(s -> {
 				ServerPlayer p = player(s);
 				ServerLevel lv = ((ServerLevel) p.level());
 				BlockPos b0 = BlockPos.containing(cHome[0]).offset(-60, 0, -150);
-				p.teleportTo(lv, b0.getX() + 0.5, b0.getY(), b0.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
+				p.omni$teleportTo(lv, b0.getX() + 0.5, b0.getY(), b0.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
 				bladeAt[0] = b0;
 				for (com.omnispell.player.ManaPool pool : com.omnispell.player.ManaPool.values()) PlayerStore.get(p).mana[pool.ordinal()] = com.omnispell.player.Mana.max(p, pool);
 				com.omnispell.spell.Spell ring = new com.omnispell.spell.Spell();
@@ -6473,13 +6493,13 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				for (BlockPos pos : BlockPos.betweenClosed(b0.offset(-5, -1, -5), b0.offset(5, 2, 5))) if (lv.getBlockState(pos).is(Blocks.POINTED_DRIPSTONE)) spikes++;
 				check(spikes >= 12, "blades thrust up in a ring around you (" + spikes + ")");
 				var z = EntityType.ZOMBIE.create(lv);
-				z.snapTo(b0.getX() + 0.5, b0.getY(), b0.getZ() + 3.2, 0f, 0f);
+				z.omni$snapTo(b0.getX() + 0.5, b0.getY(), b0.getZ() + 3.2, 0f, 0f);
 				z.setNoAi(true);
 				lv.addFreshEntity(z);
 				bladeFoes[0] = z;
 				// The pinning ring, on the zombie you look at.
 				var held = EntityType.ZOMBIE.create(lv);
-				held.snapTo(b0.getX() + 8.5, b0.getY(), b0.getZ() + 0.5, 0f, 0f);
+				held.omni$snapTo(b0.getX() + 8.5, b0.getY(), b0.getZ() + 0.5, 0f, 0f);
 				held.setNoAi(true);
 				lv.addFreshEntity(held);
 				bladeFoes[1] = held;
@@ -6522,10 +6542,10 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				ServerPlayer p = player(s);
 				ServerLevel plLevel = ((ServerLevel) p.level());
 				flatGround(plLevel, BlockPos.containing(cHome[0].x - 46, 0, cHome[0].z - 6), BlockPos.containing(cHome[0].x - 24, 0, cHome[0].z + 6), (int) Math.floor(cHome[0].y) - 1);
-				p.teleportTo(plLevel, cHome[0].x - 40, cHome[0].y, cHome[0].z, java.util.Set.of(), 0f, 0f, true);
+				p.omni$teleportTo(plLevel, cHome[0].x - 40, cHome[0].y, cHome[0].z, java.util.Set.of(), 0f, 0f, true);
 				for (int i = 0; i < 2; i++) {
 					var z = EntityType.ZOMBIE.create(plLevel);
-					z.snapTo(cHome[0].x - 37, cHome[0].y, cHome[0].z + (i == 0 ? -1 : 1), 0f, 0f);
+					z.omni$snapTo(cHome[0].x - 37, cHome[0].y, cHome[0].z + (i == 0 ? -1 : 1), 0f, 0f);
 					z.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 400, 9));
 					plLevel.addFreshEntity(z);
 					clapFoes[i] = z;
@@ -6534,7 +6554,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			context.waitTicks(5); // a chunk the player has just arrived in only shows the foes to a search a tick or so later
 			server.runOnServer(s -> {
 				ServerPlayer p = player(s);
-				p.teleportTo(((ServerLevel) p.level()), cHome[0].x - 40, cHome[0].y, cHome[0].z, java.util.Set.of(), 0f, 0f, true);
+				p.omni$teleportTo(((ServerLevel) p.level()), cHome[0].x - 40, cHome[0].y, cHome[0].z, java.util.Set.of(), 0f, 0f, true);
 				p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, new Vec3(cHome[0].x - 30, p.getEyeY(), cHome[0].z));
 				com.omnispell.spell.Spell clap = new com.omnispell.spell.Spell();
 				clap.type = "attack";
@@ -6552,7 +6572,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			});
 			server.runOnServer(s -> {
 				ServerPlayer p = player(s);
-				p.teleportTo(((ServerLevel) p.level()), cHome[0].x, cHome[0].y, cHome[0].z, java.util.Set.of(), 0f, 0f, true);
+				p.omni$teleportTo(((ServerLevel) p.level()), cHome[0].x, cHome[0].y, cHome[0].z, java.util.Set.of(), 0f, 0f, true);
 			});
 			context.waitTicks(5);
 
@@ -6704,12 +6724,12 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				check(data.reliquaries.size() == 1, "the Reliquary is remembered, for the diamond on the experience bar");
 				deathAt[0] = token.position();
 				// stand a little way off, facing roughly toward it, for a look at the diamond on the experience bar
-				p.teleportTo(level, deathAt[0].x + 10, deathAt[0].y, deathAt[0].z + 3, java.util.Set.of(), 110f, 0f, true);
+				p.omni$teleportTo(level, deathAt[0].x + 10, deathAt[0].y, deathAt[0].z + 3, java.util.Set.of(), 110f, 0f, true);
 				com.omnispell.player.Reliquary.sendTarget(p);
 			});
 			context.waitTicks(10);
 			context.takeScreenshot("37-reliquary-diamond");
-			server.runOnServer(s -> player(s).teleportTo(((ServerLevel) player(s).level()), deathAt[0].x, deathAt[0].y, deathAt[0].z, java.util.Set.of(), 0f, 0f, true));
+			server.runOnServer(s -> player(s).omni$teleportTo(((ServerLevel) player(s).level()), deathAt[0].x, deathAt[0].y, deathAt[0].z, java.util.Set.of(), 0f, 0f, true));
 			context.waitTicks(30);
 			server.runOnServer(s -> {
 				ServerPlayer p = player(s);

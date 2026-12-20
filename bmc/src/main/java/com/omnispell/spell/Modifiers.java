@@ -244,7 +244,7 @@ public final class Modifiers {
 		ServerLevel level = ((net.minecraft.server.level.ServerLevel) player.level());
 		Fx.ring(level, player.position().add(0, 1, 0), 1.4, Fx.color("arcane"), net.minecraft.core.particles.ParticleTypes.ENCHANT);
 		level.sendParticles(net.minecraft.core.particles.ParticleTypes.REVERSE_PORTAL, player.getX(), player.getY() + 1, player.getZ(), 20, 0.4, 0.6, 0.4, 0.05);
-		level.playSound(null, player.blockPosition(), net.minecraft.sounds.SoundEvents.RESPAWN_ANCHOR_DEPLETE, net.minecraft.sounds.SoundSource.PLAYERS, 0.6f, 1.6f);
+		level.omni$playSound(null, player.blockPosition(), net.minecraft.sounds.SoundEvents.RESPAWN_ANCHOR_DEPLETE, net.minecraft.sounds.SoundSource.PLAYERS, 0.6f, 1.6f);
 		if (source.getDirectEntity() instanceof net.minecraft.world.entity.projectile.Projectile projectile) projectile.discard();
 	}
 
@@ -288,7 +288,7 @@ public final class Modifiers {
 			double scale = Omnispell.CONFIG.valueScale;
 			double back = player.getAbsorptionAmount() > 0 ? want : Mana.spend(player, ManaPool.BARRIER, want / scale) * scale;
 			if (back > 0) {
-				striker.hurtServer(((net.minecraft.server.level.ServerLevel) player.level()), player.level().damageSources().thorns(player), (float) back);
+				striker.omni$hurtServer(((net.minecraft.server.level.ServerLevel) player.level()), player.level().damageSources().thorns(player), (float) back);
 				((net.minecraft.server.level.ServerLevel) player.level()).sendParticles(net.minecraft.core.particles.ParticleTypes.ENCHANTED_HIT, striker.getX(), striker.getY() + striker.getBbHeight() * 0.6, striker.getZ(), 8, 0.3, 0.3, 0.3, 0.1);
 			}
 		}
@@ -394,7 +394,7 @@ public final class Modifiers {
 		double back = 0;
 		double thorns = value(player, "thorns");
 		if (thorns > 0) back += thorns * scale;
-		if (back > 0) attacker.hurtServer(level, level.damageSources().thorns(player), (float) back);
+		if (back > 0) attacker.omni$hurtServer(level, level.damageSources().thorns(player), (float) back);
 	}
 
 	/** Last Stand: once, survive a killing blow with a sliver of health. Returns false to cancel the death. */
@@ -432,7 +432,7 @@ public final class Modifiers {
 			player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 100, 1));
 			((net.minecraft.server.level.ServerLevel) player.level()).sendParticles(net.minecraft.core.particles.ParticleTypes.TOTEM_OF_UNDYING, player.getX(), player.getY() + 1, player.getZ(), 40, 0.4, 0.6, 0.4, 0.4);
 			player.level().playSound(null, player.blockPosition(), net.minecraft.sounds.SoundEvents.TOTEM_USE, net.minecraft.sounds.SoundSource.PLAYERS, 1.0f, 1.2f);
-			player.sendOverlayMessage(net.minecraft.network.chat.Component.literal("Your wand's totem holds you to life."));
+			player.omni$sendOverlayMessage(net.minecraft.network.chat.Component.literal("Your wand's totem holds you to life."));
 			return false;
 		}
 		if (consume(player, "last_stand") == 0) return true;

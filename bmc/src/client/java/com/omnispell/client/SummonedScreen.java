@@ -94,8 +94,8 @@ public class SummonedScreen extends Screen {
 	public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
 		Font font = Minecraft.getInstance().font;
 		g.fill(px, py, px + PW, py + ph, 0xF0141824);
-		g.outline(px, py, PW, ph, 0xFFB48CFF);
-		g.text(font, "Where should it go?", px + 10, py + 10, 0xFFD8E0F0, false);
+		g.omni$outline(px, py, PW, ph, 0xFFB48CFF);
+		g.omni$text(font, "Where should it go?", px + 10, py + 10, 0xFFD8E0F0, false);
 		hover = "";
 		for (int i = 0; i < Waypoints.COLORS.length; i++) {
 			int cx = cellX(i), cy = cellY(i);
@@ -105,9 +105,9 @@ public class SummonedScreen extends Screen {
 				String label = names[i];
 				while (font.width(label) > CW - 4 && label.length() > 1) label = label.substring(0, label.length() - 1);
 				if (!label.equals(names[i]) && label.length() > 1) label = label.substring(0, label.length() - 1) + ".";
-				g.text(font, label, cx + (CW - 6 - font.width(label)) / 2, cy - 9, 0xFF000000 | colour, false);
+				g.omni$text(font, label, cx + (CW - 6 - font.width(label)) / 2, cy - 9, 0xFF000000 | colour, false);
 				g.fill(cx, cy, cx + CW - 6, cy + 16, 0xFF000000 | colour);
-				g.outline(cx - 1, cy - 1, CW - 4, 18, 0xFFFFFFFF);
+				g.omni$outline(cx - 1, cy - 1, CW - 4, 18, 0xFFFFFFFF);
 			} else {
 				int dim = ((colour >> 16 & 0xFF) / 4) << 16 | ((colour >> 8 & 0xFF) / 4) << 8 | (colour & 0xFF) / 4;
 				g.fill(cx + 4, cy + 3, cx + CW - 10, cy + 13, 0xFF000000 | dim);
@@ -116,12 +116,12 @@ public class SummonedScreen extends Screen {
 				hover = used ? names[i] + " (" + counts[i] + (counts[i] == 1 ? " waypoint)" : " waypoints, one at random)") : "No waypoint wears " + Waypoints.COLOR_NAMES[i] + ".";
 			}
 		}
-		g.text(font, "Or open a way to a realm (twenty seconds):", px + 10, realmTop() - 12, 0xFF9AA4C0, false);
+		g.omni$text(font, "Or open a way to a realm (twenty seconds):", px + 10, realmTop() - 12, 0xFF9AA4C0, false);
 		for (int i = 0; i < realmNames.length; i++) {
 			int bx = px + 10 + (i % 2) * 110, by = realmTop() + (i / 2) * 20;
 			if (!realmOk[i] && mouseX >= bx && mouseX < bx + 106 && mouseY >= by && mouseY < by + 18) hover = realmWhy[i];
 		}
-		if (!hover.isEmpty()) g.text(font, hover, px + 10, py + ph - 14, 0xFFD8E0F0, false);
+		if (!hover.isEmpty()) g.omni$text(font, hover, px + 10, py + ph - 14, 0xFFD8E0F0, false);
 		super.render(g, mouseX, mouseY, partial);
 	}
 

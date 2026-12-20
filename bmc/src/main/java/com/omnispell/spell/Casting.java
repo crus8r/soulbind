@@ -70,7 +70,7 @@ public final class Casting {
 		// The bolt is a convenience, not a free weapon: each one is paid for from the Force reserve.
 		double boltCost = boltCost(WandItem.effectiveCore(wand));
 		if (!player.getAbilities().instabuild && com.omnispell.player.Mana.available(player, com.omnispell.player.ManaPool.FORCE) < boltCost) {
-			player.sendOverlayMessage(Component.literal("Not enough Force mana for a bolt.").withStyle(ChatFormatting.GRAY));
+			player.omni$sendOverlayMessage(Component.literal("Not enough Force mana for a bolt.").withStyle(ChatFormatting.GRAY));
 			BOLT_READY.put(player.getUUID(), now + 12);
 			return;
 		}
@@ -96,7 +96,7 @@ public final class Casting {
 			level.playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_HIT, SoundSource.PLAYERS, 0.7f, 1.6f);
 		}
 		if (target != null) {
-			target.hurtServer(level, level.damageSources().indirectMagic(player, player), damage);
+			target.omni$hurtServer(level, level.damageSources().indirectMagic(player, player), damage);
 			if (core.has("egg")) DragonEgg.breath(player, target.position()); // the Dragon Egg's breath follows the bolt too
 			if (sonic) com.omnispell.item.CoreAbilities.wardenHit(player, target); // and the Warden's heart throws back and blinds
 		}
@@ -105,11 +105,11 @@ public final class Casting {
 	public static void cast(ServerPlayer player, ItemStack wand, int slot) {
 		Spell spell = WandItem.spell(wand, slot);
 		if (spell == null) {
-			player.sendOverlayMessage(Component.literal("No spell in slot " + (slot + 1) + ". Open your book to equip one."));
+			player.omni$sendOverlayMessage(Component.literal("No spell in slot " + (slot + 1) + ". Open your book to equip one."));
 			return;
 		}
 		if (RitualCast.channelling(player)) {
-			player.sendOverlayMessage(Component.literal("You are channelling a ritual.").withStyle(ChatFormatting.GRAY));
+			player.omni$sendOverlayMessage(Component.literal("You are channelling a ritual.").withStyle(ChatFormatting.GRAY));
 			return;
 		}
 		if (spell.isRitual()) {
@@ -122,13 +122,13 @@ public final class Casting {
 		}
 		long now = Tasks.now();
 		if (WandItem.warding(player) && com.omnispell.item.CoreAbilities.holding(player, "warden")) {
-			player.sendOverlayMessage(Component.literal("Lower the ward to cast.").withStyle(ChatFormatting.GRAY));
+			player.omni$sendOverlayMessage(Component.literal("Lower the ward to cast.").withStyle(ChatFormatting.GRAY));
 			return;
 		}
 		Map<String, Cooldown> cooldowns = COOLDOWNS.computeIfAbsent(player.getUUID(), k -> new HashMap<>());
 		Cooldown cd = cooldowns.get(spell.id);
 		if (cd != null && cd.ready > now) {
-			player.sendOverlayMessage(Component.literal(spell.label() + " — " + String.format("%.1fs", (cd.ready - now) / 20.0)).withStyle(ChatFormatting.GRAY));
+			player.omni$sendOverlayMessage(Component.literal(spell.label() + " — " + String.format("%.1fs", (cd.ready - now) / 20.0)).withStyle(ChatFormatting.GRAY));
 			return;
 		}
 
@@ -141,7 +141,7 @@ public final class Casting {
 			com.omnispell.player.Corruption.overdraw(player, pool);
 		}
 		if (cost > 0 && pool != null && !player.getAbilities().instabuild && com.omnispell.player.Mana.available(player, pool) < cost) {
-			player.sendOverlayMessage(Component.literal("Not enough " + pool.label + " mana for " + spell.label() + " (" + (int) Math.ceil(cost) + " needed).").withStyle(ChatFormatting.GRAY));
+			player.omni$sendOverlayMessage(Component.literal("Not enough " + pool.label + " mana for " + spell.label() + " (" + (int) Math.ceil(cost) + " needed).").withStyle(ChatFormatting.GRAY));
 			return;
 		}
 
@@ -163,7 +163,7 @@ public final class Casting {
 			com.omnispell.player.Mana.DISCOUNT.set(1.0);
 		}
 		if (!done) {
-			player.sendOverlayMessage(Component.literal(cast.failure == null ? "Nothing happens." : cast.failure).withStyle(ChatFormatting.RED));
+			player.omni$sendOverlayMessage(Component.literal(cast.failure == null ? "Nothing happens." : cast.failure).withStyle(ChatFormatting.RED));
 			player.level().playSound(null, player.blockPosition(), SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.5f, 1.6f);
 			return;
 		}
