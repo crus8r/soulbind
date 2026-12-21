@@ -197,9 +197,10 @@ public class CostumeTest implements FabricClientGameTest {
 		double[] thrown = new double[2];
 		for (int i = 0; i < 2; i++) {
 			String name = i == 0 ? null : "Savior";
+			server.runOnServer(s -> wear(player(s), amulet(name)));
+			context.waitTicks(3); // the costume is looked up once a tick
 			thrown[i] = server.computeOnServer(s -> {
 				ServerPlayer p = player(s);
-				wear(p, amulet(name));
 				var level = p.serverLevel();
 				var zombie = net.minecraft.world.entity.EntityType.ZOMBIE.create(level);
 				zombie.setNoAi(true);

@@ -43,7 +43,7 @@ public final class OmniLoot {
 			String name = table.getRegisteredName();
 			int colon = name.indexOf(':');
 			String path = colon < 0 ? name : name.substring(colon + 1);
-			if (!path.startsWith("chests/") && !path.contains("/chests/")) return;
+			if (!chestLoot(path, table.fillsContainer())) return;
 			Entity opener = context.getParamOrNull(LootContextParams.THIS_ENTITY);
 			if (path.contains("familiar_nest")) {
 				drops.add(com.omnispell.familiar.Familiars.randomEgg(context.getRandom()));
@@ -127,6 +127,14 @@ public final class OmniLoot {
 		if (has(path, "stronghold", "bastion", "woodland_mansion", "trial_chambers", "nether_bridge", "fortress", "boss", "vault")) return new int[]{3, 4};
 		if (has(path, "pyramid", "temple", "outpost", "ruined_portal", "treasure", "shipwreck", "underwater_ruin", "igloo", "dungeon", "mineshaft", "tower", "castle", "crypt", "ruined_forest_gate")) return new int[]{2, 3};
 		return new int[]{1, 2};
+	}
+
+	/**
+	 * Whether a roll is a chest a player finds. The game and most mods file those under chests/; some (Structory,
+	 * Formations, the Bumblezone...) file them under their own names, and are known by the roll filling a box.
+	 */
+	public static boolean chestLoot(String path, boolean fillsContainer) {
+		return fillsContainer || path.startsWith("chests/") || path.contains("/chests/");
 	}
 
 	private static boolean has(String text, String... parts) {

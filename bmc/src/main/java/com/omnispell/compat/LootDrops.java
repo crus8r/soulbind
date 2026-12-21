@@ -16,8 +16,8 @@ import java.util.List;
 public final class LootDrops {
 	private LootDrops() {}
 
-	/** The table that rolled. */
-	public record Table(String getRegisteredName) {}
+	/** The table that rolled, and whether it rolled to fill a chest, barrel or other box (not a pot or a dispenser). */
+	public record Table(String getRegisteredName, boolean fillsContainer) {}
 
 	@FunctionalInterface
 	public interface Listener {

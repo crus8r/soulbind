@@ -972,6 +972,74 @@ public class OmnispellClientTest implements FabricClientGameTest {
 	}
 
 	/** The creative ledger writes down creative mode, what the creative menu hands out and operator commands; Wayfinder trails lead to a map's mark. */
+	/** Word scrolls turn up in found chests, the game's own and other mods' however they are filed, and not in pots, dispensers or fishing. */
+	private static void chestLoot(ClientGameTestContext context, TestServerContext server) {
+		check(com.omnispell.OmniLoot.chestLoot("chests/simple_dungeon", false) && com.omnispell.OmniLoot.chestLoot("skeleton_dungeon/chests/common", false)
+				&& com.omnispell.OmniLoot.chestLoot("harvest/old_manor/treasure", true) && !com.omnispell.OmniLoot.chestLoot("harvest/old_manor/treasure", false)
+				&& !com.omnispell.OmniLoot.chestLoot("gameplay/fishing/treasure", false),
+				"a chest is a table filed under chests/, or any table a box is filled from");
+		// Really filled, 400 boxes apiece: the game's dungeon chest, and whichever other mods' chests are in this game.
+		// kind: c a chest, p a pot, d a dispenser, f a fishing line
+		String[][] tables = {{"minecraft:chests/simple_dungeon", "c"}, {"dungeons_arise:chests/illager_fort/illager_fort_normal", "c"}, {"structory:harvest/old_manor/treasure", "c"},
+				{"structory_towers:basic/workshop_basic", "c"}, {"formationsoverworld:bamboo_hut", "c"}, {"the_bumblezone:structures/bee_dungeon", "c"}, {"friendsandfoes:barrels/citadel", "c"},
+				{"villagesandpillages:village_witch/house/attic_chest", "c"}, {"aether:chests/dungeon/bronze/bronze_dungeon", "c"}, {"bosses_of_mass_destruction:chests/lich_tower", "c"},
+				{"minecraft:pots/trial_chambers/corridor", "p"}, {"dungeons_arise:pots/kisegi_sanctuary/kisegi_sanctuary_pots", "p"}, {"minecraft:dispensers/trial_chambers/chamber", "d"},
+				{"minecraft:gameplay/fishing/treasure", "f"}};
+		java.util.Map<String, int[]> rolled = new java.util.LinkedHashMap<>();
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			ServerLevel level = (ServerLevel) p.level();
+			double chance = com.omnispell.Omnispell.CONFIG.scrollChestChance;
+			com.omnispell.Omnispell.CONFIG.scrollChestChance = 0.22;
+			try {
+				for (String[] row : tables) {
+					var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, net.minecraft.resources.ResourceLocation.parse(row[0]));
+					var table = s.reloadableRegistries().getLootTable(key);
+					if (table == net.minecraft.world.level.storage.loot.LootTable.EMPTY) continue; // that mod is not in this game
+					var builder = new net.minecraft.world.level.storage.loot.LootParams.Builder(level)
+							.withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, p.position())
+							.withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.THIS_ENTITY, p);
+					int scrolls = 0;
+					if (row[1].equals("f")) {
+						builder.withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.TOOL, new ItemStack(net.minecraft.world.item.Items.FISHING_ROD));
+						var params = builder.create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.FISHING);
+						for (int i = 0; i < 400; i++) {
+							for (ItemStack stack : table.getRandomItems(params)) {
+								if (stack.getItem() instanceof com.omnispell.item.WordScrollItem) scrolls++;
+							}
+						}
+					} else {
+						var params = builder.create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST);
+						BlockPos at = p.blockPosition();
+						net.minecraft.world.Container box = switch (row[1]) {
+							case "p" -> new net.minecraft.world.level.block.entity.DecoratedPotBlockEntity(at, Blocks.DECORATED_POT.defaultBlockState());
+							case "d" -> new net.minecraft.world.level.block.entity.DispenserBlockEntity(at, Blocks.DISPENSER.defaultBlockState());
+							default -> new net.minecraft.world.SimpleContainer(54);
+						};
+						for (int i = 0; i < 400; i++) {
+							box.clearContent();
+							table.fill(box, params, 1000 + i);
+							for (int slot = 0; slot < box.getContainerSize(); slot++) {
+								if (box.getItem(slot).getItem() instanceof com.omnispell.item.WordScrollItem) scrolls++;
+							}
+						}
+					}
+					rolled.put(row[0], new int[]{scrolls, row[1].charAt(0)});
+				}
+			} finally {
+				com.omnispell.Omnispell.CONFIG.scrollChestChance = chance;
+			}
+		});
+		StringBuilder seen = new StringBuilder();
+		for (var e : rolled.entrySet()) {
+			int n = e.getValue()[0];
+			seen.append(e.getKey()).append(' ').append(n).append(", ");
+			if (e.getValue()[1] == 'c') check(n >= 10 && n <= 220, "400 chests of " + e.getKey() + " hold word scrolls, at most about one in five apiece (" + n + ")");
+			else check(n == 0, "no word scrolls from " + e.getKey() + ", which is no chest (" + n + ")");
+		}
+		check(rolled.containsKey("minecraft:chests/simple_dungeon") && rolled.containsKey("minecraft:pots/trial_chambers/corridor"), "the game's own dungeon chest and pot were rolled (" + seen + ")");
+	}
+
 	private static void ledgerAndWayfinder(ClientGameTestContext context, TestServerContext server) {
 		var ledger = com.omnispell.player.CreativeLedger.entries();
 		int[] start = new int[1];
@@ -1570,6 +1638,12 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			server.runCommand("gamerule doMobSpawning false");
 			context.waitTicks(40);
 
+			if (System.getenv("OMNISPELL_LOOT") != null) { // the chests alone
+				server.runCommand("gamemode survival @a");
+				context.waitTicks(10);
+				chestLoot(context, server);
+				return;
+			}
 			if (System.getenv("OMNISPELL_LOOKS") != null) { // the newest spells' looks alone
 				server.runCommand("gamemode survival @a");
 				context.waitTicks(10);
@@ -6587,6 +6661,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			changingKinds(context, server);
 			conjureLooks(context, server);
 			ledgerAndWayfinder(context, server);
+			chestLoot(context, server);
 
 			// ---- a lost spellbook comes back: /spellbook restore gathers spells from the saves and from every wand carried
 			server.runOnServer(s -> {
