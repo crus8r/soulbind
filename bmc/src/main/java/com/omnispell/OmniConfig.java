@@ -23,6 +23,13 @@ public final class OmniConfig {
 	 */
 	public String oracleUrl = "https://htzuhpsejbpodpqqnfqz.supabase.co/functions/v1/minecraft-oracle";
 	public boolean useOracle = true;
+	/**
+	 * The Scribe: a program apart from the Oracle that writes a new spell's two texts (the Oracle's picture and the
+	 * game's account of what it does) as one description. false = the book shows the two texts one after the other.
+	 */
+	public String scribeUrl = "https://htzuhpsejbpodpqqnfqz.supabase.co/functions/v1/minecraft-scribe";
+	public boolean useScribe = true;
+	public int scribeTimeoutSeconds = 20;
 
 	/** One website "turn" lasts this many seconds in Minecraft (durations and cooldowns). */
 	public double turnSeconds = 5.0;

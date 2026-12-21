@@ -420,7 +420,25 @@ public final class SpellCrafting {
 	private static void finish(ServerPlayer player, Spell spell, boolean stable) {
 		if (spell.oracle == null && !spell.isExploration()) spell.oracle = spell.description == null ? "" : spell.description.trim();
 		describeWorking(spell);
-		finishRest(player, spell, stable);
+		if (!stable || !Scribe.wants(spell)) {
+			finishRest(player, spell, stable);
+			return;
+		}
+		// The Scribe writes the Oracle's picture and the game's account as one description before the spell is shown.
+		// It changes nothing else, and if it does not answer the spell is shown as it is.
+		BUSY.add(player.getUUID());
+		MinecraftServer server = player.level().getServer();
+		UUID uuid = player.getUUID();
+		Scribe.write(spell).whenComplete((written, error) -> server.execute(() -> {
+			BUSY.remove(uuid);
+			ServerPlayer online = server.getPlayerList().getPlayer(uuid);
+			if (online == null) return;
+			try {
+				finishRest(online, spell, stable);
+			} catch (RuntimeException e) {
+				Omnispell.LOG.error("Could not finish crafting {}", spell.id, e);
+			}
+		}));
 	}
 
 	private static void describeWorking(Spell spell) {

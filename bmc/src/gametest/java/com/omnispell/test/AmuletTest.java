@@ -288,6 +288,52 @@ public class AmuletTest implements FabricClientGameTest {
 			}
 			wear(context, server, null);
 			server.runOnServer(s -> check(Amulets.worn(player(s)).isEmpty() && CoreAbilities.held(player(s)).isEmpty(), "with the amulet off, nothing lingers"));
+			// ---- the Scribe: a spell's two texts shown as one, without the description itself changing
+			server.runOnServer(s -> {
+				var kept = com.omnispell.spell.Scribe.transport;
+				try {
+					com.omnispell.spell.Spell spell = new com.omnispell.spell.Spell();
+					spell.type = "attack";
+					spell.id = "attack|scribe-test";
+					spell.name = "Test";
+					spell.oracle = "A lance of test light " + System.nanoTime() + " leaps out.";
+					spell.description = spell.oracle + " A beam pierces everything in a line, hitting for about 4 hearts.";
+					String two = spell.description;
+					com.omnispell.spell.Scribe.transport = null;
+					check(!com.omnispell.spell.Scribe.wants(spell) && two.equals(spell.shown()), "with no Scribe, a spell shows its two texts as before");
+					com.omnispell.spell.Scribe.transport = body -> java.util.concurrent.CompletableFuture.failedFuture(new IllegalStateException("down"));
+					check(com.omnispell.spell.Scribe.wants(spell) && !com.omnispell.spell.Scribe.write(spell).join() && two.equals(spell.shown()), "a Scribe that cannot be reached leaves them as they are");
+					com.google.gson.JsonObject[] asked = new com.google.gson.JsonObject[1];
+					com.omnispell.spell.Scribe.transport = body -> {
+						asked[0] = body;
+						com.google.gson.JsonObject reply = new com.google.gson.JsonObject();
+						reply.addProperty("text", "A lance of light pierces everything in a line, hitting for about 4 hearts.");
+						return java.util.concurrent.CompletableFuture.completedFuture(reply);
+					};
+					check(com.omnispell.spell.Scribe.write(spell).join() && spell.shown().startsWith("A lance of light pierces") && two.equals(spell.description),
+							"the Scribe's one description is what the book shows, and the spell's own description is untouched");
+					check(asked[0].get("picture").getAsString().equals(spell.oracle) && asked[0].get("account").getAsString().equals("A beam pierces everything in a line, hitting for about 4 hearts."),
+							"it is handed the Oracle's picture and the game's account, apart");
+					check(!com.omnispell.spell.Scribe.wants(spell), "a spell it has written is not sent again");
+					com.omnispell.spell.Spell again = new com.omnispell.spell.Spell();
+					again.type = "attack";
+					again.id = spell.id;
+					again.oracle = spell.oracle;
+					again.description = two;
+					com.omnispell.spell.Scribe.transport = body -> java.util.concurrent.CompletableFuture.failedFuture(new IllegalStateException("down"));
+					check(com.omnispell.spell.Scribe.write(again).join() && again.shown().equals(spell.shown()), "the same two texts get the same description from the copy kept here, with the Scribe down");
+					spell.description = spell.oracle + " A beam pierces everything in a line, hitting for about 5 hearts.";
+					check(spell.shown().equals(spell.description) && com.omnispell.spell.Scribe.wants(spell), "once the game's account changes, the old text is dropped and the spell is due a new one");
+					com.omnispell.spell.Spell ritual = new com.omnispell.spell.Spell();
+					ritual.type = "ritual";
+					ritual.oracle = "A keep rises.";
+					ritual.description = "A keep rises. It stands a minute.";
+					check(!com.omnispell.spell.Scribe.wants(ritual), "rituals are left as they are");
+				} finally {
+					com.omnispell.spell.Scribe.transport = kept;
+				}
+			});
+
 			// ---- a look at them: amulets of several cores along the hotbar, and a Golden Oak wand
 			server.runOnServer(s -> {
 				ServerPlayer p = player(s);

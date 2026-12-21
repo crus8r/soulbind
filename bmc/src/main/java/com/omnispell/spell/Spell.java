@@ -24,6 +24,13 @@ public final class Spell {
 	public String description = "";
 	public String effect = "";
 	public String oracle;        // the Oracle's own description, kept apart from what the game adds after it (null on older spells)
+	public String clean;         // the Scribe's one description, written from the two above (null until it has been)
+	public int cleanOf;          // the description it was written from, by its hash: once that changes, the Scribe's text is stale
+
+	/** What the book shows: the Scribe's text while it still matches the description, else the description itself. */
+	public String shown() {
+		return clean != null && !clean.isBlank() && description != null && cleanOf == description.hashCode() ? clean : description;
+	}
 	public String school = "";
 	public boolean dark;
 	public boolean offline;      // made without the generator (no connection); can be re-crafted later

@@ -752,7 +752,7 @@ public class BookScreen extends Screen {
 				if (hover) {
 					tooltip = new ArrayList<>();
 					tooltip.add(Component.literal(spell.label()));
-					if (spell.description != null) for (String line : wrapPlain(spell.description, 220)) tooltip.add(Component.literal(line).withStyle(net.minecraft.ChatFormatting.GRAY));
+					if (spell.shown() != null) for (String line : wrapPlain(spell.shown(), 220)) tooltip.add(Component.literal(line).withStyle(net.minecraft.ChatFormatting.GRAY));
 				}
 				hit(lx + 2, cy - 1, lw - 4, lh, () -> {
 					part.book = spell.id;
@@ -893,7 +893,7 @@ public class BookScreen extends Screen {
 		}
 		g.enableScissor(x - 2, y, x + w + 2, maxY);
 		int ty = y + 2 - detailScroll * 10;
-		ty = wrapped(g, spell.description, x, ty, w, TEXT);
+		ty = wrapped(g, spell.shown(), x, ty, w, TEXT);
 		if (spell.effect != null && !spell.effect.isBlank()) ty = wrapped(g, spell.effect, x, ty + 4, w, 0xFFA8B8D8);
 		StringBuilder words = new StringBuilder();
 		if (spell.isRitual() && spell.parts != null) {

@@ -246,6 +246,7 @@ public class Omnispell implements ModInitializer {
 			ServerPlayer player = handler.player;
 			PlayerStore.get(player);
 			com.omnispell.spell.SpellGenerator.share(player); // the Oracle's spells in this book, shared with everyone who crafts the same words
+			com.omnispell.spell.Scribe.catchUp(player); // and each of them written as one description, where it has not been
 			PlayerStore.save(player);
 			PlayerStore.syncState(player);
 			PlayerStore.syncVitals(player);
