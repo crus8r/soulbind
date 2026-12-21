@@ -531,3 +531,37 @@ def decal(bone, face, rows, key, at=(0, 0)):
                 raise ValueError(face)
             if best:
                 b.vox[best] = rgb(key[ch])
+
+
+def slab(bone, face, thick, colours, key, at=(0, 0), cell=2):
+    """Cubes standing out from one face of a part: hair, mostly. The face is divided into square cells, cell voxels
+    on a side. thick: rows of digits, how far each cell stands out, in voxels (0 = nothing). colours: rows of letters,
+    one per cell. at = (column, row) of the grid's first cell, in cells; it may be negative to reach past the edges.
+
+    The grids are laid out as you look at the face: front (viewer's left is the character's right); back (viewer's
+    left is the character's left); right and left sides (both with the FRONT of the head at column 0); top (seen from
+    above with the back of the head at row 0, the front at the last row, the character's right at column 0)."""
+    b = bone
+    for j, line in enumerate(thick):
+        for i, d in enumerate(line):
+            t = int(d)
+            if not t:
+                continue
+            col = key[colours[j][i]]
+            u, v = (at[0] + i) * cell, (at[1] + j) * cell
+            for a in range(cell):
+                for e in range(cell):
+                    for k in range(1, t + 1):
+                        if face == 'front':
+                            p = (b.x0 + u + a, b.y0 + v + e, b.z0 - k)
+                        elif face == 'back':
+                            p = (b.x1 - u - a, b.y0 + v + e, b.z1 + k)
+                        elif face == 'right':
+                            p = (b.x0 - k, b.y0 + v + e, b.z0 + u + a)
+                        elif face == 'left':
+                            p = (b.x1 + k, b.y0 + v + e, b.z0 + u + a)
+                        elif face == 'top':
+                            p = (b.x0 + u + a, b.y0 - k, b.z1 - v - e)
+                        else:
+                            raise ValueError(face)
+                        b.set(*p, col)
