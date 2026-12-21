@@ -638,9 +638,11 @@ public class OmnispellClientTest implements FabricClientGameTest {
 	/** A Warden's Heart, even set in a beacon: in the air, sneaking (or holding the ward up) lets you drift down. */
 	private static void wardenDrift(ClientGameTestContext context, TestServerContext server) {
 		ItemStack[] kept = new ItemStack[1];
+		Vec3[] ground = new Vec3[1];
 		server.runOnServer(s -> {
 			ServerPlayer p = player(s);
 			kept[0] = p.getMainHandItem().copy();
+			ground[0] = p.position();
 			ItemStack beacon = WandItem.create("oak", "beacon");
 			WandItem.setSockets(beacon, java.util.List.of("warden_heart"));
 			p.getInventory().setItem(p.getInventory().selected, beacon);
@@ -666,7 +668,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			p.stopUsingItem();
 			check(warding && p.isAlive(), "suffocating or falling with the Warden's ward up does not crash the game (it did, after a blink into a wall)");
 			p.heal(20f);
-			p.omni$teleportTo(((ServerLevel) p.level()), p.getX(), p.getY() - 30, p.getZ(), java.util.Set.of(), p.getYRot(), 0f, true);
+			p.omni$teleportTo(((ServerLevel) p.level()), ground[0].x, ground[0].y, ground[0].z, java.util.Set.of(), p.getYRot(), 0f, true);
 			p.removeEffect(net.minecraft.world.effect.MobEffects.SLOW_FALLING);
 			p.fallDistance = 0;
 			p.getInventory().setItem(p.getInventory().selected, kept[0]);
@@ -4194,7 +4196,17 @@ public class OmnispellClientTest implements FabricClientGameTest {
 						"attack spells hurt other players at a tenth; villagers, animals and other kinds of spell are untouched");
 				var sgArrow = new net.minecraft.world.entity.projectile.Arrow(sgLevel, p, new ItemStack(Items.ARROW), null);
 				sgArrow.addTag("omnispell_magic_arrow");
-				float sgShot = com.omnispell.spell.Modifiers.modifyIncoming(sgFriend, sgLevel.damageSources().arrow(sgArrow, p), 10f);
+				// a fake player shrugs off everything, so this one is made to be hurt, on a server where friends can be
+				var sgHurtable = new net.fabricmc.fabric.api.entity.FakePlayer(sgLevel, new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "Hurtable")) {
+					@Override
+					public boolean isInvulnerableTo(net.minecraft.world.damagesource.DamageSource source) {
+						return false;
+					}
+				};
+				boolean sgFire = com.omnispell.Omnispell.CONFIG.friendlyFire;
+				com.omnispell.Omnispell.CONFIG.friendlyFire = true;
+				float sgShot = com.omnispell.spell.Modifiers.modifyIncoming(sgHurtable, sgLevel.damageSources().arrow(sgArrow, p), 10f);
+				com.omnispell.Omnispell.CONFIG.friendlyFire = sgFire;
 				check(Math.abs(sgShot - 1f) < 0.01f, "a Bow spell's arrow hurts another player at a tenth (10 became " + sgShot + ")");
 				// Soul link: a share of the harm your creature deals comes back to you as health.
 				p.setHealth(10f);
@@ -4876,7 +4888,9 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				com.omnispell.spell.Modifiers.add(p, "damage_reflection", 0, 1);
 				// The counter-spell ward unravels a monster's arrow or blast, never a plain blow.
 				com.omnispell.spell.Modifiers.add(p, "counter_spell", 100, 200);
+				p.invulnerableTime = 0;
 				float tgArrow = com.omnispell.spell.Modifiers.modifyIncoming(p, tgLevel.damageSources().mobProjectile(tgArcher, tgArcher), 6f);
+				p.invulnerableTime = 0;
 				float tgBlow = com.omnispell.spell.Modifiers.modifyIncoming(p, tgLevel.damageSources().mobAttack(tgFoe), 6f);
 				check(tgArrow == 0f && tgBlow > 0f, "a counter-spell ward unravels a skeleton's arrow but not a zombie's blow (" + tgArrow + ", " + tgBlow + ")");
 				check(com.omnispell.spell.Modifiers.wardUnravels(tgLevel, java.util.List.of(p)), "and it can unravel a boss's special attack");
