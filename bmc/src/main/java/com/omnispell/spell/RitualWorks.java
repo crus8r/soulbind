@@ -61,10 +61,12 @@ public final class RitualWorks {
 		boolean noRoom; // its building found the place already taken, and was not raised
 		final List<Mob> creatures = new ArrayList<>();
 		double fierce = 1.0;
+		final com.omnispell.boss.Lairs.Guard lairs;
 
 		Ctx(ServerPlayer player, ServerLevel level, Spell spell, Cast cast, Vec3 at, Direction facing, RitualCast.Standing st) {
 			this.player = player;
 			this.level = level;
+			this.lairs = new com.omnispell.boss.Lairs.Guard(level);
 			this.spell = spell;
 			this.cast = cast;
 			this.at = at;
@@ -454,7 +456,8 @@ public final class RitualWorks {
 		if (state.isAir() || !state.getFluidState().isEmpty() || state.hasBlockEntity()) return false;
 		float hardness = state.getDestroySpeed(c.level, pos);
 		if (hardness < 0 || hardness > 30) return false;
-		if (Masonry.isConjured(pos)) return false;
+		if (Masonry.isConjured(c.level, pos)) return false;
+		if (c.lairs.tierNeeded(pos) > 0) return false;
 		return c.level.mayInteract(c.player, pos);
 	}
 

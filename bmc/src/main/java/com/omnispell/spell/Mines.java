@@ -60,6 +60,11 @@ public final class Mines {
 	private static final List<Wire> WIRES = new ArrayList<>();
 	private static int nextFuse = 1;
 
+	public static void clear() {
+		MINES.clear();
+		WIRES.clear();
+	}
+
 	public static boolean handles(String toggle) {
 		return "mine".equals(toggle) || "fuse".equals(toggle) || "tripwire".equals(toggle);
 	}
@@ -161,8 +166,7 @@ public final class Mines {
 
 	private static boolean friend(Mine m, LivingEntity e) {
 		if (e.getUUID().equals(m.owner)) return true;
-		ServerPlayer owner = m.level.getServer().getPlayerList().getPlayer(m.owner);
-		return owner != null ? Defenses.ally(owner, e) : e instanceof net.minecraft.world.entity.player.Player;
+		return Defenses.ally(null, e);
 	}
 
 	/** Every other tick: mines watch for feet, wires for crossers. */
@@ -210,9 +214,8 @@ public final class Mines {
 			if (now % 10 != 0) continue;
 			Fx.line(w.level, w.from, w.to, 0xBFE6FF, ParticleTypes.ELECTRIC_SPARK, 2);
 			AABB span = new AABB(w.from, w.to).inflate(1.0);
-			ServerPlayer owner = w.level.getServer().getPlayerList().getPlayer(w.owner);
 			for (LivingEntity e : w.level.getEntitiesOfClass(LivingEntity.class, span, LivingEntity::isAlive)) {
-				if (owner != null && (e == owner || Defenses.ally(owner, e))) continue;
+				if (Defenses.ally(null, e)) continue;
 				if (distanceToSegment(e.getBoundingBox().getCenter(), w.from, w.to) > 0.9) continue;
 				hurt(w.cast, e, 2 + w.cast.spell.tier, "storm");
 				e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 2));

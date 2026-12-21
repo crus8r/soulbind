@@ -1,7 +1,6 @@
 package com.omnispell.alchemy;
 
 import com.google.gson.reflect.TypeToken;
-import com.mojang.serialization.Codec;
 import com.omnispell.Omnispell;
 import com.omnispell.data.WordBank;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
@@ -27,7 +26,7 @@ public final class Vats {
 	}
 
 	private static final AttachmentType<String> SAVED = AttachmentRegistry.create(
-			Omnispell.id("vats"), builder -> builder.persistent(Codec.STRING));
+			Omnispell.id("vats"), builder -> builder.persistent(com.omnispell.compat.LongText.CODEC));
 
 	private static Map<String, Vat> vats;
 	private static MinecraftServer loadedFor;

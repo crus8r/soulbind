@@ -89,6 +89,14 @@ public class BrewItem extends Item {
 
 	private static final java.util.Map<java.util.UUID, Long> MANA_COOLDOWN = new java.util.concurrent.ConcurrentHashMap<>();
 
+	/** When each shield from a bottle ends: a later one is not cut short by an earlier. */
+	private static final java.util.Map<java.util.UUID, Long> SHIELD_UNTIL = new java.util.HashMap<>();
+
+	public static void clear() {
+		MANA_COOLDOWN.clear();
+		SHIELD_UNTIL.clear();
+	}
+
 	/** True while the player's last mana brew keeps them from drinking or throwing another. */
 	public static boolean onManaCooldown(Player player) {
 		Long last = MANA_COOLDOWN.get(player.getUUID());
@@ -195,7 +203,11 @@ public class BrewItem extends Item {
 					float amount = Math.max((float) (value * scale), target.getAbsorptionAmount());
 					max.addOrUpdateTransientModifier(new AttributeModifier(SHIELD_ID, amount, AttributeModifier.Operation.ADD_VALUE));
 					target.setAbsorptionAmount(amount);
+					long until = com.omnispell.spell.Tasks.now() + ticks;
+					SHIELD_UNTIL.merge(target.getUUID(), until, Math::max);
 					com.omnispell.spell.Tasks.later(ticks, () -> {
+						if (SHIELD_UNTIL.getOrDefault(target.getUUID(), 0L) != until) return;
+						SHIELD_UNTIL.remove(target.getUUID());
 						AttributeInstance again = target.getAttribute(Attributes.MAX_ABSORPTION);
 						if (again != null) again.removeModifier(SHIELD_ID);
 						target.setAbsorptionAmount(Math.min(target.getAbsorptionAmount(), target.getMaxAbsorption()));

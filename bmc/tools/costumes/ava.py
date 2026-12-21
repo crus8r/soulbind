@@ -82,12 +82,12 @@ FRINGE_S = ['......BB',
 # Her right side and her left: the front of the head at the left of each row, with a column beyond each corner.
 RIGHT_T = ['2222222220',
            '4444222222',
-           '4424442442',
-           '2444424442',
-           '2244442442',
-           '2424244442',
-           '2244442442',
-           '0224444420']
+           '4442442442',
+           '2442442442',
+           '2442444242',
+           '2442244242',
+           '2444244442',
+           '0224424420']
 RIGHT_S = ['..........',
            '..........',
            '..........',
@@ -99,11 +99,11 @@ RIGHT_S = ['..........',
 LEFT_T = ['2222222220',
           '2444222222',
           '2442442442',
-          '4244424442',
-          '4424442442',
           '4244244442',
-          '2424442442',
-          '0224444420']
+          '4424244242',
+          '4244244242',
+          '2424424442',
+          '0224424420']
 LEFT_S = ['BBB.......',
           'BBBB......',
           'BBBB......',
@@ -114,12 +114,12 @@ LEFT_S = ['BBB.......',
           '.BB.......']
 BACK_T = ['22222222',
           '22222222',
-          '42442444',
-          '44424424',
-          '44244244',
-          '24442442',
           '44244424',
-          '44424244']
+          '44244424',
+          '44424424',
+          '24424442',
+          '24424442',
+          '24442442']
 BACK_S = ['........'] * 8
 
 
@@ -183,10 +183,15 @@ def crown(c):
                     for y in range(y0 - 4, y0 + 2):
                         h.set(x, y, z, K['Z'] if y < y0 - 2 else K['Y'])
     # the ornament: a diamond on the band with a spike above it
-    for y, half in ((-20, 1), (-19, 1), (-18, 1), (-17, 2), (-16, 2), (-15, 2), (-14, 1)):
+    for y, half in ((-22, 1), (-21, 1), (-20, 1), (-19, 1), (-18, 1), (-17, 2), (-16, 2), (-15, 2), (-14, 1)):
         for x in range(-half, half):
             h.set(x, y, -12, K['Z'] if y < -16 else K['Y'] if y < -14 else K['y'])
             h.set(x, y, -11, K['Y'])
+    # and a smaller one at the back
+    for y, half in ((-17, 1), (-16, 1), (-15, 2), (-14, 2), (-13, 2), (-12, 1)):
+        for x in range(-half, half):
+            h.set(x, y, 10, K['Y'])
+            h.set(x, y, 11, K['Z'] if y < -14 else K['Y'] if y < -12 else K['y'])
 
 
 # ---------------------------------------------------------------------- body
@@ -197,23 +202,23 @@ BODICE = [
     'KKKKKKKKKKKKKKKK',
     'KKKKKKKKKKKKKKKK',
     'KKKKKKKKKKKKKKKK',
-    'KKKKKKKKKKKKKKKK',
-    'KYYKKKKKKKKKKYYK',   # gold filigree: a stepped V from the shoulders in to the breastbone
-    'KKYYKKKKKKKKYYKK',
-    'KKKYYKKKKKKYYKKK',
-    'KKKKYYKKKKYYKKKK',
-    'KKKKKYYKKYYKKKKK',
-    'KKKKKKYYYYKKKKKK',
-    'KKKKKKKYYKKKKKKK',
-    'KKKKKKKYYKKKKKKK',   # and a thin gold line on down to the waist
-    'KKKKKKKYYKKKKKKK',
-    'KKKKKKKYYKKKKKKK',
-    'KKKKKKKKKKKKKKKK',
-    'YYKKKKKKKKKKKKYY',   # the waist: a gold band dipping to a point, the skirt beginning under it
-    'VYYYKKKKKKKKYYYV',
-    'VVVYYYKKKKYYYVVV',
-    'VVVVVYYYYYYVVVVV',
-    'VVVVVVVYYVVVVVVV',
+    'YKKKKKKKKKKKKKKY',
+    'uYYKKKKKKKKKKYYu',   # gold filigree: a stepped V from the shoulders in to the breastbone
+    'uuYYKKKKKKKKYYuu',
+    'uuKYYKKKKKKYYKuu',
+    'uYKKYYKKKKYYKKYu',   # and a lower line meeting it, over black
+    'uYYKKYYKKYYKKYYu',
+    'uuYYKKYYYYKKYYuu',
+    'uuuYYKvYYvKYYuuu',
+    'uuuuYVVYYVVYuuuu',   # the corset: a purple panel between two gold lines, the V's point running down it
+    'uuuuYVVYYVVYuuuu',
+    'uuuuYVVyyVVYuuuu',
+    'uuuYYVVVVVVYYuuu',
+    'YYYYVVVVVVVVYYYY',   # the waist: a gold band dipping to a point, the skirt beginning under it
+    'yyYYYVVVVVVYYYyy',
+    'VVVVYYYVVYYYVVVV',
+    'VVVVVVYYYYVVVVVV',
+    'VVVVVVvYYvVVVVVV',
     'VVVVVVVVVVVVVVVV',
     'vVVVVVVVVVVVVVVv',
 ]
@@ -291,26 +296,24 @@ def arm(c, side):
 
 # ---------------------------------------------------------------------- legs
 
-# The skirt over her right leg, as you face her: a purple panel edged in gold down the outside of the leg, stepping
-# shorter towards the middle, and half of the long panel that hangs between the legs.
+# The skirt over her right leg, as you face her: a purple panel over the hip with a stepped gold edge, and beside it a
+# long strip hanging down the inside of the thigh, gold down one edge and at the tip. The black shows between them.
 PANEL = [
-    'VVVVVVVV',
-    'VVVVVVVV',
-    'VVVVVYVV',
-    'VVVVVYVV',
-    'VVVVYYVV',
-    'VVVVY.YV',
-    'VVVVY.YV',
-    'RVVVY.YV',
-    'RVVYY.YV',
-    'RVVY..YV',
-    'RVVY..YV',
-    'VVYY..YV',
-    'VVY...YV',
-    'YYY...YV',
-    'Yy....YV',
-    '......YY',
-    '......Yy',
+    'VVVYYVVV',
+    'VVVVYVVV',
+    'VVVVYVYV',
+    'VVVVYVY.',
+    'VVVYYVY.',
+    'VVVY.VY.',
+    'VVYY.VY.',
+    'YYY.VVY.',
+    'Yy..VVY.',
+    'Y...VvY.',
+    '....VvY.',
+    '....VvY.',
+    '....VvY.',
+    '....YYY.',
+    '....yYy.',
 ]
 
 
@@ -328,7 +331,7 @@ def leg(c, side):
             if y < (9 if z < 0 else 7 if z < 3 else 5):
                 l.set(xo + out, y, z, K['V'] if y < 7 else K['Y'])
     art(l, 'back', ['VVVVVVVV'] * 4 + ['YYYYYYYY'], K)
-    # boots: a gold cuff, a gold cap over the toe, a black sole; a gap is left between the two feet
+    # boots: black, a stepped gold cap over the toe, a black sole; a gap is left between the two feet
     for x in range(-5, 5):
         for z in range(-6, 5):
             if l.inside(x, 20, z) or x == xin + out or (x - xo) * out > 1:
@@ -341,9 +344,12 @@ def leg(c, side):
             for y in range(17, 24):
                 if toe and y < 20:
                     continue
-                col = 'D' if y >= 22 else 'Z' if y == 17 else 'Y' if y < 19 or toe else 'K'
-                if 19 <= y < 22 and not toe and z != -5:
-                    col = 'K'
+                col = 'D' if y >= 22 else 'E' if y == 17 else 'K'
+                if y < 22 and z <= -5:
+                    if y >= 19:
+                        col = 'Z' if y == 19 or toe and y == 20 else 'Y'
+                    elif (x - xo) * out < -2:
+                        col = 'Z' if y == 17 else 'Y'
                 l.set(x, y, z, K[col])
     l.paint(lambda x, y, z: y >= 22, K['D'])
 

@@ -83,8 +83,8 @@ public final class OwlForm {
 
 	private static void lendFlight(ServerPlayer player) {
 		if (player.isCreative() || player.isSpectator()) return;
-		if (!player.getTags().contains(FLIGHT_TAG)) player.addTag(FLIGHT_TAG);
-		if (!player.getAbilities().mayfly) {
+		if (!player.getAbilities().mayfly) { // flight something else gave stays its own
+			player.addTag(FLIGHT_TAG);
 			player.getAbilities().mayfly = true;
 			player.onUpdateAbilities();
 		}

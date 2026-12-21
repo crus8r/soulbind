@@ -111,7 +111,7 @@ public final class Wards {
 		};
 		String extra = switch (habit(spell)) {
 			case "repel" -> " Attackers are thrown back.";
-			case "reflect" -> " Arrows and spells are sent back where they came from.";
+			case "reflect" -> " Arrows are sent back where they came from.";
 			case "absorb" -> " Part of every blow it stops is drunk into Barrier mana.";
 			case "snare" -> " Attackers are held fast for a moment.";
 			case "mend" -> " The shield slowly grows back while it lasts.";
@@ -136,6 +136,8 @@ public final class Wards {
 		Ward ward = new Ward(cast, element, habit(spell), Math.max(1, Math.min(5, spell.tier)), Tasks.now() + ticks, color);
 		ward.quiet = quiet;
 		ACTIVE.put(player.getUUID(), ward);
+		var steady = player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE);
+		if (steady != null) steady.removeModifier(STONE_ID); // a stone ward this one replaces
 		if (element.equals("fire")) player.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, ticks, 0, true, false));
 		if (element.equals("water")) player.addEffect(new MobEffectInstance(MobEffects.WATER_BREATHING, ticks, 0, true, false));
 		if (element.equals("stone")) {
@@ -278,8 +280,7 @@ public final class Wards {
 			case "wind" -> {
 				if (source.is(DamageTypeTags.IS_FALL)) amount *= 0.3f;
 				if (projectile && random.nextFloat() < 0.5f + 0.06f * ward.tier) {
-					direct.setDeltaMovement(direct.getDeltaMovement().scale(-0.4).add(0, 0.3, 0));
-					direct.hurtMarked = true;
+					Guards.sendBack(player, direct, 0.4);
 					level.sendParticles(ParticleTypes.GUST, player.getX(), player.getY() + 1, player.getZ(), 1, 0, 0, 0, 0);
 					return 0;
 				}
@@ -310,9 +311,7 @@ public final class Wards {
 		switch (ward.habit) {
 			case "reflect" -> {
 				if (projectile) {
-					direct.setDeltaMovement(direct.getDeltaMovement().scale(-1.0));
-					if (direct instanceof Projectile proj) proj.setOwner(player);
-					direct.hurtMarked = true;
+					Guards.sendBack(player, direct, 1.0);
 					return 0;
 				}
 				if (attacker != null) hurt(ward, attacker, amount * 0.35);

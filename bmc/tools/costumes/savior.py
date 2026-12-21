@@ -95,23 +95,23 @@ FRINGE_S = ['.....SSS',
             '....SSSS',
             '.......S']
 # His right side and his left: the front of the head at the left of each row, with a column beyond each corner.
-RIGHT_T = ['2244244220',
-           '2442442442',
-           '2424424442',
-           '2244244242',
-           '0224422442',
-           '0024442242',
-           '0022244220',
-           '0002222200']
+RIGHT_T = ['2442444220',
+           '2442244442',
+           '4444244442',
+           '4442444442',
+           '0442244242',
+           '0024424420',
+           '0022424420',
+           '0002202200']
 RIGHT_S = ['..........'] * 8
-LEFT_T = ['2442244220',
-          '2244424442',
-          '2442442242',
-          '2244244442',
-          '0224422442',
-          '0022442242',
-          '0024244220',
-          '0002222200']
+LEFT_T = ['2442444220',
+          '2442244442',
+          '4444244442',
+          '4442444442',
+          '0442244242',
+          '0024424420',
+          '0022424420',
+          '0002202200']
 LEFT_S = ['SSS.......',
           'SSSS......',
           'SSS.......',
@@ -120,14 +120,14 @@ LEFT_S = ['SSS.......',
           '..........',
           '..........',
           '..........']
-BACK_T = ['24422442',
-          '44244244',
-          '42442442',
-          '24424424',
-          '44244242',
+BACK_T = ['24424442',
+          '46426442',
+          '44426442',
+          '24424442',
+          '24442442',
+          '22442444',
           '24422442',
-          '22442422',
-          '02222220']
+          '02202220']
 BACK_S = ['........'] * 8
 
 
@@ -237,21 +237,31 @@ def hood(c):
 
 # ---------------------------------------------------------------------- body
 
+PLATE_T = [
+    '..OOOOOOOOOOOO..',
+    '..OOOOOOOOOOOO..',
+    '..CCCCCCCCCCCC..',
+    '..CCCCCCCCCCCC..',
+    '..CCCCCCCCCCCC..',
+    '..CCCCCCCCCCCC..',
+    '..ccCCCCCCCCcc..',
+    '..YYcCCCCCCcYY..',
+    '..yYYCCCCCCYYy..',
+    '....YCCCCCCY....',
+    '....YCCCCCCY....',
+    '....YCCCCCCY....',
+    '....YcCCCCcY....',
+    '....yccccccy....',
+]
+
+
 def body(c):
     b = c['body']
     for p in b.surface():
         b.set(*p, suit(*p))
-    # chest: a wide upper plate standing well proud, and a narrower lower plate between two gold wedges
-    b.fill((-6, 5), (5, 10), (-6, -5), K['C'])
-    b.fill((-6, 5), (5, 8), (-6, -5), K['O'])
-    b.fill((-4, 3), (11, 17), -5, K['c'])
-    b.fill((-2, 1), (11, 17), -5, K['C'])
-    b.fill((-4, 3), (16, 17), -5, None)
-    b.fill((-2, 1), (16, 17), -5, K['c'])
-    for x0, x1 in ((-6, -5), (4, 5)):
-        b.fill((x0, x1), (11, 12), -5, K['Y'])
-    for x in (-5, 4):
-        b.fill(x, (13, 14), -5, K['y'])
+    # chest: a wide plate stepping in to a narrow one that runs down to the belt, gold along every step
+    art(b, 'front', PLATE_T, K, depth=1, at=(0, 5))
+    art(b, 'front', PLATE_T[:9], K, depth=2, at=(0, 5))
     # the belt: leather all round, a pouch either side, a square steel buckle
     ring(b, (19, 22), K['L'])
     b.paint(lambda x, y, z: y in (21, 22) and not b.inside(x, y, z), K['l'])
@@ -358,6 +368,11 @@ def leg(c, side):
         l.fill(x, (10, 11), -5, K['Y'])
     l.fill((-3, 2), (13, 14), -5, K['Y'])
     l.fill((-3, 2), 14, -5, K['y'])
+    # round the outside and the back: a leather flap on the hip, and the knee guard's gold band
+    l.fill(xo + out, (0, 5), (-4, 1), K['l'])
+    l.fill(xo + out, (0, 1), (-4, 1), K['L'])
+    ring(l, (10, 11), K['Y'], skip=lambda x, y, z: inner_side(x, y, z) or z < -4 or (x - xo) * out < 0 and z < 4)
+    l.paint(lambda x, y, z: y == 11 and z > -5 and not l.inside(x, y, z), K['y'])
     # boots: a cream cuff, a longer foot with a toe, a dark sole; a gap is left between the two feet
     xin = xo - 7 * out                                        # the innermost column of this leg
     for x in range(-5, 5):
@@ -372,7 +387,7 @@ def leg(c, side):
             for y in range(17, 24):
                 if toe and y < 20:
                     continue
-                col = 'u' if y >= 22 else 'O' if y == 17 else 'C'
+                col = 'u' if y >= 22 else 'O' if y in (17, 20) else 'c' if y == 19 else 'C'
                 l.set(x, y, z, K[col])
     l.paint(lambda x, y, z: y >= 22, K['u'])
 
@@ -403,11 +418,12 @@ def cape(c, hooded):
             c.cape(col, row, 0, K['g'])
             c.cape(col, row, 1, K[ch])
     # the cross
-    for row in range(10, 28):
-        for col in (9, 10):
+    for row in range(9, 27):
+        half = 3 if 14 <= row <= 17 else 2 if 12 <= row <= 20 else 1
+        for col in range(10 - half, 10 + half):
             c.cape(col, row, 1, K['g'])
     for row in (15, 16):
-        for col in range(5, 15):
+        for col in range(4, 16):
             c.cape(col, row, 1, K['g'])
     if hooded:
         # the scarf's tail lies over the top of the cape
@@ -434,17 +450,17 @@ def cape(c, hooded):
 
 # ---------------------------------------------------------------------- finer details, at quarter-pixel voxels
 
-def star(put, cx, cy, up, down, across):
+def star(put, cx, cy, up, down, across, wide=2):
     """A slim four-point star centred on column cx: a long ray down, a short one up, one to each side, each tapering
     to a point. put(x, y, colour letter)."""
     for y in range(cy - up, cy + down + 1):
         d = abs(y - cy)
-        half = 2 if d < 2 else 1 if d < 5 else 0
+        half = wide if d < 2 else 2 if d < wide * 2 - 1 else 1 if d < 4 * wide - 3 else 0
         for x in range(cx - half, cx + half + 1):
             put(x, y, 'y' if y in (cy - up, cy + down) else 'Z' if x <= cx and y <= cy else 'Y')
     for x in range(cx - across, cx + across + 1):
         d = abs(x - cx)
-        half = 2 if d < 2 else 1 if d < 4 else 0
+        half = 2 if d < 2 else 1 if d < 2 * wide else 0
         for y in range(cy - half, cy + half + 1):
             put(x, y, 'y' if d == across else 'Z' if x <= cx and y <= cy else 'Y')
 
@@ -456,12 +472,12 @@ def details(c):
         # stand it one quarter-pixel proud of whatever is there
         z = min(p[2] for p in b.vox if p[0] == x and p[1] == y)
         b.set(x, y, z - 1, K[ch])
-    star(on_chest, 0, 22, 6, 13, 9)
+    star(on_chest, 0, 20, 5, 15, 9)
 
     def on_cape(x, y, ch):
         col = c.cape_w // 2 + x
         c.cape(col, y, 4, K[ch])
-    star(on_cape, 0, 32, 9, 20, 7)
+    star(on_cape, 0, 32, 11, 18, 10, wide=3)
 
 
 def build(hooded=False):

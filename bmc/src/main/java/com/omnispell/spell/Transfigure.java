@@ -80,9 +80,14 @@ public final class Transfigure {
 	}
 
 	public static boolean transfigurable(LivingEntity e) {
-		return e instanceof Mob && !(e instanceof Enemy) && !(e instanceof Player) && e.isAlive() && com.omnispell.boss.Bosses.defOf(e) == null && !MobControl.immune(e)
+		return !(e instanceof Enemy) && reshapable(e) && e.getMaxHealth() <= 100;
+	}
+
+	/** Can this creature be hidden away behind another shape for a while, friend or monster? */
+	static boolean reshapable(LivingEntity e) {
+		return e instanceof Mob && !(e instanceof Player) && e.isAlive() && com.omnispell.boss.Bosses.defOf(e) == null && !MobControl.immune(e)
 				&& !Conjuring.isConjured(e) && !e.getTags().contains(Summons.TAG) && !e.getTags().contains(STAND_IN) && !SWAPS.containsKey(e.getUUID())
-				&& !com.omnispell.familiar.Familiars.isFamiliar(e) && e.getMaxHealth() <= 100;
+				&& !com.omnispell.familiar.Familiars.isFamiliar(e) && !STONES.containsKey(e.getUUID());
 	}
 
 	private static void tell(ServerLevel level, Entity e, String look) {
@@ -141,7 +146,7 @@ public final class Transfigure {
 
 	/** Turns a creature into another for a while; it comes back as it was. */
 	public static boolean transfigure(ServerPlayer caster, LivingEntity original, EntityType<?> into, int ticks) {
-		if (!transfigurable(original) || original.getType() == into) return false;
+		if (!reshapable(original) || original.getType() == into) return false;
 		// someone else's pet (a friend's wolf, horse or tamed dragon) is theirs: only its owner may change it
 		if (original instanceof net.minecraft.world.entity.OwnableEntity pet && pet.getOwnerUUID() != null && !pet.getOwnerUUID().equals(caster.getUUID())) return false;
 		ServerLevel level = (ServerLevel) original.level();

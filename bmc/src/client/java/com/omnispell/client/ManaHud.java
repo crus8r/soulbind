@@ -7,16 +7,19 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * What shows while a wand is held: a bar of five squares above the health bar,
- * one per spell, each showing its key; the spell's name when its key is pressed;
- * a grey cover on a square that drains away as the spell's cooldown runs out;
- * and (optionally) the five mana reserves.
+ * What shows while a wand is held, in the game's own pieces: five slots cut from the hotbar above the hearts, one per
+ * spell, each with its kind and its key; the spell's name when its key is pressed; the usual pale cover on a slot
+ * whose spell is cooling down; and (optionally) the five mana reserves as small boss bars.
  */
 public final class ManaHud {
-	public static final int SQUARE = 16, GAP = 2;
+	/** A slot of the hotbar, and how far apart they are. */
+	public static final int SLOT = 20, BAR_W = WandItem.SLOTS * SLOT + 2, BAR_H = 22;
+	private static final ResourceLocation HOTBAR = ResourceLocation.withDefaultNamespace("hud/hotbar");
+	private static final ResourceLocation CHOSEN = ResourceLocation.withDefaultNamespace("hud/hotbar_selection");
 
 	private ManaHud() {
 	}
@@ -89,12 +92,9 @@ public final class ManaHud {
 		long age = ClientState.clientTick - wandNameAt;
 		if (age < 0 || age > 60) return;
 		int alpha = age < 40 ? 255 : Math.max(16, 255 - (int) ((age - 40) * 12));
-		int cx = x0 + (WandItem.SLOTS * (SQUARE + GAP) - GAP) / 2;
 		int tw = font.width(name);
-		int tx = cx - tw / 2;
-		int ty = y0 - 26;
-		g.fill(tx - 4, ty - 2, tx + tw + 4, ty + 10, (Math.min(alpha, 0xA0) << 24) | 0x101420);
-		g.omni$text(font, name, tx, ty, (alpha << 24) | 0xF0F4FF, true);
+		int tx = Math.max(x0, x0 + (BAR_W - tw) / 2);
+		g.drawStringWithBackdrop(font, wand.getHoverName(), tx, y0 - 22, tw, (alpha << 24) | 0xFFFFFF);
 	}
 
 	/** Left edge and top of the spell bar: directly above the hearts (and the armor row, when there is one). */
@@ -103,10 +103,10 @@ public final class ManaHud {
 	}
 
 	public static int barY(Minecraft client, int h) {
-		int y = h - 39 - SQUARE - 3;
+		int y = h - 39 - BAR_H - 2;
 		if (client.player.getArmorValue() > 0) y -= 10;
 		if (client.player.getAbsorptionAmount() > 0 || client.player.getMaxHealth() > 20) y -= 10;
-		if (client.player.getAbilities().instabuild) y = h - 22 - SQUARE - 4;
+		if (client.player.getAbilities().instabuild) y = h - 22 - BAR_H - 4;
 		return y;
 	}
 
@@ -115,24 +115,25 @@ public final class ManaHud {
 		int y0 = barY(client, h);
 		if (WandItem.isWand(client.player.getMainHandItem())) wandName(g, client, font, wand, x0, y0);
 		int selected = WandItem.selected(wand);
+		com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+		g.blitSprite(HOTBAR, 182, 22, 0, 0, x0, y0, BAR_W - 1, BAR_H);
+		g.blitSprite(HOTBAR, 182, 22, 181, 0, x0 + BAR_W - 1, y0, 1, BAR_H);
 		for (int i = 0; i < WandItem.SLOTS; i++) {
-			int x = x0 + i * (SQUARE + GAP);
+			int x = x0 + 3 + i * SLOT, y = y0 + 3;
 			Spell spell = WandItem.spell(wand, i);
-			g.fill(x, y0, x + SQUARE, y0 + SQUARE, 0xC0101420);
-			if (spell != null) g.fill(x + 1, y0 + SQUARE - 3, x + SQUARE - 1, y0 + SQUARE - 1, 0xFF000000 | SpellLook.color(spell));
-			ManaPool pool = com.omnispell.spell.Casting.poolOf(spell);
-			if (pool != null) g.fill(x + SQUARE - 5, y0 + 1, x + SQUARE - 1, y0 + 5, 0xFF000000 | pool.color); // which reserve this spell draws on
-			String key = keyLabel(i);
-			g.omni$centeredText(font, key, x + SQUARE / 2, y0 + 3, spell == null ? 0xFF4A5268 : 0xFFE8ECF8);
 			if (spell != null) {
-				float cd = ClientState.cooldownFraction(i);
-				if (cd > 0) {
-					// The classic grey cover: full after a cast, draining away from the top.
-					int cover = Math.max(1, Math.round((SQUARE - 2) * cd));
-					g.fill(x + 1, y0 + SQUARE - 1 - cover, x + SQUARE - 1, y0 + SQUARE - 1, 0xB0707684);
+				Icons.shadowed(g, Icons.of(spell), x, y, SpellLook.color(spell));
+				ManaPool pool = com.omnispell.spell.Casting.poolOf(spell); // which reserve this spell draws on
+				if (pool != null) {
+					g.fill(x + 12, y, x + 16, y + 4, 0xFF000000 | (pool.color & 0xFCFCFC) >> 2);
+					g.fill(x + 12, y, x + 15, y + 3, 0xFF000000 | pool.color);
 				}
+				float cd = ClientState.cooldownFraction(i);
+				if (cd > 0) g.fill(x, y + 16 - net.minecraft.util.Mth.ceil(16 * cd), x + 16, y + 16, 0x80FFFFFF);
 			}
-			g.omni$outline(x, y0, SQUARE, SQUARE, i == selected && spell != null ? 0xFF7FB4FF : 0xFF2E3654);
+			String key = keyLabel(i);
+			g.omni$text(font, key, x + 17 - font.width(key), y + 9, spell == null ? 0xFF808080 : 0xFFFFFFFF, true); // where a stack's count would be
+			if (i == selected && spell != null) g.blitSprite(CHOSEN, x - 4, y - 4, 24, 23);
 		}
 
 		// The name appears only after a key press, and fades.
@@ -143,11 +144,9 @@ public final class ManaHud {
 			int alpha = age < 35 ? 255 : Math.max(16, 255 - (int) ((age - 35) * 16));
 			String text = spell == null ? "Empty" : spell.label();
 			int color = spell == null ? 0x8090B0 : (SpellLook.tierColor(spell.tier) & 0xFFFFFF);
-			int cx = x0 + (WandItem.SLOTS * (SQUARE + GAP) - GAP) / 2;
 			int tw = font.width(text);
-			int tx = Math.max(x0, cx - tw / 2);
-			g.fill(tx - 3, y0 - 13, tx + tw + 3, y0 - 2, (Math.min(alpha, 0x90) << 24) | 0x101420);
-			g.omni$text(font, text, tx, y0 - 11, (alpha << 24) | color, false);
+			int tx = Math.max(x0, x0 + (BAR_W - tw) / 2);
+			g.drawStringWithBackdrop(font, net.minecraft.network.chat.Component.literal(text), tx, y0 - 11, tw, (alpha << 24) | color);
 		}
 	}
 
@@ -160,49 +159,58 @@ public final class ManaHud {
 		return compact.length() <= 3 ? compact : compact.substring(0, 2);
 	}
 
-	/** The mana panel. With the panel switched off, a reserve still shows for a moment whenever it is drawn on. */
+	/** How far the game's action-bar messages must rise to clear the spell bar and the names over it. */
+	public static int overlayRise(Minecraft client, int h) {
+		if (client.player == null || WandItem.heldWand(client.player).isEmpty()) return 0;
+		return Math.max(0, h - 72 - (barY(client, h) - 34));
+	}
+
+	/** A short boss bar in any colour: the white one tinted, its two ends and as much of the middle as fits. */
+	private static void bar(GuiGraphics g, int tint, int x, int y, int w, float fraction) {
+		com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+		g.setColor((tint >> 16 & 255) / 255f, (tint >> 8 & 255) / 255f, (tint & 255) / 255f, 1f);
+		ResourceLocation back = ResourceLocation.withDefaultNamespace("boss_bar/white_background");
+		ResourceLocation front = ResourceLocation.withDefaultNamespace("boss_bar/white_progress");
+		g.blitSprite(back, 182, 5, 0, 0, x, y, w - 2, 5);
+		g.blitSprite(back, 182, 5, 180, 0, x + w - 2, y, 2, 5);
+		int full = Math.round(w * fraction);
+		if (full > 0) g.blitSprite(front, 182, 5, 0, 0, x, y, Math.min(full, w - 2), 5);
+		if (full > w - 2) g.blitSprite(front, 182, 5, 180, 0, x + w - 2, y, full - (w - 2), 5);
+		g.setColor(1f, 1f, 1f, 1f);
+	}
+
+	/** The mana reserves. With them switched off, one still shows for a moment whenever it is drawn on. */
 	private static void mana(GuiGraphics g, Font font, int h, boolean all) {
-		int x = 6;
+		int x = 5, w = 50;
 		ManaPool[] pools = ManaPool.values();
-		int y = h / 2 - pools.length * 11 / 2;
-		if (all) {
-			g.fill(x - 3, y - 13, x + 106, y + pools.length * 11 + 2, 0x90101420);
-			g.omni$text(font, "✦ " + ClientState.essence + " / " + ClientState.essenceCap, x, y - 10, 0xFF7FD4FF, true);
-		}
+		int y = h / 2 - pools.length * 10 / 2;
+		if (all) g.omni$text(font, "✦ " + ClientState.essence + " / " + ClientState.essenceCap, x, y - 12, 0xFFFFFFFF, true);
 		for (int i = 0; i < pools.length; i++) {
 			long sinceSpent = ClientState.clientTick - ClientState.manaSpentAt[i];
-			boolean flashing = ClientState.manaSpentAt[i] > 0 && sinceSpent >= 0 && sinceSpent < 12;
+			boolean flashing = ClientState.manaSpentAt[i] > 0 && sinceSpent >= 0 && sinceSpent < 12 && sinceSpent / 3 % 2 == 0;
 			boolean recent = ClientState.manaSpentAt[i] > 0 && sinceSpent >= 0 && sinceSpent < 50;
 			if (!all && !recent) continue;
-			int by = y + i * 11;
-			if (!all) g.fill(x - 3, by, x + 106, by + 10, 0x90101420);
+			int by = y + i * 10;
 			float fraction = (float) Math.max(0, Math.min(1, ClientState.mana[i] / ClientState.manaMax[i]));
-			int color = 0xFF000000 | pools[i].color;
-			g.fill(x, by + 2, x + 40, by + 8, 0xFF1B2030);
-			g.fill(x, by + 2, x + Math.round(40 * fraction), by + 8, fraction < 0.2f ? 0xFFB03030 : color);
-			g.omni$outline(x - 1, by + 1, 42, 8, flashing ? 0xFFFFFFFF : 0xFF3A4260);
-			g.omni$text(font, pools[i].label, x + 45, by + 1, flashing ? 0xFFFFFFFF : fraction <= 0.01f ? 0xFF8A5050 : 0xFFC8D0E0, false);
+			bar(g, pools[i].color, x, by + 2, w, fraction);
+			g.omni$text(font, pools[i].label, x + w + 4, by, flashing ? 0xFFFFFFFF : fraction < 0.2f ? 0xFFFF5555 : 0xFFAAAAAA, true);
 		}
-		// The corruption bar: shown whenever a forbidden spell is on the wand in hand, or any corruption is left.
+		// Corruption: shown whenever a forbidden spell is on the wand in hand, or any corruption is left.
 		boolean forbiddenOnWand = false;
 		var self = net.minecraft.client.Minecraft.getInstance().player;
 		if (self != null) {
-			var wand = com.omnispell.item.WandItem.heldWand(self);
-			for (int i = 0; i < com.omnispell.item.WandItem.SLOTS && !wand.isEmpty(); i++) {
-				Spell spell = com.omnispell.item.WandItem.spell(wand, i);
+			var wand = WandItem.heldWand(self);
+			for (int i = 0; i < WandItem.SLOTS && !wand.isEmpty(); i++) {
+				Spell spell = WandItem.spell(wand, i);
 				if (spell != null && spell.forbidden()) forbiddenOnWand = true;
 			}
 		}
 		if (forbiddenOnWand || ClientState.corruption >= 1) {
-			int by = y + pools.length * 11 + 1;
-			g.fill(x - 3, by, x + 106, by + 10, 0x90101420);
+			int by = y + pools.length * 10 + 3;
 			float fraction = (float) Math.max(0, Math.min(1, ClientState.corruption / 100.0));
-			boolean full = fraction >= 0.995f;
-			int pulse = full ? (int) (Math.sin(ClientState.clientTick * 0.25) * 40 + 40) : 0;
-			g.fill(x, by + 2, x + 40, by + 8, 0xFF1B2030);
-			g.fill(x, by + 2, x + Math.round(40 * fraction), by + 8, full ? 0xFF000000 | (0xA0 + pulse) << 16 | 0x30 << 8 | (0xE0) : 0xFF7A2BB0);
-			g.omni$outline(x - 1, by + 1, 42, 8, fraction >= 0.6f ? 0xFFB050FF : 0xFF3A4260);
-			g.omni$text(font, "Corruption", x + 45, by + 1, fraction >= 0.6f ? 0xFFD090FF : 0xFFA080C0, false);
+			boolean pulse = fraction >= 0.995f && ClientState.clientTick / 5 % 2 == 0;
+			bar(g, pulse ? 0xE8A8FF : 0x9A3FE0, x, by + 2, w, fraction);
+			g.omni$text(font, "Corruption", x + w + 4, by, fraction >= 0.6f ? 0xFFFF55FF : 0xFFAA66CC, true);
 		}
 	}
 

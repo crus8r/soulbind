@@ -2,7 +2,6 @@ package com.omnispell.player;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
-import com.mojang.serialization.Codec;
 import com.omnispell.Omnispell;
 import com.omnispell.data.Word;
 import com.omnispell.data.WordBank;
@@ -23,11 +22,11 @@ import java.util.UUID;
 public final class PlayerStore {
 	/** Saved with the player and carried through death. Stored as JSON text so the format can grow freely. */
 	private static final AttachmentType<String> SAVED = AttachmentRegistry.create(
-			Omnispell.id("player"), builder -> builder.persistent(Codec.STRING).copyOnDeath());
+			Omnispell.id("player"), builder -> builder.persistent(com.omnispell.compat.LongText.CODEC).copyOnDeath());
 
 	/** A player's saved text that could not be read, kept untouched so nothing is ever lost by starting fresh over it. */
 	private static final AttachmentType<String> UNREADABLE = AttachmentRegistry.create(
-			Omnispell.id("player_unreadable"), builder -> builder.persistent(Codec.STRING).copyOnDeath());
+			Omnispell.id("player_unreadable"), builder -> builder.persistent(com.omnispell.compat.LongText.CODEC).copyOnDeath());
 
 	private static final Map<UUID, PlayerData> LOADED = new HashMap<>();
 
@@ -126,6 +125,11 @@ public final class PlayerStore {
 		} catch (RuntimeException e) {
 			Omnispell.LOG.error("Could not save Omnispell data for {}; the last good save is kept", player.getName().getString(), e);
 		}
+	}
+
+	/** The world has closed: the next one loads its own books. */
+	public static void clear() {
+		LOADED.clear();
 	}
 
 	public static void unload(ServerPlayer player) {

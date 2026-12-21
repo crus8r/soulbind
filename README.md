@@ -177,6 +177,20 @@ carry:
 - Bundles are still experimental in vanilla 1.21.1; the port makes them an ordinary item
   (crafted from string and rabbit hide), since Soul Bind's starter kit comes in one.
 
+### More spell pieces (Better MC edition)
+
+The mod tells the Oracle it can play a second set of pieces (`"pieces": 2`), and the Oracle offers them only then.
+
+- **Attack:** a held breath, a boomerang, a ricochet and a rain of shards. A hit can shrink its target, tether it to the
+  spot, link it to the foes around it, doom it to burst, or make its ills catching. Three toggles: slain foes burst, slain
+  foes give back mana, casting gives a burst of speed.
+- **Defense:** circling orbs that each stop a blow, a mirror for arrows, a giant's body or a tiny one; a pounce, and water
+  that freezes underfoot.
+- **Conjuration:** a turret, a stormcloud or a totem that stands where you look; creatures that split, grow or fetch.
+- **Exploration:** giant, tiny, harvesting and replanting a field, fireworks.
+
+`PiecesTest` plays every one of them.
+
 ### Other mods' ores, armor and the Aether's wood (Better MC edition)
 
 - **Golden Oak** is the strongest wand wood when the Aether is installed (every reserve +20%,
@@ -247,7 +261,8 @@ sheets in `bmc/tools/costumes/ref/`, in the sheets' own style: whole-pixel cubes
 colours, stepped in depth. Hair is written as small maps of digits, one per pixel, saying how
 far each cube stands out from the head; its shade follows from that. Faces, the bodice and the
 skirt panels are rows of letters, one letter per colour. Only a few things are finer than a
-half pixel (the stars' rays, Ava's eyes, scarf ring and the carving on her crown);
+half pixel (the stars' rays, Ava's eyes, scarf ring and the carving on her crown, the paint on
+Snapshot's shirt);
 those are added after the costume is scaled up to quarter-pixel voxels (a 256x256 skin).
 `python3 bmc/tools/costumes/build.py` exports them into the mod, and
 `python3 bmc/tools/costumes/compare.py savior out.png` renders a costume beside its sheet.

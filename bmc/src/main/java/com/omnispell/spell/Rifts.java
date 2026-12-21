@@ -153,7 +153,7 @@ public final class Rifts {
 	}
 
 	private static boolean spared(ServerPlayer caster, Entity e) {
-		return e == caster || com.omnispell.familiar.Familiars.isFamiliar(e) || (e instanceof LivingEntity l && MobControl.immune(l));
+		return e == caster || (e instanceof LivingEntity l && (MobControl.immune(l) || !Deliveries.foe(caster, l)));
 	}
 
 	private static void hurt(Cast c, LivingEntity target, double amount, String element) {

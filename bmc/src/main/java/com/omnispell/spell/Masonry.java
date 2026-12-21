@@ -34,6 +34,7 @@ public final class Masonry {
 
 	/** Which structure a conjuration's attribute word asks for, or null. */
 	public static String structure(Spell spell) {
+		if (Sentries.of(spell) != null) return null; // a turret, stormcloud or totem: not a building
 		// A creature or weapon word calls something living, before any masonry: a Bridge and a Horse is a horse.
 		if ("conjuration".equals(spell.type) && spell.planDecides()) {
 			// The plan decides: a creature, a steed, or the place it planned, whatever single words would have made.
@@ -232,20 +233,34 @@ public final class Masonry {
 		}
 	}
 
-	/** Every position that is conjured masonry right now, so breaking it can be made to give nothing. */
-	private static final Set<BlockPos> STANDING = new HashSet<>();
-
-	public static boolean isConjured(BlockPos pos) {
-		return STANDING.contains(pos);
+	private record Spot(net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension, BlockPos pos) {
 	}
 
-	/** A ritual's conjured block: breaking it gives nothing, blasts and pistons leave it be. */
-	public static void mark(BlockPos pos) {
-		STANDING.add(pos);
+	/** Everywhere something conjured stands right now, and what it is, so breaking it can be made to give nothing. */
+	private static final java.util.Map<Spot, BlockState> STANDING = new java.util.HashMap<>();
+
+	private static Spot spot(net.minecraft.world.level.Level level, BlockPos pos) {
+		return new Spot(level.dimension(), pos.immutable());
 	}
 
-	public static boolean unmark(BlockPos pos) {
-		return STANDING.remove(pos);
+	/** Is the block there now one a spell put there? (Not one a player set down where a spell had cleared the way.) */
+	public static boolean isConjured(net.minecraft.world.level.Level level, BlockPos pos) {
+		if (STANDING.isEmpty()) return false;
+		BlockState made = STANDING.get(spot(level, pos));
+		return made != null && level.getBlockState(pos).is(made.getBlock());
+	}
+
+	/** A conjured block: breaking it gives nothing, blasts and pistons leave it be. */
+	public static void mark(net.minecraft.world.level.Level level, BlockPos pos, BlockState made) {
+		STANDING.put(spot(level, pos), made);
+	}
+
+	public static boolean unmark(net.minecraft.world.level.Level level, BlockPos pos) {
+		return STANDING.remove(spot(level, pos)) != null;
+	}
+
+	public static void clear() {
+		STANDING.clear();
 	}
 
 	private static final class Builder {
@@ -261,12 +276,12 @@ public final class Masonry {
 		void set(BlockPos pos, BlockState state) {
 			BlockPos at = pos.immutable();
 			BlockState before = level.getBlockState(at);
-			if (!before.canBeReplaced() || STANDING.contains(at)) return;
+			if (!before.canBeReplaced() || isConjured(level, at)) return;
 			List<LivingEntity> there = level.getEntitiesOfClass(LivingEntity.class, new AABB(at), LivingEntity::isAlive);
 			for (LivingEntity e : there) if (e == owner || Defenses.ally(owner, e)) return; // never built into a friend
 			level.setBlock(at, state, 3);
 			stones.add(new Stone(at, before, state));
-			STANDING.add(at);
+			mark(level, at, state);
 			for (LivingEntity e : there) liftOnto(level, e); // a foe in the way ends up standing on it
 		}
 	}
@@ -646,7 +661,7 @@ public final class Masonry {
 			level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, was), hole.getX() + 0.5, hole.getY() + 0.5, hole.getZ() + 0.5, 20, 0.3, 0.3, 0.3, 0.1);
 			level.playSound(null, hole, SoundEvents.STONE_BREAK, SoundSource.BLOCKS, 1.0f, 0.6f);
 			Tasks.later(40, () -> {
-				if (!STANDING.contains(hole) || !level.getBlockState(hole).isAir()) return;
+				if (!STANDING.containsKey(spot(level, hole)) || !level.getBlockState(hole).isAir()) return;
 				level.setBlock(hole, was, 3);
 				for (LivingEntity caught : level.getEntitiesOfClass(LivingEntity.class, new AABB(hole), LivingEntity::isAlive)) liftOnto(level, caught); // it rises back up under them
 			});
@@ -901,7 +916,8 @@ public final class Masonry {
 				zone = () -> Zones.mend(level, Vec3.atBottomCenterOf(feet), (big ? 3 : 2) + 0.5, lifeOf(spell, lifeOverride), p, 1 + tier / 2);
 			}
 			case "cloud" -> {
-				int up = 4 + tier;
+				int up = Math.min(4 + tier, headroom(level, feet) - 3);
+				if (up < 2) return cast.fail("There is no room above you for a cloud.");
 				int r = 2 + tier / 2 + (big ? 2 : 0);
 				BlockPos deck = feet.above(up);
 				BlockState puff = com.omnispell.compat.Colored.WOOL.pick(DyeColor.WHITE).defaultBlockState();
@@ -915,6 +931,7 @@ public final class Masonry {
 				if (b.stones.isEmpty()) return cast.fail("There is no room above you for a cloud.");
 				int life = lifeOf(spell, lifeOverride);
 				for (ServerPlayer friend : level.getEntitiesOfClass(ServerPlayer.class, p.getBoundingBox().inflate(4), e -> e == p || Defenses.ally(p, e))) {
+					if (!level.noCollision(friend, friend.getBoundingBox().move(0, deck.getY() + 1.05 - friend.getY(), 0))) continue; // no room for them up there
 					friend.omni$teleportTo(level, friend.getX(), deck.getY() + 1.05, friend.getZ(), java.util.Set.of(), friend.getYRot(), friend.getXRot(), true);
 					friend.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOW_FALLING, life + 200, 0, false, false));
 				}
@@ -990,7 +1007,8 @@ public final class Masonry {
 				zone = () -> Zones.hide(level, Vec3.atBottomCenterOf(feet), (big ? 3 : 2) + 0.5, lifeOf(spell, lifeOverride), p);
 			}
 			default -> { // tower
-				int height = 4 + tier + (big ? 4 : 0);
+				int height = Math.min(4 + tier + (big ? 4 : 0), headroom(level, feet) - 2);
+				if (height < 2) return cast.fail("There is no room above you for a tower.");
 				BlockPos base = feet;
 				p.omni$teleportTo(level, p.getX(), base.getY() + height + 1.05, p.getZ(), java.util.Set.of(), p.getYRot(), p.getXRot(), true);
 				for (int h = 0; h < height; h++) {
@@ -1053,6 +1071,7 @@ public final class Masonry {
 				BlockState next = glass.defaultBlockState();
 				level.setBlock(s.pos, next, 2);
 				s.now = next;
+				mark(level, s.pos, next);
 				Leftovers.now(s.journal, next);
 			}
 			if (!stones.isEmpty()) level.playSound(null, stones.get(0).pos, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1.0f, 0.6f);
@@ -1071,16 +1090,25 @@ public final class Masonry {
 
 	private static void remove(ServerLevel level, Stone s) {
 		Leftovers.release(s.journal);
-		if (!STANDING.remove(s.pos)) return;
+		if (!unmark(level, s.pos)) return;
 		if (!level.getBlockState(s.pos).is(s.now.getBlock())) return; // someone already broke it
 		level.setBlock(s.pos, s.before, 3);
 		level.sendParticles(ParticleTypes.POOF, s.pos.getX() + 0.5, s.pos.getY() + 0.5, s.pos.getZ() + 0.5, 2, 0.2, 0.2, 0.2, 0.01);
 	}
 
+	/** How many blocks above a spot are clear, up to twenty. */
+	private static int headroom(ServerLevel level, BlockPos feet) {
+		for (int h = 0; h < 20; h++) {
+			BlockPos at = feet.above(h);
+			if (!level.getBlockState(at).getCollisionShape(level, at).isEmpty()) return h;
+		}
+		return 20;
+	}
+
 	/** Breaking conjured masonry gives nothing: the block simply goes. Returns false to stop the normal break. */
 	public static boolean breakBlock(ServerLevel level, BlockPos pos) {
-		if (!STANDING.contains(pos)) return true;
-		STANDING.remove(pos);
+		if (!isConjured(level, pos)) return true;
+		unmark(level, pos);
 		level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
 		level.sendParticles(ParticleTypes.POOF, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 4, 0.2, 0.2, 0.2, 0.01);
 		return false;

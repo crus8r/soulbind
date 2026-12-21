@@ -165,7 +165,7 @@ public final class Wonders {
 	}
 
 	private static boolean spared(ServerPlayer caster, LivingEntity e) {
-		return e == caster || com.omnispell.familiar.Familiars.isFamiliar(e) || !e.isAlive();
+		return !Deliveries.foe(caster, e);
 	}
 
 	private static void hurt(Cast c, LivingEntity target, double amount, String element) {

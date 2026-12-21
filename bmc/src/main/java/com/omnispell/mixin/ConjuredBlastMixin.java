@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class ConjuredBlastMixin {
 	@Inject(method = "onExplosionHit", at = @At("HEAD"), cancellable = true)
 	private void omnispell$conjuredGivesNothing(BlockState state, net.minecraft.world.level.Level world, BlockPos pos, Explosion explosion, BiConsumer<ItemStack, BlockPos> drops, CallbackInfo ci) {
-		if (world instanceof ServerLevel level && com.omnispell.spell.Masonry.isConjured(pos)) {
+		if (world instanceof ServerLevel level && com.omnispell.spell.Masonry.isConjured(level, pos)) {
 			com.omnispell.spell.Masonry.breakBlock(level, pos);
 			ci.cancel();
 		}

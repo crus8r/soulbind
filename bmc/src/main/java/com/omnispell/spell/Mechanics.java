@@ -14,8 +14,11 @@ public final class Mechanics {
 	private Mechanics() {
 	}
 
-	private static String hearts(double websiteValue) {
-		double h = websiteValue * Omnispell.CONFIG.valueScale / 2.0;
+	static String hearts(double websiteValue) {
+		return halves(websiteValue * Omnispell.CONFIG.valueScale / 2.0);
+	}
+
+	static String halves(double h) {
 		return String.format(Locale.ROOT, h == Math.floor(h) ? "%.0f" : "%.1f", h) + " heart" + (h == 1 ? "" : "s");
 	}
 
@@ -40,6 +43,10 @@ public final class Mechanics {
 			case "orbit" -> "orbs circling you";
 			case "field" -> "a lingering field where it lands";
 			case "rune" -> "a rune laid on the ground";
+			case "breath" -> "a breath of its element held out in front of you";
+			case "boomerang" -> "a spinning blade that flies out and comes back";
+			case "ricochet" -> "a bolt that bounces from foe to foe";
+			case "rain" -> "a rain of shards";
 			default -> "spikes erupting from the ground in a line";
 		};
 		String planned = spell.planned("delivery");
@@ -108,7 +115,7 @@ public final class Mechanics {
 			case "conjuration" -> {
 				String[] summoned = summoned(spell);
 				sb.append(Conjuring.describe(spell, summoned == null || summoned.length < 4 ? null : summoned[3]));
-				if (Masonry.structure(spell) == null && !Conjuring.effigy(spell)) {
+				if (Masonry.structure(spell) == null && !Conjuring.effigy(spell) && Sentries.of(spell) == null) {
 					double damage = number(summoned, 1, code.primaryValue > 0 ? code.primaryValue : spell.tier * 6.0);
 					double turns = number(summoned, 2, Math.max(3, code.duration));
 					if (spell.hasCharge("Maxima") && !spell.hasCharge("Sparsus")) turns *= 0.6;
@@ -148,6 +155,10 @@ public final class Mechanics {
 			}
 			case "rune" -> "It lays a rune on the ground where you aim (three at most). For about " + secondsWord(Deliveries.runeSeconds(spell) / Omnispell.CONFIG.turnSeconds)
 					+ " it waits; the first hostile creature to step on it takes about " + full + ", and those beside it half as much.";
+			case "breath" -> "It pours out of the wand for two seconds in a cone about " + Math.round(Barrages.breathReach(spell)) + " blocks long that turns as you turn, hitting everything in it for about " + hearts(base * Deliveries.share("breath")) + " up to " + Barrages.BREATHS + " times.";
+			case "boomerang" -> "It spins out along your aim and back to your hand, hitting everything it passes for about " + hearts(base * Deliveries.share("boomerang")) + " each way.";
+			case "ricochet" -> "It strikes one foe for about " + hearts(base * Deliveries.share("ricochet")) + " and bounces on to up to " + Barrages.bounces(spell) + " more hostile creatures near it, a little weaker each time.";
+			case "rain" -> "Shards rain down for three seconds over a patch about " + Math.round(Barrages.rainRadius(spell) * 2) + " blocks across where you aim, each hitting a hostile creature beneath for about " + hearts(base * Deliveries.share("rain")) + ".";
 			default -> Deliveries.eruptionOf(AttackForms.element(spell)) + " from the ground in a line toward what you aim at, one after another, striking everything along it for about " + full + " and tossing it up.";
 		};
 	}
@@ -194,7 +205,7 @@ public final class Mechanics {
 			if (id.isEmpty() || id.equals("summoned_creature")) continue;
 			double v = p.length > 1 ? parse(p[1].trim()) : 1;
 			long turns = Math.max(1, Math.round(p.length > 2 ? parse(p[2].trim()) : 1));
-			byTime.computeIfAbsent(turns, k -> new ArrayList<>()).add(toggleText(id, v));
+			byTime.computeIfAbsent(turns, k -> new ArrayList<>()).add(id.equals("counter_spell") && !"attack".equals(spell.type) ? Math.round(v) + "% of monsters' special attacks on you come to nothing" : toggleText(id, v));
 		}
 		StringBuilder sb = new StringBuilder();
 		for (var e : byTime.entrySet()) {
@@ -224,6 +235,9 @@ public final class Mechanics {
 			case "phantom_strike" -> "more damage to foes behind a shield of extra hearts";
 			case "flare" -> v + "% more damage to foes that are on fire";
 			case "shatter" -> v + "% more damage to foes that are slowed or frozen";
+			case "aftermath" -> "whatever you slay bursts, hurting hostile creatures beside it for about " + hearts(value);
+			case "harvest" -> "each foe you slay gives back " + v + "% of every mana";
+			case "quickstep" -> "each spell you cast gives you a burst of speed";
 			case "wind_shear" -> v + "% more damage to foes in the air";
 			case "conduct" -> v + "% more damage to foes that are wet";
 			case "counter_spell" -> "what you hit cannot use its special attacks for a while";

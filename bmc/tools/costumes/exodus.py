@@ -307,14 +307,19 @@ def leg(c, side):
             l.set(xo, y, z, camo(xo, y, z))
         for x in range(-4, 4):
             l.set(x, y, 3, camo(x, y, 3))
-    # knee pad: a steel block two voxels proud, its corners cut
-    for x in range(-3, 3):
-        for y in range(8, 14):
-            corner = x in (-3, 2) and y in (8, 13)
-            if corner:
-                continue
+    # a green slash down the outside of the thigh, and a patch behind the hip
+    for y in range(0, 9):
+        for z in range(-3, 4):
+            if 1 <= y - (3 - z) // 2 <= 4:
+                l.set(xo, y, z, K['G' if (y + z) % 5 else 'q'])
+        if 1 <= y <= 6:
+            for i in range(3 if y < 4 else 2):
+                l.set(xo - i * out, y, 3, K['A' if y < 3 else 'G'])
+    # knee pad: a steel block two voxels proud, broad over the knee and narrow down the shin, its corners cut
+    for y, half in ((7, 2), (8, 3), (9, 3), (10, 3), (11, 3), (12, 2), (13, 2), (14, 2)):
+        for x in range(-half, half):
             l.set(x, y, -5, K['b'])
-            if x in (-3, 2) or y in (8, 13):
+            if y in (7, 14) or x in (-3, 2):
                 continue
             l.set(x, y, -6, K['B'] if y < 11 else K['b'])
     # boots: black, with a steel cap over the toe and a dark sole; a gap is left between the two feet
@@ -344,14 +349,17 @@ def star(put, cx, cy, up, down, across):
     tapering to a point. put(x, y, colour letter)."""
     for y in range(cy - up, cy + down + 1):
         d = abs(y - cy)
-        half = 1 if d < 3 else 0
+        half = 2 if d < 3 else 1 if d < 6 else 0
         for x in range(cx - half, cx + half + 1):
-            put(x, y, 'a' if y in (cy - up, cy + down) else 'W' if x <= cx else 'w')
+            put(x, y, 'W' if x == cx else 'A' if x < cx else 'a')    # a white ridge between two turquoise faces
     for x in range(cx - across, cx + across + 1):
         d = abs(x - cx)
-        half = 1 if d < 2 else 0
+        half = 1 if d < 4 else 0
         for y in range(cy - half, cy + half + 1):
-            put(x, y, 'a' if d == across else 'W' if y <= cy else 'w')
+            if d > 2:
+                put(x, y, 'A' if y < cy or y == cy and x < cx else 'a')
+    for x in (cx - 1, cx + 1):
+        put(x, cy, 'w')
 
 
 def details(c):
@@ -364,8 +372,8 @@ def details(c):
     def on_back(x, y, ch):
         z = max(p[2] for p in b.vox if p[0] == x and p[1] == y)
         b.set(x, y, z + 1, K[ch])
-    star(on_chest, 0, 12, 7, 12, 5)
-    star(on_back, 0, 10, 6, 14, 5)
+    star(on_chest, 0, 13, 8, 14, 7)
+    star(on_back, 0, 11, 7, 16, 7)
 
 
 def build():

@@ -130,22 +130,21 @@ public final class CreativeLedger {
 	public static void creativeSlot(ServerPlayer player, ItemStack before, ItemStack after, boolean thrown) {
 		if (!player.hasInfiniteMaterials()) return;
 		if (thrown) {
-			gained(player, after, after.getCount());
+			moved(player, after, after.getCount());
 			return;
 		}
 		if (!before.isEmpty() && !after.isEmpty() && ItemStack.isSameItemSameComponents(before, after)) {
 			int diff = after.getCount() - before.getCount();
-			if (diff > 0) gained(player, after, diff);
-			else if (diff < 0) lifted(player, before, -diff);
+			moved(player, after, diff);
 			return;
 		}
-		if (!before.isEmpty()) lifted(player, before, before.getCount());
-		if (!after.isEmpty()) gained(player, after, after.getCount());
+		if (!before.isEmpty()) moved(player, before, -before.getCount());
+		if (!after.isEmpty()) moved(player, after, after.getCount());
 	}
 
 	/** Creative pick-block made a stack out of nothing. */
 	public static void picked(ServerPlayer player, ItemStack stack) {
-		if (player.hasInfiniteMaterials() && !stack.isEmpty()) gained(player, stack, stack.getCount());
+		if (player.hasInfiniteMaterials() && !stack.isEmpty()) moved(player, stack, stack.getCount());
 	}
 
 	private static String key(ItemStack stack) {
@@ -154,12 +153,29 @@ public final class CreativeLedger {
 		return special ? id + "*" : id;
 	}
 
-	private static void lifted(ServerPlayer player, ItemStack stack, int count) {
-		LIFTED.computeIfAbsent(player.getUUID(), u -> new HashMap<>()).merge(key(stack), count, Integer::sum);
+	/** What each player's inventory has gained and lost this tick: moving a stack fills one slot before it empties the other. */
+	private static final Map<UUID, Map<String, Integer>> MOVED = new HashMap<>();
+
+	private static void moved(ServerPlayer player, ItemStack stack, int count) {
+		MOVED.computeIfAbsent(player.getUUID(), u -> new LinkedHashMap<>()).merge(key(stack), count, Integer::sum);
 	}
 
-	private static void gained(ServerPlayer player, ItemStack stack, int count) {
-		String key = key(stack);
+	/** Every tick: only what the inventory gained on the whole is counted. */
+	public static void settle(net.minecraft.server.MinecraftServer server) {
+		if (MOVED.isEmpty()) return;
+		Map<UUID, Map<String, Integer>> all = new HashMap<>(MOVED);
+		MOVED.clear();
+		all.forEach((id, changes) -> {
+			ServerPlayer player = server.getPlayerList().getPlayer(id);
+			if (player == null) return;
+			changes.forEach((key, net) -> {
+				if (net > 0) gained(player, key, net);
+				else if (net < 0) LIFTED.computeIfAbsent(id, u -> new HashMap<>()).merge(key, -net, Integer::sum);
+			});
+		});
+	}
+
+	private static void gained(ServerPlayer player, String key, int count) {
 		Map<String, Integer> lifted = LIFTED.computeIfAbsent(player.getUUID(), u -> new HashMap<>());
 		int back = Math.min(count, lifted.getOrDefault(key, 0));
 		if (back > 0) lifted.merge(key, -back, Integer::sum);

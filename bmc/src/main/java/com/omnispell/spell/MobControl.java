@@ -185,25 +185,20 @@ public final class MobControl {
 		}
 	}
 
+	public static void clear() {
+		HOLDS.clear();
+		DOTS.clear();
+	}
+
 	/** Every 10 ticks. */
 	public static void tick() {
 		long now = Tasks.now();
-		Iterator<Hold> holds = HOLDS.iterator();
-		while (holds.hasNext()) {
-			Hold hold = holds.next();
-			if (hold.until <= now || !hold.target.isAlive() || hold.target.isRemoved()) {
-				holds.remove();
-				continue;
-			}
-			enforce(hold);
-		}
-		Iterator<Dot> dots = DOTS.iterator();
-		while (dots.hasNext()) {
-			Dot dot = dots.next();
-			if (!dot.target.isAlive() || dot.target.isRemoved() || dot.turnsLeft <= 0) {
-				dots.remove();
-				continue;
-			}
+		// copies: what a hold or a wound does can start another (a blood ward makes whoever wounded you bleed)
+		HOLDS.removeIf(hold -> hold.until <= now || !hold.target.isAlive() || hold.target.isRemoved());
+		for (Hold hold : List.copyOf(HOLDS)) enforce(hold);
+		DOTS.removeIf(dot -> !dot.target.isAlive() || dot.target.isRemoved() || dot.turnsLeft <= 0);
+		for (Dot dot : List.copyOf(DOTS)) {
+			if (!dot.target.isAlive()) continue;
 			if (dot.next <= now) {
 				dot.next = now + Omnispell.CONFIG.turnsToTicks(1);
 				dot.turnsLeft--;

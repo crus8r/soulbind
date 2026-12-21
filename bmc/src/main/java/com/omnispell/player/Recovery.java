@@ -83,7 +83,7 @@ public final class Recovery {
 				for (JsonElement element : spells) {
 					try {
 						Spell spell = WordBank.GSON.fromJson(element, Spell.class);
-						if (spell == null || spell.id == null || (spell.legacy() && data.retired.contains(spell.id)) || !have.add(spell.id)) continue;
+						if (spell == null || spell.id == null || (spell.legacy() && data.retired.contains(spell.id)) || BookBackup.wasForgotten(player, spell.id) || !have.add(spell.id)) continue;
 						data.spells.add(spell);
 						fromSaves++;
 					} catch (Exception ignored) {
@@ -112,10 +112,9 @@ public final class Recovery {
 			if (!WandItem.isWand(stack)) continue;
 			for (int slot = 0; slot < WandItem.SLOTS; slot++) {
 				Spell spell = WandItem.spell(stack, slot);
-				if (spell == null || spell.id == null || (spell.legacy() && data.retired.contains(spell.id)) || !have.add(spell.id)) continue;
+				if (spell == null || spell.id == null || (spell.legacy() && data.retired.contains(spell.id)) || BookBackup.wasForgotten(player, spell.id) || !have.add(spell.id)) continue;
 				data.spells.add(WordBank.GSON.fromJson(WordBank.GSON.toJson(spell), Spell.class)); // its own copy
 				fromWands++;
-				for (String id : spell.words) if (!data.dropped.contains(id) && data.words.add(id)) words++;
 			}
 		}
 		PlayerStore.save(player);
@@ -150,7 +149,7 @@ public final class Recovery {
 	private static String attachment(CompoundTag tag, String id) {
 		for (String holder : tag.getAllKeys()) {
 			if (!holder.contains("attachment")) continue;
-			String found = tag.omni$getCompoundOrEmpty(holder).omni$getStringOr(id, "");
+			String found = com.omnispell.compat.LongText.read(tag.omni$getCompoundOrEmpty(holder), id);
 			if (!found.isEmpty()) return found;
 		}
 		return "";

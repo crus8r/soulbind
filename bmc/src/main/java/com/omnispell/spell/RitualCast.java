@@ -43,7 +43,7 @@ public final class RitualCast {
 	static final class Placed {
 		final BlockPos pos;
 		final BlockState before;
-		final BlockState solid;
+		BlockState solid;
 		BlockState now;
 		long journal; // its note in case the game crashes before it fades
 
@@ -75,6 +75,7 @@ public final class RitualCast {
 		boolean warned;
 		boolean glass;
 		final List<Placed> blocks = new ArrayList<>();
+		final Map<BlockPos, Placed> at = new HashMap<>(); // the same, by place
 		final List<UUID> creatures = new ArrayList<>();
 		final List<Pulse> pulses = new ArrayList<>();
 		final List<UUID> clad = new ArrayList<>(); // those wearing its armor
@@ -105,6 +106,7 @@ public final class RitualCast {
 		/** A later part draws it out: a share of its whole time more. */
 		void lengthen(double share) {
 			ends += (long) (total * share);
+			for (UUID id : creatures) Summons.extend(id, (int) left() + 40);
 		}
 	}
 
@@ -241,7 +243,7 @@ public final class RitualCast {
 				continue;
 			}
 			long age = now - st.start;
-			if (age % 10 == 0) {
+			if (age % 10 == 0 && owner.level() == st.level) { // it does not follow its caster into another realm
 				// a pulse may start others (a black hole's torn-up blocks): they join the list, and run from the next round
 				for (Pulse p : List.copyOf(st.pulses)) {
 					boolean going;
@@ -403,6 +405,7 @@ public final class RitualCast {
 				if (st.level.getBlockState(p.pos).is(p.now.getBlock()) && p.now != p.solid) {
 					st.level.setBlock(p.pos, p.solid, 2);
 					p.now = p.solid;
+					Masonry.mark(st.level, p.pos, p.now);
 				}
 			}
 		}
@@ -417,10 +420,18 @@ public final class RitualCast {
 
 	/** Records a block a conjured ritual placed. */
 	static void placed(Standing st, BlockPos pos, BlockState before, BlockState now) {
+		Placed earlier = st.at.get(pos);
+		if (earlier != null) { // its own work changed again (one tree grown through another): what was there first is what goes back
+			earlier.now = earlier.solid = now;
+			Leftovers.now(earlier.journal, now);
+			Masonry.mark(st.level, pos, now);
+			return;
+		}
 		Placed p = new Placed(pos.immutable(), before, now);
+		st.at.put(p.pos, p);
 		p.journal = Leftovers.hold(st.level, p.pos, before, now);
 		st.blocks.add(p);
-		Masonry.mark(pos.immutable());
+		Masonry.mark(st.level, pos, now);
 	}
 
 	private static void toGlass(Standing st) {
@@ -430,6 +441,7 @@ public final class RitualCast {
 			if (!st.level.getBlockState(p.pos).is(p.now.getBlock())) continue;
 			st.level.setBlock(p.pos, glass, 2);
 			p.now = glass;
+			Masonry.mark(st.level, p.pos, glass);
 			Leftovers.now(p.journal, glass);
 		}
 		if (!st.blocks.isEmpty()) st.level.playSound(null, BlockPos.containing(st.center), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1.5f, 0.6f);
@@ -449,7 +461,8 @@ public final class RitualCast {
 
 	private static boolean restore(Standing st, Placed p) {
 		if (!st.blocks.remove(p)) return false;
-		Masonry.unmark(p.pos);
+		st.at.remove(p.pos);
+		Masonry.unmark(st.level, p.pos);
 		Leftovers.release(p.journal);
 		BlockState here = st.level.getBlockState(p.pos);
 		// what it placed (or the air left where someone broke it) goes back to what was there
@@ -464,8 +477,13 @@ public final class RitualCast {
 		return true;
 	}
 
+	static boolean isStanding(Standing st) {
+		return STANDING.contains(st);
+	}
+
 	static void end(Standing st) {
 		STANDING.remove(st);
+		RitualBuild.forgetGates(st);
 		// lowest last, so nothing above is left hanging while it goes
 		List<Placed> order = new ArrayList<>(st.blocks);
 		order.sort((a, b) -> Integer.compare(b.pos.getY(), a.pos.getY()));
@@ -491,6 +509,7 @@ public final class RitualCast {
 		for (Standing st : List.copyOf(STANDING)) end(st);
 		STANDING.clear();
 		CHANNELS.clear();
+		RitualBuild.clear();
 	}
 
 	/** Standing rituals, for tests and the book. */

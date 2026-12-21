@@ -15,6 +15,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class ConjuredPistonMixin {
 	@Inject(method = "isPushable", at = @At("HEAD"), cancellable = true)
 	private static void omnispell$conjuredStays(BlockState state, Level level, BlockPos pos, Direction direction, boolean allowDestroy, Direction pistonFacing, CallbackInfoReturnable<Boolean> cir) {
-		if (com.omnispell.spell.Masonry.isConjured(pos)) cir.setReturnValue(false);
+		if (com.omnispell.spell.Masonry.isConjured(level, pos)) cir.setReturnValue(false);
 	}
 }

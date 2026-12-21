@@ -24,6 +24,7 @@ public class OmnispellClient implements ClientModInitializer {
 	public static KeyMapping MAP;
 
 	private static boolean sprintWasDown;
+	private static final boolean[] castDown = new boolean[WandItem.SLOTS];
 	private static int sprintTicks = 100;
 	/** A Dragon Egg wand's click waiting a moment to see if a second follows (-1 plain, -2 sneaking; 0 none). */
 	private static int pendingClick;
@@ -54,6 +55,10 @@ public class OmnispellClient implements ClientModInitializer {
 			ClientState.forgetCreatures();
 			com.omnispell.spell.Transfigure.CLIENT.clear();
 			ClientState.ledger = new java.util.ArrayList<>();
+			ClientState.cacheActive = false;
+			ClientState.shownSlot = -1;
+			RitualArmorLayer.WORN.clear();
+			pendingClick = 0;
 		});
 		VeinLayer.register();
 		com.omnispell.client.costume.CostumeLayer.register();
@@ -219,7 +224,12 @@ public class OmnispellClient implements ClientModInitializer {
 			}
 		}
 		for (int i = 0; i < CAST.length; i++) {
-			while (CAST[i].consumeClick()) {
+			// A held key repeats: only its first press counts.
+			boolean pressed = false;
+			while (CAST[i].consumeClick()) pressed = true;
+			boolean held = castDown[i];
+			castDown[i] = CAST[i].isDown();
+			if (pressed && !(held && castDown[i])) {
 				if (client.screen != null) continue;
 				net.minecraft.world.item.ItemStack wand = WandItem.heldWand(client.player);
 				if (wand.isEmpty()) continue;

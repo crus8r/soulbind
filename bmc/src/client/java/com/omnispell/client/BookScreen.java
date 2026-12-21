@@ -34,14 +34,11 @@ public class BookScreen extends Screen {
 	private static final String[] ADDABLE = {"intention", "charge", "source", "attribute"};
 
 	// Ink on the page (ARGB)
-	private static final int PAGE = 0xFFEDEDED, LINE = 0xFFC8C8C8;
-	private static final int TEXT = 0xFF404040, DIM = 0xFF757575, FAINT = 0xFF9E9E9E, STRONG = 0xFF3C5461;
-	private static final int ACCENT = 0xFF4B55A0, GOLD = 0xFF9A6A10, BAD = 0xFFBA370F, GOOD = 0xFF3F8A3F, VIOLET = 0xFF7A3FB8;
+	private static final int PAGE = BookArt.PAGE, LINE = BookArt.LINE;
+	private static final int TEXT = BookArt.TEXT, DIM = BookArt.DIM, FAINT = BookArt.FAINT, STRONG = BookArt.STRONG;
+	private static final int ACCENT = BookArt.ACCENT, GOLD = 0xFF9A6A10, BAD = 0xFFBA370F, GOOD = 0xFF3F8A3F, VIOLET = 0xFF7A3FB8;
 
-	// The Aether's lore book and its buttons, used where that mod is installed.
-	private static final ResourceLocation BOOK = ResourceLocation.fromNamespaceAndPath("aether", "textures/gui/menu/lore_book.png");
-	private static final ResourceLocation BUTTON = ResourceLocation.fromNamespaceAndPath("aether", "menu/lore_button");
-	private static final ResourceLocation BUTTON_LIT = ResourceLocation.fromNamespaceAndPath("aether", "menu/lore_button_highlighted");
+	private static final ResourceLocation BOOK = BookArt.BOOK;
 	/** The tabs, in the order they stand under the book. */
 	private static final int[] TAB_ROW = {0, 1, 2, 6, 3, 4, 5};
 	private boolean art;
@@ -211,15 +208,18 @@ public class BookScreen extends Screen {
 		lx0 = px + 8;
 		pgw = pw / 2 - 17;
 		rx0 = px + pw / 2 + 9;
-		var files = Minecraft.getInstance().getResourceManager();
-		art = files.getResource(BOOK).isPresent() && files.getResource(ResourceLocation.fromNamespaceAndPath("aether", "textures/gui/sprites/menu/lore_button.png")).isPresent();
+		art = BookArt.installed();
+		String typed = search == null ? "" : search.getValue(); // the window changed size: keep what was typed
+		boolean typing = search != null && search.isFocused();
 		search = new EditBox(font(), rx0, py + 30, pgw, 14, Component.literal("Search"));
 		search.setBordered(false);
 		search.setTextColor(TEXT);
 		place(rx0, py + 30, pgw);
 		search.setMaxLength(32);
+		search.setValue(typed);
 		search.setResponder(text -> listScroll = 0);
 		addWidget(search); // it takes the typing; the words are drawn here, as ink on the page
+		if (typing) type();
 	}
 
 	@Override
@@ -242,53 +242,43 @@ public class BookScreen extends Screen {
 	}
 
 	private void button(GuiGraphics g, int x, int y, int w, int h, String label, boolean enabled, boolean lit, Runnable action) {
-		boolean hover = enabled && over(x, y, w, h);
-		if (art) {
-			com.mojang.blaze3d.systems.RenderSystem.enableBlend();
-			if (!enabled) g.setColor(1f, 1f, 1f, 0.4f);
-			g.blitSprite(lit ? BUTTON_LIT : BUTTON, x, y, w, h);
-			g.setColor(1f, 1f, 1f, 1f);
-		} else {
-			int a = enabled ? 0xFF000000 : 0x66000000;
-			g.fill(x, y, x + w, y + h, a | 0xFFFFFF);
-			g.fill(x, y, x + w - 1, y + h - 1, a | 0x373737);
-			g.fill(x + 1, y + 1, x + w - 1, y + h - 1, a | (lit ? 0x8B8BB9 : 0x8B8B8B));
-		}
-		// lit is the one chosen; under the pointer the label turns the pale yellow of the game's own buttons
-		g.drawCenteredString(font(), fit(label, w - 2), x + w / 2, y + (h - 8) / 2, !enabled ? 0xFFF4F4F4 : hover ? 0xFFFFFFA0 : 0xFFFFFFFF);
+		BookArt.button(g, art, x, y, w, h, label, enabled, lit, enabled && over(x, y, w, h));
 		if (enabled && action != null) hit(x, y, w, h, action);
 	}
 
-	/** A picked row: the Aether's lit button, stretched along the line. */
-	private void picked(GuiGraphics g, int x1, int y1, int x2, int y2) {
-		if (art) {
-			g.blitSprite(BUTTON_LIT, x1, y1, x2 - x1, y2 - y1);
-			return;
-		}
-		g.fill(x1, y1, x2, y2, 0xFFFFFFFF);
-		g.fill(x1, y1, x2 - 1, y2 - 1, 0xFF373758);
-		g.fill(x1 + 1, y1 + 1, x2 - 1, y2 - 1, 0xFF8B8BB9);
+	private void inset(GuiGraphics g, int x1, int y1, int x2, int y2) {
+		BookArt.inset(g, art, x1, y1, x2, y2);
 	}
 
-	/** A hollow pressed into the page: the slot printed in the Aether's book, cut so its one-pixel edge keeps its size. */
-	private void inset(GuiGraphics g, int x1, int y1, int x2, int y2) {
-		int w = x2 - x1, h = y2 - y1;
-		if (w < 3 || h < 3) return;
-		if (!art) {
-			g.fill(x1, y1, x2, y2, 0xFFF8F8F8);
-			g.fill(x1, y1, x2 - 1, y2 - 1, 0xFFBDBDBD);
-			g.fill(x1 + 1, y1 + 1, x2 - 1, y2 - 1, 0xFFDEDEDE);
-			return;
-		}
-		int u = 70, v = 60;
-		int[][] cols = {{x1, 1, u, 1}, {x1 + 1, w - 2, u + 1, 16}, {x2 - 1, 1, u + 17, 1}};
-		int[][] rows = {{y1, 1, v, 1}, {y1 + 1, h - 2, v + 1, 16}, {y2 - 1, 1, v + 17, 1}};
-		for (int[] r : rows) for (int[] c : cols) g.blit(BOOK, c[0], r[0], c[1], r[1], c[2], r[2], c[3], r[3], 256, 256);
+	/** The text box takes the typing. */
+	private void type() {
+		setFocused(search);
+		search.setFocused(true);
+	}
+
+	/** How far the text shown last could be scrolled, in lines. */
+	private int detailMax;
+
+	/** What was drawn from the scrolled top was this tall, in a space this tall: keeps the scroll within it, and marks where it stands. */
+	private void scrolled(GuiGraphics g, int content, int x, int top, int bottom) {
+		int view = bottom - top;
+		detailMax = Math.max(0, (content - view + 9) / 10);
+		detailScroll = Math.min(detailScroll, detailMax);
+		thumb(g, x, top, bottom, detailScroll, detailMax, view, content);
+	}
+
+	/** A thin mark in the margin showing how far down a longer page or list you are. */
+	private static void thumb(GuiGraphics g, int x, int top, int bottom, int at, int max, int view, int content) {
+		if (max <= 0) return;
+		int room = bottom - top, size = Math.max(10, room * view / Math.max(1, content));
+		int y = top + (room - size) * at / max;
+		g.fill(x, top, x + 1, bottom, LINE);
+		g.fill(x, y, x + 1, y + size, STRONG);
 	}
 
 	/** A row of a list: lit when it is the one picked, pressed into the page otherwise. */
 	private void slab(GuiGraphics g, int x1, int y1, int x2, int y2, boolean on) {
-		if (on) picked(g, x1, y1, x2, y2);
+		if (on) BookArt.picked(g, art, x1, y1, x2, y2);
 		else inset(g, x1, y1, x2, y2);
 	}
 
@@ -313,9 +303,7 @@ public class BookScreen extends Screen {
 	}
 
 	private static String fit(String text, int width) {
-		Font f = font();
-		if (f.width(text) <= width) return text;
-		return f.plainSubstrByWidth(text, Math.max(4, width - f.width("…"))) + "…";
+		return BookArt.fit(text, width);
 	}
 
 	private int wrapped(GuiGraphics g, String text, int x, int y, int width, int color) {
@@ -381,19 +369,23 @@ public class BookScreen extends Screen {
 			case 0 -> dictionary(g);
 			case 1 -> craft(g);
 			case 2 -> spellbook(g);
-			case 3 -> guide(g, Guide.withLedger(Guide.sections()), false);
-			case 4 -> guide(g, Guide.lore(), true);
+			case 3, 4 -> guide(g, pages(tab == 4), tab == 4);
 			case 5 -> bosses(g);
 			default -> wand(g);
 		}
 
-		// Message line
-		if (!ClientState.message.isEmpty() && ClientState.clientTick - ClientState.messageAtTick < 160) {
-			// along the foot of the left page, running on to the right one when it is long
+		// What the game last said: along the foot of the left page and on to the right one, or on a slip when it is longer
+		boolean waits = ClientState.message.endsWith("..."); // the Oracle is at work: it stays until there is an answer
+		if (!ClientState.message.isEmpty() && ClientState.clientTick - ClientState.messageAtTick < (waits ? 2400 : 160)) {
 			List<FormattedCharSequence> lines = font().split(Component.literal(ClientState.message), pgw);
 			int ink = ClientState.messageOk ? GOOD : BAD;
-			if (!lines.isEmpty()) g.omni$text(font(), lines.get(0), lx0, py + ph - 11, ink, false);
-			if (lines.size() > 1) g.omni$text(font(), lines.get(1), rx0, py + ph - 11, ink, false);
+			int from = py + ph - 11;
+			if (lines.size() > 2) {
+				from = py + ph - 1 - lines.size() * 10;
+				g.fill(lx0 - 3, from - 4, lx0 + pgw + 3, py + ph, LINE);
+				g.fill(lx0 - 2, from - 3, lx0 + pgw + 2, py + ph - 1, PAGE);
+				for (int i = 0; i < lines.size(); i++) g.omni$text(font(), lines.get(i), lx0, from + i * 10, ink, false);
+			} else for (int i = 0; i < lines.size(); i++) g.omni$text(font(), lines.get(i), i == 0 ? lx0 : rx0, from, ink, false);
 		}
 
 		if (search.visible) {
@@ -409,7 +401,11 @@ public class BookScreen extends Screen {
 			}
 		}
 		super.render(g, mx, my, partial);
-		if (tooltip != null) g.omni$setComponentTooltipForNextFrame(font(), tooltip, mx, my);
+		if (tooltip != null) {
+			List<FormattedCharSequence> lines = new ArrayList<>();
+			for (Component line : tooltip) lines.addAll(font().split(line, 200));
+			g.renderTooltip(font(), lines, mx, my);
+		}
 	}
 
 	/** The open book itself. The Aether's is cut into pieces so its cover, gutter and page edges keep their size and only the plain page stretches. */
@@ -451,6 +447,9 @@ public class BookScreen extends Screen {
 			button(g, box[0], box[1], box[2], box[3], TABS[index], true, tab == index, () -> {
 				tab = index;
 				renaming = false;
+				moving = false;
+				capturing = -1;
+				sectionScroll = 0;
 				listScroll = 0;
 				detailScroll = 0;
 				addMenu = false;
@@ -477,8 +476,8 @@ public class BookScreen extends Screen {
 			}
 			boolean on = dictFilter.equals(type);
 			if (on || over(lx0, y - 2, pgw, 12)) slab(g, lx0, y - 2, lx0 + pgw, y + 10, on);
-			g.fill(lx0 + 3, y + 1, lx0 + 8, y + 6, typeColor(type));
-			ink(g, label(type), lx0 + 13, y, TEXT, on);
+			Icons.draw(g, type, lx0 + 2, y - 1, on ? 0xFFFFFF : typeColor(type));
+			ink(g, label(type), lx0 + 15, y, TEXT, on);
 			String count = have + " / " + all;
 			ink(g, count, lx0 + pgw - 4 - font().width(count), y, DIM, on);
 			hit(lx0, y - 2, pgw, 12, () -> {
@@ -612,6 +611,12 @@ public class BookScreen extends Screen {
 		return have < (wordType.equals("attribute") ? 2 : 1); // empty slots cost nothing: the wand's limit is on the words actually used
 	}
 
+	/** How wide the button of the i-th kind of spell is: those on each page share its width. */
+	private int chip(int i, int per, int kinds) {
+		int here = i < per ? per : kinds - per;
+		return (pgw - (here - 1) * 2) / here;
+	}
+
 	private void craft(GuiGraphics g) {
 		if (ClientState.pending != null) {
 			pending(g);
@@ -625,7 +630,6 @@ public class BookScreen extends Screen {
 		int kinds = 1; // the ritual, and each kind of spell
 		for (WordBank.SpellType type : WordBank.spellTypes()) kinds++;
 		int per = (kinds + 1) / 2;
-		int chipW = (pgw - (per - 1) * 2) / per;
 		for (WordBank.SpellType type : WordBank.spellTypes()) {
 			boolean unlocked = ClientState.spellTypes.contains(type.id);
 			String name = switch (type.id) {
@@ -634,7 +638,7 @@ public class BookScreen extends Screen {
 				case "exploration" -> "Explore";
 				default -> type.name.replace(" Spells", "");
 			};
-			int bx = (i < per ? lx0 : rx0) + (i % per) * (chipW + 2);
+			int chipW = chip(i, per, kinds), bx = (i < per ? lx0 : rx0) + (i % per) * (chipW + 2);
 			button(g, bx, y, chipW, 14, name, unlocked, craftType.equals(type.id), () -> {
 				craftType = type.id;
 				resetSlots();
@@ -651,7 +655,7 @@ public class BookScreen extends Screen {
 		}
 		boolean ritualsOpen = false;
 		for (String k : RITUAL_KINDS) ritualsOpen |= ClientState.spellTypes.contains(k);
-		int rx = (i < per ? lx0 : rx0) + (i % per) * (chipW + 2);
+		int chipW = chip(i, per, kinds), rx = (i < per ? lx0 : rx0) + (i % per) * (chipW + 2);
 		button(g, rx, y, chipW, 14, "Ritual", ritualsOpen, craftType.equals("ritual"), () -> {
 			craftType = "ritual";
 			listScroll = 0;
@@ -669,28 +673,30 @@ public class BookScreen extends Screen {
 		}
 
 		// Formula slots, left column
-		int sx = lx0, sy = py + 50, sw = pgw, sh = 14;
+		int sx = lx0, sy = py + 50, sw = pgw;
+		int pitch = Math.min(16, (py + ph - 62 - sy - 15) / Math.max(1, slotTypes.size())), sh = Math.min(14, pitch - 1); // closer together on a small screen
+		int in = (sh - 8) / 2;
 		for (int s = 0; s < slotTypes.size(); s++) {
 			int index = s;
 			String wordType = slotTypes.get(s);
 			Word word = slotWords.get(s) == null ? null : WordBank.word(slotWords.get(s));
-			int by = sy + s * (sh + 2);
+			int by = sy + s * pitch;
 			boolean active = s == activeSlot;
 			slab(g, sx, by, sx + sw, by + sh, active);
-			g.fill(sx + 1, by + 1, sx + 3, by + sh - 1, typeColor(wordType));
+			Icons.draw(g, wordType, sx + 3, by + (sh - 9) / 2, active ? 0xFFFFFF : typeColor(wordType));
 			String tag = label(wordType) + (required(wordType) ? " *" : "");
 			if (word == null) {
-				ink(g, tag, sx + 7, by + 3, DIM, active);
+				ink(g, tag, sx + 16, by + in, DIM, active);
 			} else {
-				ink(g, word.spelling, sx + 7, by + 3, STRONG, active);
-				ink(g, fit(word.shortName(), sw - font().width(word.spelling) - 30), sx + 12 + font().width(word.spelling), by + 3, DIM, active);
+				ink(g, word.spelling, sx + 16, by + in, STRONG, active);
+				ink(g, fit(word.shortName(), sw - font().width(word.spelling) - 38), sx + 21 + font().width(word.spelling), by + in, DIM, active);
 			}
 			hit(sx, by, sw - 14, sh, () -> {
 				activeSlot = index;
 				listScroll = 0;
 			}, () -> slotWords.set(index, null));
 			// x: clear the word, or remove an optional empty slot
-			g.omni$text(font(), "×", sx + sw - 10, by + 3, over(sx + sw - 14, by, 14, sh) ? BAD : DIM, false);
+			g.omni$text(font(), "×", sx + sw - 10, by + in, over(sx + sw - 14, by, 14, sh) ? BAD : DIM, false);
 			hit(sx + sw - 14, by, 14, sh, () -> {
 				if (slotWords.get(index) != null) slotWords.set(index, null);
 				else if (!required(slotTypes.get(index))) {
@@ -701,7 +707,7 @@ public class BookScreen extends Screen {
 			});
 		}
 		// [+] add an optional part
-		int addY = sy + slotTypes.size() * (sh + 2);
+		int addY = sy + slotTypes.size() * pitch;
 		boolean anyAddable = false;
 		for (String t : ADDABLE) anyAddable |= canAdd(t);
 		if (anyAddable) {
@@ -740,9 +746,7 @@ public class BookScreen extends Screen {
 			if (over(sx + sw - ow - 2, by + 2, ow, 11)) {
 				tooltip = new ArrayList<>();
 				tooltip.add(Component.literal("Cast on: " + (craftOthers ? "others" : "yourself")));
-				tooltip.add(Component.literal("On others, the spell is shaped for them: a wall that pushes foes back,").withStyle(net.minecraft.ChatFormatting.GRAY));
-				tooltip.add(Component.literal("a foe locked in an igloo, a charm, a friend healed.").withStyle(net.minecraft.ChatFormatting.GRAY));
-				tooltip.add(Component.literal("A self spell cast on others goes to the friend you look at.").withStyle(net.minecraft.ChatFormatting.GRAY));
+				tooltip.add(Component.literal("On others, the spell is shaped for them: a wall that pushes foes back, a charm, a friend healed.").withStyle(net.minecraft.ChatFormatting.GRAY));
 			}
 		} else {
 			centered(g, "INCANTATION", sx + sw / 2, by + 3, DIM);
@@ -837,7 +841,7 @@ public class BookScreen extends Screen {
 		int sx = lx0, sw = pgw;
 		place(rx0 + pgw - 70, py + 48, 70);
 		// the kind of ritual
-		int kw = (sw - 6) / 4;
+		int kw = 20;
 		for (int k = 0; k < RITUAL_KINDS.length; k++) {
 			String kind = RITUAL_KINDS[k];
 			boolean known = ClientState.spellTypes.contains(kind);
@@ -847,8 +851,10 @@ public class BookScreen extends Screen {
 				default -> Character.toUpperCase(kind.charAt(0)) + kind.substring(1);
 			};
 			int bx = sx + k * (kw + 2);
-			button(g, bx, py + 48, kw, 12, name, known, ritualKind.equals(kind), () -> ritualKind = kind);
-			if (over(bx, py + 48, kw, 12)) {
+			button(g, bx, py + 47, kw, 14, "", known, ritualKind.equals(kind), () -> ritualKind = kind);
+			Icons.shadowed(g, kind, bx + 5, py + 49, known ? 0xFFFFFF : 0xB0B0B0);
+			if (ritualKind.equals(kind)) g.omni$text(font(), name + " ritual", sx + 4 * (kw + 2) + 6, py + 50, TEXT, false);
+			if (over(bx, py + 47, kw, 14)) {
 				tooltip = new ArrayList<>();
 				tooltip.add(Component.literal(switch (kind) {
 					case "attack" -> "Attack rituals: storms, meteors, black holes, armies. They scar the land they strike.";
@@ -870,7 +876,7 @@ public class BookScreen extends Screen {
 			slab(g, sx, by, sx + sw, by + rh, active);
 			ink(g, (n + 1) + "", sx + 4, by + 5, n == 0 ? GOLD : DIM, active);
 			String text = partText(part);
-			if (text.isEmpty()) ink(g, n == 0 ? "the working" : "adds to it", sx + 14, by + 5, FAINT, active);
+			if (text.isEmpty()) ink(g, n == 0 ? "Main spell" : "Added to it", sx + 14, by + 5, FAINT, active);
 			else ink(g, fit(text, sw - 30), sx + 14, by + 5, part.book != null ? GOLD : STRONG, active);
 			hit(sx, by, sw - 14, rh, () -> {
 				rActive = index;
@@ -895,7 +901,7 @@ public class BookScreen extends Screen {
 				rSub = "base";
 				listScroll = 0;
 			});
-			g.omni$text(font(), "add a part (up to 4)", sx + 24, addY + 3, DIM, false);
+			g.omni$text(font(), "add a part", sx + 24, addY + 3, DIM, false);
 		}
 		// the name, the cost and the craft button
 		int by = py + ph - 62;
@@ -957,6 +963,7 @@ public class BookScreen extends Screen {
 			});
 			int lh = 12, rows = (bottom - listTop) / lh;
 			if (part.allFolders) {
+				listScroll = Math.max(0, Math.min(listScroll, folders.size() - rows));
 				int at = 0;
 				for (int f = listScroll; f < folders.size() && at < rows; f++, at++) {
 					String name = folders.get(f);
@@ -1009,23 +1016,27 @@ public class BookScreen extends Screen {
 			return;
 		}
 		// words: a tab for each slot, showing what is chosen
-		g.omni$text(font(), fit("Part " + (rActive + 1) + (rActive == 0 ? " · the working" : " · adds to it"), lw - 74), lx, py + 51, rActive == 0 ? GOLD : DIM, false);
+		g.omni$text(font(), fit("Part " + (rActive + 1) + " · " + label(rSub), lw - 74), lx, py + 51, typeColor(rSub), false);
 		int tw = lw / PART_SLOTS.length;
 		for (int t = 0; t < PART_SLOTS.length; t++) {
 			String type = PART_SLOTS[t];
 			List<String> chosen = part.words.getOrDefault(type, List.of());
-			String label = chosen.isEmpty() ? switch (type) {
-				case "command" -> "Cmd";
-				case "intention" -> "Intent";
-				case "attribute" -> "Attr";
-				case "charge" -> "Chg";
-				default -> label(type);
-			} : WordBank.word(chosen.get(0)) == null ? "?" : WordBank.word(chosen.get(0)).spelling + (chosen.size() > 1 ? "+" : "");
 			int bx = lx + t * tw;
 			boolean active = type.equals(rSub);
-			slab(g, bx, py + 64, bx + tw - 2, py + 76, active);
-			String shown = fit(label, tw - 6);
-			ink(g, shown, bx + tw / 2 - 1 - font().width(shown) / 2, py + 66, chosen.isEmpty() ? DIM : typeColor(type), active);
+			slab(g, bx, py + 64, bx + tw - 2, py + 77, active);
+			if (chosen.isEmpty()) {
+				Icons.draw(g, type, bx + tw / 2 - 5, py + 66, active ? 0xFFFFFF : typeColor(type));
+			} else {
+				Word word = WordBank.word(chosen.get(0));
+				String shown = fit(word == null ? "?" : word.spelling + (chosen.size() > 1 ? "+" : ""), tw - 6);
+				ink(g, shown, bx + tw / 2 - 1 - font().width(shown) / 2, py + 67, typeColor(type), active);
+			}
+			if (over(bx, py + 64, tw - 2, 12)) {
+				tooltip = new ArrayList<>();
+				tooltip.add(Component.literal(label(type)));
+				for (String id : chosen) if (WordBank.word(id) != null) tooltip.add(Component.literal(WordBank.word(id).spelling + " — " + WordBank.word(id).english).withStyle(net.minecraft.ChatFormatting.GRAY));
+				if (!chosen.isEmpty()) tooltip.add(Component.literal("Right-click to clear").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
+			}
 			hit(bx, py + 64, tw - 2, 12, () -> {
 				rSub = type;
 				listScroll = 0;
@@ -1095,7 +1106,7 @@ public class BookScreen extends Screen {
 	private void pending(GuiGraphics g) {
 		Spell spell = ClientState.pending;
 		g.omni$text(font(), "A NEW SPELL", lx0, py + 34, DIM, false);
-		spellHead(g, spell, lx0, py + 48, pgw);
+		spellHead(g, spell, lx0, py + 48, pgw, pgw);
 		int bw = (pgw - 4) / 2, by = py + ph - 36;
 		button(g, lx0, by, bw, 18, "Save", true, true, () -> send("save", ""));
 		button(g, lx0 + bw + 4, by, bw, 18, "Discard", true, false, () -> send("discard", ""));
@@ -1104,9 +1115,9 @@ public class BookScreen extends Screen {
 	}
 
 	/** Draws a spell's name, its tier line and any warnings. Returns the y below them. */
-	private int spellHead(GuiGraphics g, Spell spell, int x, int y, int w) {
-		g.omni$text(font(), fit(spell.nickname == null || spell.nickname.isBlank() ? spell.name : spell.nickname + "  (" + spell.name + ")", w), x, y, tierInk(spell.tier), false);
-		y += 12;
+	private int spellHead(GuiGraphics g, Spell spell, int x, int y, int w, int nameW) {
+		g.omni$text(font(), fit(spell.nickname == null || spell.nickname.isBlank() ? spell.name : spell.nickname + "  (" + spell.name + ")", nameW), x, y, tierInk(spell.tier), false);
+		y += 13;
 		String typeName = spell.isRitual() ? "Ritual · " + com.omnispell.spell.Ritual.kindName(com.omnispell.spell.Ritual.kind(spell))
 				: WordBank.spellType(spell.type) == null ? spell.type : WordBank.spellType(spell.type).name.replace(" Spells", "");
 		String line = "Tier " + spell.tier + " · " + typeName + (spell.school == null || spell.school.isBlank() || spell.isExploration() ? "" : " · " + spell.school);
@@ -1155,8 +1166,7 @@ public class BookScreen extends Screen {
 		}
 		ty = wrapped(g, words.toString(), x, ty + 4, w, DIM);
 		g.disableScissor();
-		int height = ty + detailScroll * 10 - y;
-		if (height <= maxY - y && detailScroll > 0) detailScroll = Math.max(0, detailScroll - 1);
+		scrolled(g, ty + detailScroll * 10 - y, x + w + 4, y, maxY);
 	}
 
 	// ------------------------------------------------------------------ spellbook
@@ -1195,31 +1205,29 @@ public class BookScreen extends Screen {
 			renaming = true;
 			naming = "new";
 			search.setValue("");
-			setFocused(search);
-			search.setFocused(true);
+			type();
 		});
 		if (over(x + w - 16, y, 16, 12)) tooltip = List.of(Component.literal("New folder"));
 		int y2 = y + 14;
 		if (viewing == null) return;
 		com.omnispell.player.PlayerData.Folder folder = viewing;
 		boolean archive = folder.name.equals("Archive"); // the Archive keeps its name and always stays
-		button(g, x, y2, 62, 12, folder.shown ? "In main: on" : "In main: off", true, folder.shown, () -> send("folder_toggle", folder.name));
-		if (over(x, y2, 62, 12)) {
+		button(g, x, y2, 76, 12, "Show in main", true, folder.shown, () -> send("folder_toggle", folder.name));
+		if (over(x, y2, 76, 12)) {
 			tooltip = new ArrayList<>();
-			tooltip.add(Component.literal("Whether this folder's spells also show in the main list"));
+			tooltip.add(Component.literal(folder.shown ? "Its spells also show in the main list" : "Its spells show only here"));
 		}
-		button(g, x + 64, y2, 44, 12, "Rename", !archive, false, () -> {
+		button(g, x + 78, y2, 46, 12, "Rename", !archive, false, () -> {
 			renaming = true;
 			naming = "folder";
 			search.setValue(folder.name);
-			setFocused(search);
-			search.setFocused(true);
+			type();
 		});
-		button(g, x + 110, y2, w - 110, 12, "Delete", !archive, false, () -> {
+		button(g, x + 126, y2, w - 126, 12, "Delete", !archive, false, () -> {
 			send("folder_delete", folder.name);
 			viewFolder = null;
 		});
-		if (!archive && over(x + 110, y2, w - 110, 12)) tooltip = List.of(Component.literal("Its spells go back to the main list"));
+		if (!archive && over(x + 126, y2, w - 126, 12)) tooltip = List.of(Component.literal("Its spells go back to the main list"));
 	}
 
 	/** The legacy spell whose Forget was clicked once: a second click forgets it for good. */
@@ -1231,10 +1239,33 @@ public class BookScreen extends Screen {
 		if (moveMenu != null) moveMenu.run();
 	}
 
+	private long folderNamedAt = -1000;
+
+	/** The name typed is given: to the spell, to the folder, or to a new folder. An empty one takes a spell's name away. */
+	private void saveName() {
+		String text = search.getValue().replace("|", " ");
+		switch (naming) {
+			case "new" -> send("folder_new", text);
+			case "folder" -> {
+				send("folder_rename", viewFolder + "|" + text);
+				if (!text.isBlank()) {
+					viewFolder = text.strip();
+					folderNamedAt = ClientState.clientTick;
+				}
+			}
+			default -> {
+				if (selectedSpell != null) send("rename", selectedSpell + "|" + text);
+			}
+		}
+		renaming = false;
+		naming = "spell";
+		search.setValue("");
+	}
+
 	private void spellbookPage(GuiGraphics g) {
 		com.omnispell.player.PlayerData.Folder viewing = null;
 		for (com.omnispell.player.PlayerData.Folder folder : ClientState.folders) if (folder.name.equalsIgnoreCase(viewFolder)) viewing = folder;
-		if (viewing == null) viewFolder = null;
+		if (viewing == null && ClientState.clientTick > folderNamedAt + 60) viewFolder = null; // a folder just renamed is on its way back from the server
 		List<Spell> spells = new ArrayList<>();
 		for (Spell spell : ClientState.spells) {
 			com.omnispell.player.PlayerData.Folder home = null;
@@ -1258,9 +1289,9 @@ public class BookScreen extends Screen {
 			int cy = top + (i - listScroll) * rh;
 			boolean isSelected = spell.id.equals(selectedSpell);
 			if (isSelected || over(lx, cy - 1, lw, rh)) slab(g, lx, cy - 1, lx + lw, cy + rh - 1, isSelected);
-			g.fill(lx + 2, cy + 1, lx + 9, cy + 8, 0xFF000000 | SpellLook.color(spell));
-			ink(g, SpellLook.glyph(spell), lx + 12, cy + 1, DIM, isSelected);
-			ink(g, fit(spell.label(), lw - 26 - (spell.legacy() ? 6 : 0)), lx + 21, cy + 1, tierInk(spell.tier), isSelected);
+			if (isSelected) Icons.shadowed(g, Icons.of(spell), lx + 2, cy + 1, SpellLook.color(spell));
+			else Icons.draw(g, Icons.of(spell), lx + 2, cy + 1, Icons.ink(SpellLook.color(spell)));
+			ink(g, fit(spell.label(), lw - 20 - (spell.legacy() ? 6 : 0)), lx + 15, cy + 1, tierInk(spell.tier), isSelected);
 			if (spell.legacy()) {
 				// A small red dot: a legacy spell, made by the old Oracle. It cannot be remade.
 				g.fill(lx + lw - 6, cy + 3, lx + lw - 3, cy + 6, BAD);
@@ -1279,38 +1310,21 @@ public class BookScreen extends Screen {
 		}
 
 		int dx = rx0, dw = pgw;
-		if (renaming) place(rx0, py + 30, pgw - 40);
+		if (renaming) {
+			place(rx0, py + 30, pgw - 40);
+			button(g, rx0 + pgw - 36, py + 30, 36, 14, "Save", true, true, this::saveName);
+		}
 		ItemStack wand = minecraft.player == null ? ItemStack.EMPTY : WandItem.heldWand(minecraft.player);
 		if (selected != null) {
 			Spell shown = selected;
-			// Naming: type in the box at the top right, then press Name. An empty box takes the name away.
-			// Renaming: press Rename, type in the box that appears, press Save. An empty box takes the name away.
-			if (renaming) {
-				button(g, rx0 + pgw - 36, py + 30, 36, 14, "Save", true, true, () -> {
-					String text = search.getValue().replace("|", " ");
-					switch (naming) {
-						case "new" -> send("folder_new", text);
-						case "folder" -> {
-							send("folder_rename", viewFolder + "|" + text);
-							if (!text.isBlank()) viewFolder = text.strip();
-						}
-						default -> send("rename", shown.id + "|" + text);
-					}
-					renaming = false;
-					naming = "spell";
-					search.setValue("");
-				});
-			} else {
-				button(g, rx0 + pgw - 50, py + 30, 50, 14, "Rename", true, false, () -> {
-					renaming = true;
-					naming = "spell";
-					search.setValue(shown.nickname == null ? "" : shown.nickname);
-					setFocused(search);
-					search.setFocused(true);
-				});
-			}
+			if (!renaming) button(g, rx0 + pgw - 50, py + 30, 50, 14, "Rename", true, false, () -> {
+				renaming = true;
+				naming = "spell";
+				search.setValue(shown.nickname == null ? "" : shown.nickname);
+				type();
+			});
 			int by = py + ph - 31;
-			spellText(g, shown, dx, spellHead(g, shown, dx, top + 18, dw), dw, by - 4);
+			spellText(g, shown, dx, spellHead(g, shown, dx, renaming ? top + 18 : top + 1, dw, renaming ? dw : dw - 54), dw, by - 4);
 			if (!wand.isEmpty()) {
 				for (int s = 0; s < WandItem.SLOTS; s++) {
 					int slot = s;
@@ -1322,7 +1336,6 @@ public class BookScreen extends Screen {
 			} else {
 				g.omni$text(font(), "No wand in hand.", dx, by + 4, DIM, false);
 			}
-			// Move steps the spell through the folders and back to the main list.
 			// Move: where else the spell could go. With one choice it simply goes; with more, a list opens to pick from.
 			List<String> places = new ArrayList<>();
 			if (shown.folder != null) places.add("");
@@ -1392,9 +1405,25 @@ public class BookScreen extends Screen {
 	/** The wand in hand with its five spells and their keys, and on the facing page your options and your costume. */
 	private void wand(GuiGraphics g) {
 		ItemStack wand = minecraft.player == null ? ItemStack.EMPTY : WandItem.heldWand(minecraft.player);
-		int y = py + 32;
-		g.omni$text(font(), wand.isEmpty() ? "No wand in hand." : fit(wand.getHoverName().getString(), pgw), lx0, y, wand.isEmpty() ? DIM : ACCENT, false);
-		y += 14;
+		int y = py + 30;
+		inset(g, lx0, y, lx0 + 36, y + 36);
+		if (wand.isEmpty()) {
+			g.omni$text(font(), "No wand in hand.", lx0 + 42, y + 14, DIM, false);
+		} else {
+			g.pose().pushPose();
+			g.pose().translate(lx0 + 2, y + 2, 0);
+			g.pose().scale(2f, 2f, 1f);
+			g.renderItem(wand, 0, 0);
+			g.pose().popPose();
+			if (over(lx0, y, 36, 36)) {
+				tooltip = new ArrayList<>();
+				tooltip.addAll(net.minecraft.client.gui.screens.Screen.getTooltipFromItem(minecraft, wand));
+			}
+			g.omni$text(font(), fit(wand.getHoverName().getString(), pgw - 42), lx0 + 42, y + 3, STRONG, false);
+			g.omni$text(font(), fit(com.omnispell.item.WandParts.core(WandItem.core(wand)).label + " core", pgw - 42), lx0 + 42, y + 14, DIM, false);
+			g.omni$text(font(), "up to " + ClientState.maxWords + " words", lx0 + 42, y + 25, DIM, false);
+		}
+		y += 41;
 		int kw = 58;
 		for (int s = 0; s < WandItem.SLOTS; s++) {
 			int slot = s, ry = y + s * 18;
@@ -1437,12 +1466,12 @@ public class BookScreen extends Screen {
 			ClientState.wandSprint = !ClientState.wandSprint;
 			send("wand_sprint", ClientState.wandSprint ? "on" : "off");
 		}, "On: sprinting with a wand in hand is a third faster and spends Phase mana.");
-		oy = option(g, oy, "Egg waypoint", onOff(ClientState.waypointSummon), ClientState.waypointSummon, () -> {
+		// What a Dragon Egg wand can do, once you have one.
+		if (ClientState.hasEggWand()) {
+			oy = option(g, oy, "Egg waypoint", onOff(ClientState.waypointSummon), ClientState.waypointSummon, () -> {
 			ClientState.waypointSummon = !ClientState.waypointSummon;
 			send("waypoint_summon", ClientState.waypointSummon ? "on" : "off");
 		}, "On: sneak and use a Dragon Egg wand on a block to summon a waypoint (" + (int) com.omnispell.waypoint.Summoning.COST + " Phase).");
-		// A Dragon Egg wand's double-clicks, once you have one.
-		if (ClientState.hasEggWand()) {
 			oy = option(g, oy, "Egg bite", onOff(settings.eggDig), settings.eggDig, () -> {
 				settings.eggDig = !settings.eggDig;
 				ClientSettings.save();
@@ -1470,7 +1499,7 @@ public class BookScreen extends Screen {
 			String part = com.omnispell.costume.Costumes.PARTS[i];
 			boolean on = (off & 1 << i) == 0;
 			oy = option(g, oy, names[i], onOff(on), on, () -> send("costume_part", part),
-					i == 4 ? "Off: what you hold looks like itself." : i == 0 ? "Off: a helmet or hat shows here." : "Off: flat, with your armor over it.");
+					i == 4 ? "Off: what you hold looks like itself." : i == 0 ? "Off: a helmet or hat shows here." : i == 1 ? "Off: flat." : "Off: flat, with your armor over it.");
 		}
 	}
 
@@ -1478,6 +1507,22 @@ public class BookScreen extends Screen {
 
 	/** How far the guide's (or the lore's) list of sections is scrolled: it is longer than the page. */
 	private static int sectionScroll;
+
+	/** How many lines each paragraph takes, so those off the page need not be laid out. */
+	private final Map<String, Integer> paragraphLines = new java.util.HashMap<>();
+	private Map<String, List<String>> pages;
+	private long pagesAt = -1000;
+	private boolean pagesLore;
+
+	/** The guide's or the lore's sections, put together once a second rather than every frame. */
+	private Map<String, List<String>> pages(boolean lore) {
+		if (pages == null || pagesLore != lore || ClientState.clientTick - pagesAt >= 20) {
+			pages = lore ? Guide.lore() : Guide.withLedger(Guide.sections());
+			pagesLore = lore;
+			pagesAt = ClientState.clientTick;
+		}
+		return pages;
+	}
 
 	private void guide(GuiGraphics g, Map<String, List<String>> sections, boolean lore) {
 		String current = lore ? loreSection : guideSection;
@@ -1511,11 +1556,13 @@ public class BookScreen extends Screen {
 				continue;
 			}
 			boolean heading = p.equals(p.toUpperCase()) && p.length() < 24;
-			y = wrapped(g, p, dx, y, dw, heading ? ACCENT : TEXT) + 5;
+			int lines = paragraphLines.computeIfAbsent(p, t -> font().split(Component.literal(t), dw).size());
+			if (y + lines * 10 < top || y > bottom) y += lines * 10; // off the page
+			else y = wrapped(g, p, dx, y, dw, heading ? ACCENT : TEXT);
+			y += heading ? 3 : 5;
 		}
 		g.disableScissor();
-		int contentHeight = y + detailScroll * 10 - top;
-		if (contentHeight <= bottom - top && detailScroll > 0) detailScroll = Math.max(0, detailScroll - 1);
+		scrolled(g, y + detailScroll * 10 - top, dx + dw + 4, top, bottom);
 	}
 
 	// ------------------------------------------------------------------ bosses
@@ -1538,14 +1585,15 @@ public class BookScreen extends Screen {
 		String[][] known = {
 				{"wither", "The Wither", "Guards a word of ruin."},
 				{"warden", "The Warden", "Guards a word of the unseen."},
-				{"ender_dragon", "The Ender Dragon", "Guards one of the rarest words."},
+				{"ender_dragon", "The Ender Dragon", "Guards one of the rarest."},
 		};
 		for (String[] foe : known) {
 			boolean done = ClientState.bosses.contains(foe[0]);
 			inset(g, x, y, x + w, y + 21);
-			g.omni$text(font(), done ? "✔" : "·", x + 5, y + 6, done ? GOOD : DIM, false);
-			g.omni$text(font(), foe[1], x + 16, y + 2, done ? STRONG : TEXT, false);
-			g.omni$text(font(), fit(foe[2], w - 20), x + 16, y + 11, DIM, false);
+			if (done) g.omni$text(font(), "✔", x + 5, y + 6, GOOD, false);
+			int tx = done ? x + 16 : x + 6;
+			g.omni$text(font(), foe[1], tx, y + 2, done ? STRONG : TEXT, false);
+			g.omni$text(font(), fit(foe[2], w - 10), tx, y + 11, DIM, false);
 			y += 23;
 		}
 
@@ -1559,14 +1607,14 @@ public class BookScreen extends Screen {
 			if (def.tier >= 7) continue;
 			boolean done = ClientState.bosses.contains(def.id);
 			inset(g, x, y, x + w, y + 21);
-			g.omni$text(font(), done ? "✔" : "·", x + 5, y + 6, done ? GOOD : DIM, false);
-			g.omni$text(font(), fit(done ? def.name : "Unknown", w - 20), x + 16, y + 2, done ? STRONG : DIM, false);
-			g.omni$text(font(), fit(com.omnispell.boss.BossDef.TIER_NAMES[def.tier] + " door" + (done ? " · " + def.lesson : ""), w - 20), x + 16, y + 11, done ? DIM : FAINT, false);
+			if (done) g.omni$text(font(), "✔", x + 5, y + 6, GOOD, false);
+			int tx = done ? x + 16 : x + 6;
+			g.omni$text(font(), fit(done ? def.name : "Unknown", w - 20), tx, y + 2, done ? STRONG : DIM, false);
+			g.omni$text(font(), fit(com.omnispell.boss.BossDef.TIER_NAMES[def.tier] + " door" + (done ? " · " + def.lesson : ""), w - 20), tx, y + 11, done ? DIM : FAINT, false);
 			y += 23;
 		}
 		g.disableScissor();
-		int contentHeight = y + detailScroll * 10 - top;
-		if (contentHeight <= bottom - top && detailScroll > 0) detailScroll--;
+		scrolled(g, y + detailScroll * 10 - top - 11, x + w + 4, top + 11, bottom);
 	}
 
 	// ------------------------------------------------------------------ input
@@ -1584,11 +1632,27 @@ public class BookScreen extends Screen {
 			capturing = -1;
 			return true;
 		}
+		boolean typing = search.visible && search.isFocused();
+		if (typing && renaming && (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER || keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER)) {
+			saveName();
+			return true;
+		}
+		if (!typing && (OmnispellClient.BOOK.matches(keyCode, scanCode) || minecraft.options.keyInventory.matches(keyCode, scanCode))) {
+			onClose();
+			return true;
+		}
 		return super.keyPressed(keyCode, scanCode, modifiers);
 	}
 
 	@Override
 	public boolean mouseClicked(double mouseX, double mouseY, int button) {
+		if (capturing >= 0 && button >= 2) { // a spell can sit on a mouse button too
+			OmnispellClient.CAST[capturing].setKey(com.mojang.blaze3d.platform.InputConstants.Type.MOUSE.getOrCreate(button));
+			net.minecraft.client.KeyMapping.resetMapping();
+			minecraft.options.save();
+			capturing = -1;
+			return true;
+		}
 		if (super.mouseClicked(mouseX, mouseY, button)) return true;
 		boolean right = button == 1;
 		// Later regions are drawn on top, so they get the click first.
@@ -1602,6 +1666,11 @@ public class BookScreen extends Screen {
 			return true;
 		}
 		if (addMenu) addMenu = false;
+		capturing = -1;
+		if (!renaming) {
+			search.setFocused(false);
+			setFocused(null);
+		}
 		moving = false; // a click anywhere else closes the Move list
 		return false;
 	}
@@ -1615,7 +1684,7 @@ public class BookScreen extends Screen {
 		}
 		boolean overList = tab == 0 || (tab == 1 && x >= px + pw / 2) || (tab == 2 && x < px + pw / 2);
 		if (overList) listScroll = Math.max(0, listScroll + step);
-		else detailScroll = Math.max(0, Math.min(200, detailScroll + step * 2));
+		else detailScroll = Math.max(0, Math.min(detailMax, detailScroll + step * 3));
 		return true;
 	}
 }

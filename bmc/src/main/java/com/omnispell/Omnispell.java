@@ -92,11 +92,24 @@ public class Omnispell implements ModInitializer {
 		LOG.info("Omnispell ready: {} words of power", WordBank.obtainableCount());
 	}
 
+	/** A player is leaving, just before the game saves them (see LeavingMixin): what was only for a while ends, and their book is put away. */
+	public static void leaving(ServerPlayer player) {
+		com.omnispell.spell.CombatEffects.endShield(player);
+		com.omnispell.spell.SpellCrafting.left(player);
+		com.omnispell.spell.Ritual.left(player);
+		com.omnispell.costume.OwlForm.forget(player);
+		PlayerStore.unload(player);
+		com.omnispell.player.CreativeLedger.left(player);
+		com.omnispell.player.AirWalk.forget(player);
+		com.omnispell.spell.Weapons.forget(player);
+		Modifiers.clear(player);
+	}
+
 	private static void registerMessages() {
 		ServerPlayNetworking.registerGlobalReceiver(OmniNet.CastSpell.TYPE, (payload, context) -> {
 			ServerPlayer player = context.player();
 			ItemStack wand = WandItem.heldWand(player);
-			if (wand.isEmpty()) return;
+			if (wand.isEmpty() || com.omnispell.costume.OwlForm.hindered(player)) return;
 			if (payload.slot() == -4) {
 				com.omnispell.spell.DragonEgg.dig(player, wand); // a Dragon Egg wand, double-clicked
 				return;
@@ -269,16 +282,6 @@ public class Omnispell implements ModInitializer {
 			com.omnispell.player.Corruption.respawned(newPlayer);
 			com.omnispell.player.Reliquary.sendTarget(newPlayer);
 		});
-		net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT.register((handler, leaveServer) -> {
-			ServerPlayer player = handler.player;
-			PlayerStore.unload(player);
-			com.omnispell.player.CreativeLedger.left(player);
-			Casting.forget(player);
-			com.omnispell.player.AirWalk.forget(player);
-			com.omnispell.spell.Weapons.forget(player);
-			com.omnispell.costume.OwlForm.forget(player);
-			Modifiers.clear(player);
-		});
 		ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
 			Modifiers.clear(newPlayer);
 			PlayerStore.save(newPlayer);
@@ -289,7 +292,7 @@ public class Omnispell implements ModInitializer {
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register(Modifiers::allowDamage);
 		// Friends do not hurt friends: no player's spell, bolt or blade harms another player unless the server's settings allow it.
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->
-				CONFIG.friendlyFire || !(entity instanceof ServerPlayer victim) || !(source.getEntity() instanceof ServerPlayer attacker) || attacker == victim);
+				!(source.getDirectEntity() != null && source.getDirectEntity().getTags().contains(com.omnispell.spell.Feats.HARMLESS)) && (CONFIG.friendlyFire || !(entity instanceof ServerPlayer victim) || !(source.getEntity() instanceof ServerPlayer attacker) || attacker == victim));
 		// A creature turned to stone, or hidden while a stand-in walks in its place, can't be hurt.
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> com.omnispell.spell.Transfigure.allowDamage(entity) || source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY));
 		// and a statue harms nothing, even a modded creature whose attacks don't wait on its AI (its arrows and spells included)
@@ -302,6 +305,7 @@ public class Omnispell implements ModInitializer {
 			if (entity instanceof ServerPlayer hurt) com.omnispell.item.CoreAbilities.afterHurt(hurt, source, damageTaken);
 			com.omnispell.spell.RitualCast.afterHurt(entity, damageTaken);
 			com.omnispell.spell.RitualWorks.afterHurt(entity, source, damageTaken);
+			com.omnispell.spell.Curses.afterHurt(entity, source, damageTaken);
 			if (!blocked) com.omnispell.spell.Mantles.afterHurt(entity, source, baseDamage); // a blow soaked up by a shield of hearts still touches the mantle
 			if (!blocked) com.omnispell.costume.Strength.afterDamage(entity, source, damageTaken);
 		});
@@ -311,13 +315,19 @@ public class Omnispell implements ModInitializer {
 		ServerLivingEntityEvents.AFTER_DEATH.register(com.omnispell.familiar.Familiars::onDeath);
 		ServerLivingEntityEvents.AFTER_DEATH.register(com.omnispell.world.MagicMobs::onDeath);
 		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
-			if (source.getEntity() instanceof ServerPlayer killer && killer != entity) com.omnispell.item.CoreAbilities.onKill(killer, entity);
+			if (source.getEntity() instanceof ServerPlayer killer && killer != entity) {
+				com.omnispell.item.CoreAbilities.onKill(killer, entity);
+				com.omnispell.spell.Guards.onKill(killer, entity);
+			}
+			com.omnispell.spell.Conjuring.onKill(source.getEntity());
 		});
 
 		// A conjured creature left behind by a crash or restart is removed when its chunk loads.
 		com.omnispell.compat.PackCompat.register();
 		ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
 			if (Summons.isStray(entity)) Tasks.later(1, entity::discard);
+			Summons.loaded(entity);
+			com.omnispell.spell.Conjuring.onEntityLoad(entity);
 			com.omnispell.boss.Bosses.onEntityLoad(entity);
 			com.omnispell.realm.Realms.onEntityLoad(entity, level);
 			com.omnispell.familiar.Familiars.onEntityLoad(entity);
@@ -333,6 +343,7 @@ public class Omnispell implements ModInitializer {
 		// what a crash left of spells that were only meant to last a while is put back as it was
 		ServerLifecycleEvents.SERVER_STARTED.register(com.omnispell.spell.Leftovers::started);
 		ServerLifecycleEvents.SERVER_STARTED.register(com.omnispell.player.CreativeLedger::started);
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> PlayerStore.clear());
 		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
 			com.omnispell.spell.RitualCast.clear(); // what rituals raised goes back as it was before the world is saved
 			com.omnispell.player.BookBackup.forgetCache();
@@ -345,23 +356,41 @@ public class Omnispell implements ModInitializer {
 			com.omnispell.spell.Afflictions.clear();
 			com.omnispell.spell.Effigies.clear();
 			com.omnispell.spell.Auras.clear();
+			com.omnispell.spell.Sizes.clear();
+			com.omnispell.spell.Curses.clear();
+			com.omnispell.spell.Guards.clear();
+			com.omnispell.spell.Sentries.clear();
 			com.omnispell.spell.Hex.clear();
 			com.omnispell.spell.Rewind.clear();
 			com.omnispell.world.MagicMobs.clear();
 			com.omnispell.spell.Transfigure.clear(); // stone creatures wake and transfigured ones come back before the world is saved
 			com.omnispell.spell.Mantles.clear();
+			Summons.clear();
 			Tasks.flush(); // conjured blocks and creatures vanish before the world is saved
+			com.omnispell.spell.Conjuring.clear();
+			com.omnispell.spell.Masonry.clear();
+			com.omnispell.spell.Mines.clear();
+			com.omnispell.spell.MobControl.clear();
+			com.omnispell.spell.Wards.clear();
+			com.omnispell.spell.Terraform.clear();
+			com.omnispell.spell.SpellCrafting.clear();
+			com.omnispell.spell.Ritual.clear();
+			com.omnispell.world.Arcanist.clear();
+			com.omnispell.alchemy.BrewItem.clear();
+			com.omnispell.item.CoreAbilities.clear();
+			Casting.clear();
 			com.omnispell.spell.Leftovers.stopped(); // everything is back: no notes needed for the next start
 			com.omnispell.player.CreativeLedger.stopped();
 			com.omnispell.waypoint.Waypoints.unload();
 			com.omnispell.boss.Bosses.clear();
 			com.omnispell.familiar.Familiars.clear();
 			com.omnispell.alchemy.Vats.unload();
-			for (ServerPlayer player : server.getPlayerList().getPlayers()) PlayerStore.save(player);
+			for (ServerPlayer player : java.util.List.copyOf(server.getPlayerList().getPlayers())) leaving(player);
 		});
 
 		ServerTickEvents.START_SERVER_TICK.register(server -> com.omnispell.costume.Tint.clear());
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
+			com.omnispell.player.CreativeLedger.settle(server);
 			com.omnispell.costume.Tint.clear();
 			Tasks.tick();
 			com.omnispell.player.AirWalk.tick(server);
@@ -385,6 +414,12 @@ public class Omnispell implements ModInitializer {
 			com.omnispell.spell.DragonEgg.tick(server);
 			com.omnispell.spell.Afflictions.tick(server);
 			com.omnispell.spell.Auras.tick(server);
+			com.omnispell.costume.Tint.clear();
+			com.omnispell.spell.Sizes.tick();
+			com.omnispell.spell.Curses.tick();
+			com.omnispell.spell.Guards.tick(server);
+			com.omnispell.costume.Tint.clear();
+			com.omnispell.spell.Sentries.tick(server);
 			com.omnispell.costume.Tint.clear();
 			com.omnispell.spell.Hex.tick(server);
 			com.omnispell.spell.Rewind.tick(server);

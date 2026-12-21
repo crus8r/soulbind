@@ -59,7 +59,7 @@ public final class Runner implements ClientModInitializer {
 			for (EntrypointContainer<FabricClientGameTest> test : FabricLoader.getInstance().getEntrypointContainers("fabric-client-gametest", FabricClientGameTest.class)) {
 				String name = test.getEntrypoint().getClass().getName();
 				String only = System.getProperty("omnispell.gametest.only");
-				if (only != null && !name.contains(only)) continue;
+				if (only != null && java.util.Arrays.stream(only.split(",")).noneMatch(name::contains)) continue; // one or more, with commas between
 				System.out.println("[Omnispell test] Running " + name);
 				try {
 					test.getEntrypoint().runTest(context);

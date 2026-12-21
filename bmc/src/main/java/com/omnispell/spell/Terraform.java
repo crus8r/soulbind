@@ -556,7 +556,7 @@ public final class Terraform {
 				if (budget < 12) continue; // only a first, full bite takes even one of the hardest
 			}
 			budget -= cost;
-			if (Masonry.isConjured(pos)) Masonry.breakBlock(level, pos);
+			if (Masonry.isConjured(level, pos)) Masonry.breakBlock(level, pos);
 			else level.destroyBlock(pos, false);
 			taken++;
 			if (budget <= 0) break;
@@ -1646,6 +1646,10 @@ public final class Terraform {
 
 	/** Where each player last set a waymark: realm|x|y|z. Kept until the server stops. */
 	private static final java.util.Map<java.util.UUID, String> MARKS = new java.util.HashMap<>();
+
+	public static void clear() {
+		MARKS.clear();
+	}
 
 	private static String compass(Vec3 to) {
 		double angle = Math.toDegrees(Math.atan2(to.x, -to.z)); // 0 = north, 90 = east

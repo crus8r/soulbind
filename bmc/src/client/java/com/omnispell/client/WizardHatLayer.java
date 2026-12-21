@@ -86,7 +86,7 @@ public final class WizardHatLayer extends RenderLayer<LivingEntity, HumanoidMode
 	@Override
 	public void render(PoseStack pose, MultiBufferSource buffers, int light, LivingEntity entity, float limbSwing, float limbSwingAmount, float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
 		var head = entity.getItemBySlot(EquipmentSlot.HEAD);
-		if (!head.is(OmniItems.WIZARD_HAT) || model == null || entity.isInvisible() || ClientState.isShrouded(entity.getId())) return;
+		if (!head.is(OmniItems.WIZARD_HAT) || model == null || entity.isInvisible() || entity instanceof net.minecraft.world.entity.player.Player p && !com.omnispell.client.costume.CostumeState.armorShows(p, EquipmentSlot.HEAD) || ClientState.isShrouded(entity.getId())) return;
 		DyedItemColor dyed = head.get(DataComponents.DYED_COLOR);
 		int color = dyed == null ? UNDYED : 0xFF000000 | dyed.rgb();
 		int overlay = LivingEntityRenderer.getOverlayCoords(entity, 0f);

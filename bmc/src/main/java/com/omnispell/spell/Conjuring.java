@@ -319,6 +319,9 @@ public final class Conjuring {
 		float bite = 4;
 		final java.util.Set<String> traits = new java.util.HashSet<>();
 		boolean ended;
+		/** How many times it has grown on a kill. */
+		int grown;
+		double turns;
 		int boltReady = 20;
 		/** A ritual's guard: where it keeps to, and how far it will go from there. Null for every other creature. */
 		Vec3 home;
@@ -365,6 +368,7 @@ public final class Conjuring {
 	/** Brings the creature (or creatures, or the masonry) into the world. Returns false if it could not. */
 	public static boolean spawn(Cast cast, String name, double damage, double turns) {
 		if (effigy(cast.spell)) return raiseEffigy(cast, turns);
+		if (Sentries.of(cast.spell) != null) return Sentries.raise(cast);
 		if (Masonry.structure(cast.spell) != null) return Masonry.build(cast);
 		Spell spell = cast.spell;
 		if (Masonry.alsoShelter(spell)) Masonry.build(cast, "shelter");
@@ -462,6 +466,7 @@ public final class Conjuring {
 		mob.setHealth(mob.getMaxHealth());
 		if (isInvisibleWord(spell)) mob.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, cast.turns(turns) + 40, 0, false, false));
 		mob.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, cast.turns(turns) + 40, 0, false, false));
+		mob.addTag(CONJURED);
 		Summons.track(mob, cast.turns(turns)); // before it enters the world, or it would be taken for a stray
 		com.omnispell.net.OmniNet.ConjureTint mark = new com.omnispell.net.OmniNet.ConjureTint(mob.getId(), tintFor(spell), AttackForms.element(spell));
 		MARKS.put(mob, mark);
@@ -474,6 +479,7 @@ public final class Conjuring {
 		double base = (spell.code.primaryValue > 0 ? spell.code.primaryValue : tier * 6.0) * might;
 		Active active = new Active(mob, player.getUUID(), cast, body, base, target != null && target != mob && hostileTo(player, target) ? target : null);
 		active.bite = (float) biteDamage;
+		active.turns = turns;
 		active.traits.addAll(traits(spell));
 		if (body.weapon == null && body == flyingCreature(spell)) active.gift = gift(spell);
 		ACTIVE.put(mob.getUUID(), active);
@@ -531,7 +537,7 @@ public final class Conjuring {
 		java.util.Set<String> out = new java.util.HashSet<>();
 		// From the Oracle's ninth plan, what the creature does besides fight is planned, not read from the wording.
 		if (spell.gameDescribes()) {
-			for (String t : spell.plan.traits) if (java.util.Set.of("link", "explode", "allies", "mend", "guard", "taunt").contains(t)) out.add(t);
+			for (String t : spell.plan.traits) if (java.util.Set.of("link", "explode", "allies", "mend", "guard", "taunt", "split", "grow", "fetch").contains(t)) out.add(t);
 			if (out.contains("allies")) out.remove("mend"); // mending you and your friends already mends you
 			return out;
 		}
@@ -594,6 +600,7 @@ public final class Conjuring {
 	}
 
 	public static String describe(Spell spell, String name) {
+		if (Sentries.of(spell) != null) return Sentries.describe(spell);
 		if (effigy(spell)) {
 			int tier = Math.max(1, Math.min(5, spell.tier)) + (spell.hasCharge("Maxima") ? 2 : 0);
 			return Effigies.describe(spell, "rises where you look", tier, "about " + effigySeconds(spell, spell.code.duration) + " seconds pass");
@@ -637,6 +644,9 @@ public final class Conjuring {
 		if (t.contains("allies")) sb.append(" It slowly mends you and your allies nearby.");
 		if (t.contains("guard")) sb.append(" While it is near you, it takes a share of the blows meant for you.");
 		if (t.contains("taunt")) sb.append(" Hostile creatures nearby turn on it instead of you.");
+		if (t.contains("split")) sb.append(" If it is slain, two smaller ones rise from it.");
+		if (t.contains("grow")) sb.append(" Each time it kills it grows, up to five times, and hits harder.");
+		if (t.contains("fetch")) sb.append(" It brings you loose items and experience from around it.");
 		if (steed(spell) && body.type == net.minecraft.world.entity.EntityType.HORSE) sb.append(" It comes saddled and carries you: you are on its back at once, and it runs fast and leaps high.");
 		return sb.toString();
 	}
@@ -1008,6 +1018,13 @@ public final class Conjuring {
 			}
 			level.sendParticles(net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER, mob.getX(), mob.getY() + 1, mob.getZ(), 8, 2, 0.5, 2, 0);
 		}
+		if (a.traits.contains("fetch")) {
+			for (Entity e : level.getEntities(mob, mob.getBoundingBox().inflate(9), x -> x.isAlive() && (x instanceof net.minecraft.world.entity.ExperienceOrb || x instanceof net.minecraft.world.entity.item.ItemEntity item && !item.hasPickUpDelay()))) {
+				if (e.distanceToSqr(owner) < 4) continue;
+				level.sendParticles(net.minecraft.core.particles.ParticleTypes.POOF, e.getX(), e.getY() + 0.2, e.getZ(), 2, 0.1, 0.1, 0.1, 0);
+				e.teleportTo(owner.getX(), owner.getY() + 0.3, owner.getZ());
+			}
+		}
 		if (a.traits.contains("taunt")) {
 			for (Mob hunter : level.getEntitiesOfClass(Mob.class, mob.getBoundingBox().inflate(10), e -> e instanceof net.minecraft.world.entity.monster.Enemy && e.getTarget() == owner)) {
 				if (!MobControl.immune(hunter)) hunter.setTarget(mob);
@@ -1032,10 +1049,37 @@ public final class Conjuring {
 				}
 			}
 		}
+		if (a.traits.contains("split") && mob.isDeadOrDying() && owner != null && owner.isAlive() && owner.level() == level) {
+			for (int i = 0; i < 2; i++) {
+				Active small = spawnBody(a.cast, mob.getCustomName() == null ? "Conjured Spirit" : mob.getCustomName().getString(), a.base, a.turns * 0.5, i, 2, a.body);
+				if (small == null) continue;
+				small.traits.remove("split");
+				small.mob.stopRiding();
+				small.mob.omni$snapTo(mob.getX() + (i == 0 ? -0.5 : 0.5), mob.getY() + 0.1, mob.getZ(), mob.getYRot(), 0);
+				set(small.mob.getAttribute(Attributes.SCALE), mob.getAttributeBaseValue(Attributes.SCALE) * 0.6);
+				set(small.mob.getAttribute(Attributes.MAX_HEALTH), mob.getMaxHealth() * 0.4);
+				small.mob.setHealth(small.mob.getMaxHealth());
+				small.bite = a.bite * 0.6f;
+				small.home = a.home;
+				small.leash = a.leash;
+			}
+		}
 		if (a.traits.contains("link") && owner != null && owner.isAlive() && owner.level() == level) {
 			owner.heal((float) (mob.getMaxHealth() * 0.25));
 			Fx.line(level, mob.getBoundingBox().getCenter(), owner.getBoundingBox().getCenter(), 0xE03A5A, net.minecraft.core.particles.ParticleTypes.HEART, 2);
 		}
+	}
+
+	/** One that grows does so each time it kills, up to five times. */
+	public static void onKill(Entity killer) {
+		Active a = killer == null ? null : ACTIVE.get(killer.getUUID());
+		if (a == null || !a.traits.contains("grow") || a.grown >= 5 || !a.mob.isAlive()) return;
+		a.grown++;
+		a.bite *= 1.15f;
+		set(a.mob.getAttribute(Attributes.SCALE), a.mob.getAttributeBaseValue(Attributes.SCALE) * 1.1);
+		set(a.mob.getAttribute(Attributes.MAX_HEALTH), a.mob.getAttributeBaseValue(Attributes.MAX_HEALTH) * 1.1);
+		a.mob.heal(a.mob.getMaxHealth() * 0.3f);
+		a.cast.level.sendParticles(net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER, a.mob.getX(), a.mob.getY() + a.mob.getBbHeight() / 2, a.mob.getZ(), 10, 0.4, 0.5, 0.4, 0);
 	}
 
 	/** Soul Link (from the spell's toggles): a share of what your creatures deal comes back to you as health. */
@@ -1079,6 +1123,16 @@ public final class Conjuring {
 		Entity attacker = source.getEntity();
 		if (!isConjured(attacker)) return false;
 		return victim instanceof Player || isConjured(victim) || com.omnispell.familiar.Familiars.isFamiliar(victim);
+	}
+
+	private static final String CONJURED = "omnispell_conjured";
+
+	/** One whose chunk was put away and has loaded again no longer knows its caster: it goes. */
+	public static void onEntityLoad(Entity e) {
+		if (!e.getTags().contains(CONJURED)) return;
+		Tasks.later(1, () -> {
+			if (!ACTIVE.containsKey(e.getUUID()) && !e.isRemoved()) Summons.dismiss(e);
+		});
 	}
 
 	public static void clear() {

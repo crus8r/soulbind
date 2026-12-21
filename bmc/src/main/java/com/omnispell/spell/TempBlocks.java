@@ -33,21 +33,37 @@ public final class TempBlocks {
 
 	/** Places a temporary block if the space is empty. Returns true if it was placed. */
 	public static boolean place(ServerLevel level, BlockPos pos, Block block, int ticks) {
+		return place(level, pos, block.defaultBlockState(), ticks);
+	}
+
+	/** While it stands it gives nothing when broken; when it goes, the grass or water it covered comes back. */
+	public static boolean place(ServerLevel level, BlockPos pos, BlockState state, int ticks) {
 		BlockState existing = level.getBlockState(pos);
 		if (!existing.isAir() && !existing.canBeReplaced()) return false;
-		if (!level.getFluidState(pos).isEmpty() && !existing.isAir()) {
-			// Covering water or lava is the point of a bridge, but only the surface.
-		}
 		BlockPos fixed = pos.immutable();
-		BlockState state = block.defaultBlockState();
+		BlockState before = Masonry.isConjured(level, fixed) ? Blocks.AIR.defaultBlockState() : covered(existing);
 		level.setBlockAndUpdate(fixed, state);
-		Tasks.later(ticks, () -> {
-			if (level.getBlockState(fixed).is(block)) {
-				level.setBlockAndUpdate(fixed, existing.getFluidState().isEmpty() ? Blocks.AIR.defaultBlockState() : existing);
-				level.sendParticles(ParticleTypes.POOF, fixed.getX() + 0.5, fixed.getY() + 0.5, fixed.getZ() + 0.5, 2, 0.2, 0.2, 0.2, 0.01);
-			}
-		});
+		stand(level, fixed, before, state, ticks, () -> level.sendParticles(ParticleTypes.POOF, fixed.getX() + 0.5, fixed.getY() + 0.5, fixed.getZ() + 0.5, 2, 0.2, 0.2, 0.2, 0.01));
 		return true;
+	}
+
+	/** What to put back over a spot that held this: a fire or half of a tall plant does not come back. */
+	private static BlockState covered(BlockState existing) {
+		boolean gone = existing.getBlock() instanceof net.minecraft.world.level.block.BaseFireBlock || existing.getBlock() instanceof net.minecraft.world.level.block.DoublePlantBlock;
+		return gone ? existing.getFluidState().createLegacyBlock() : existing;
+	}
+
+	private static void stand(ServerLevel level, BlockPos fixed, BlockState before, BlockState state, int ticks, Runnable going) {
+		Masonry.mark(level, fixed, state);
+		long note = Leftovers.hold(level, fixed, before, state); // a crash puts it back too
+		Tasks.later(ticks, () -> {
+			Leftovers.release(note);
+			boolean ours = Masonry.isConjured(level, fixed);
+			if (ours) Masonry.unmark(level, fixed);
+			if (!ours || !level.getBlockState(fixed).is(state.getBlock())) return;
+			level.setBlockAndUpdate(fixed, before.canSurvive(level, fixed) ? before : Blocks.AIR.defaultBlockState());
+			going.run();
+		});
 	}
 
 	/** True where water boils away: the Nether and anywhere else that hot. */
@@ -69,11 +85,8 @@ public final class TempBlocks {
 		Tasks.later(ticks - 40, () -> {
 			if (level.getBlockState(fixed).is(Blocks.PACKED_ICE)) level.sendParticles(ParticleTypes.DRIPPING_LAVA, fixed.getX() + 0.5, fixed.getY() + 1.0, fixed.getZ() + 0.5, 3, 0.3, 0.0, 0.3, 0.0);
 		});
-		Tasks.later(ticks, () -> {
-			if (!level.getBlockState(fixed).is(Blocks.PACKED_ICE)) return;
-			level.setBlockAndUpdate(fixed, Blocks.LAVA.defaultBlockState());
-			level.sendParticles(ParticleTypes.LAVA, fixed.getX() + 0.5, fixed.getY() + 1.0, fixed.getZ() + 0.5, 2, 0.2, 0.0, 0.2, 0.0);
-		});
+		stand(level, fixed, Blocks.LAVA.defaultBlockState(), Blocks.PACKED_ICE.defaultBlockState(), ticks,
+				() -> level.sendParticles(ParticleTypes.LAVA, fixed.getX() + 0.5, fixed.getY() + 1.0, fixed.getZ() + 0.5, 2, 0.2, 0.0, 0.2, 0.0));
 		return true;
 	}
 
@@ -90,12 +103,9 @@ public final class TempBlocks {
 	/** Sets ice where it will melt: after a while whatever was there before comes back, lava included. */
 	public static void placeMelting(ServerLevel level, BlockPos pos, Block block, int tier) {
 		BlockPos fixed = pos.immutable();
-		BlockState before = level.getBlockState(fixed);
+		BlockState before = Masonry.isConjured(level, fixed) ? Blocks.AIR.defaultBlockState() : covered(level.getBlockState(fixed));
 		level.setBlockAndUpdate(fixed, block.defaultBlockState());
-		Tasks.later(meltTicks(tier), () -> {
-			if (!level.getBlockState(fixed).is(block)) return;
-			level.setBlockAndUpdate(fixed, before.canBeReplaced() && before.getFluidState().isEmpty() ? Blocks.AIR.defaultBlockState() : before);
-			level.sendParticles(ParticleTypes.FALLING_WATER, fixed.getX() + 0.5, fixed.getY() + 0.8, fixed.getZ() + 0.5, 3, 0.3, 0.1, 0.3, 0.0);
-		});
+		stand(level, fixed, before, block.defaultBlockState(), meltTicks(tier),
+				() -> level.sendParticles(ParticleTypes.FALLING_WATER, fixed.getX() + 0.5, fixed.getY() + 0.8, fixed.getZ() + 0.5, 3, 0.3, 0.1, 0.3, 0.0));
 	}
 }

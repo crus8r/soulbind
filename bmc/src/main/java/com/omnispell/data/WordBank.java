@@ -76,7 +76,7 @@ public final class WordBank {
 			// Enchantment, illusion and charm are retired: four kinds of spell remain.
 			if (type.id.equals("enchantment") || type.id.equals("illusion") || type.id.equals("charm")) continue;
 			if (type.id.equals("exploration")) {
-				type.name = "Environment Spells";
+				type.name = "Exploration Spells";
 				// The intention may be left out: the spell then does what its command does when simply let loose.
 				// A base word alone is allowed too: a cantrip, the element's simplest handy trick.
 				for (Slot slot : type.wordSlots) if (slot.type.equals("intention") || slot.type.equals("command")) slot.required = false;

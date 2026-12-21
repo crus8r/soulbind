@@ -118,7 +118,7 @@ public final class Transmutation {
 		if (state.isAir() || state.hasBlockEntity() || isGhost(state)) return false;
 		float hardness = state.getDestroySpeed(level, pos);
 		if (hardness < 0 || hardness > 30) return false;
-		if (precious(state) || Masonry.isConjured(pos)) return false;
+		if (precious(state) || Masonry.isConjured(level, pos)) return false;
 		if (guard.tierNeeded(pos) > 0) return false;
 		return level.mayInteract(p, pos);
 	}
@@ -153,7 +153,7 @@ public final class Transmutation {
 		int start = Math.max(1, ticks - span);
 		java.util.Map<Changed, Long> notes = new java.util.IdentityHashMap<>();
 		for (Changed ch : changed) {
-			Masonry.mark(ch.pos()); // what a spell made gives nothing when broken: it is not real stuff
+			Masonry.mark(level, ch.pos(), ch.now()); // what a spell made gives nothing when broken: it is not real stuff
 			notes.put(ch, Leftovers.hold(level, ch.pos(), ch.before(), ch.now())); // and is put back after a crash
 		}
 		for (int i = 0; i < order.size(); i++) {
@@ -161,7 +161,7 @@ public final class Transmutation {
 			long note = notes.get(ch);
 			Tasks.later(start + (int) ((long) i * span / Math.max(1, order.size())), () -> {
 				Leftovers.release(note);
-				boolean ours = Masonry.unmark(ch.pos());
+				boolean ours = Masonry.unmark(level, ch.pos()) && ch.now().getFluidState().isEmpty() && !ch.now().isAir(); // what someone set down in a pool is theirs
 				BlockState here = level.getBlockState(ch.pos());
 				// it comes back if it is still the spell's work, or was broken away, or only grew over (grass on its earth)
 				if (!here.is(ch.now().getBlock()) && !here.isAir() && !(ours && !here.hasBlockEntity())) return;

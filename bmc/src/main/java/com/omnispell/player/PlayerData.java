@@ -34,6 +34,7 @@ public final class PlayerData {
 
 	/** A Reliquary lying somewhere with this player's things in it. */
 	public static final class Cache {
+		transient int missed; // looks in a row that did not find it
 		public String id;
 		public String entity;
 		public String dimension;

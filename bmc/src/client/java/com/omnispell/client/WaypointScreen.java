@@ -3,80 +3,66 @@ package com.omnispell.client;
 import com.omnispell.net.OmniNet;
 import com.omnispell.waypoint.Waypoints;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 /** Rename a waypoint pair and pick its colour. Both ends change together. */
-public class WaypointScreen extends Screen {
+public class WaypointScreen extends PaperScreen {
+	private static final int CELL = 20;
 	private final String pairId;
-	private final String startName;
+	private String name;
 	private int color;
 	private EditBox nameBox;
-	private int px, py;
-	private static final int PW = 232, PH = 132, CELL = 20;
 
 	public WaypointScreen(String pairId, String name, int color) {
-		super(Component.literal("Waypoint"));
+		super("Waypoint pair");
 		this.pairId = pairId;
-		this.startName = name;
+		this.name = name;
 		this.color = Math.floorMod(color, Waypoints.COLORS.length);
 	}
 
 	@Override
 	protected void init() {
-		px = (width - PW) / 2;
-		py = (height - PH) / 2;
-		Font font = Minecraft.getInstance().font;
-		nameBox = new EditBox(font, px + 12, py + 28, PW - 24, 16, Component.literal("Name"));
+		page(232, 118);
+		nameBox = new EditBox(font, px + 18, py + 27, pw - 36, 12, Component.literal("Name"));
+		nameBox.setBordered(false);
 		nameBox.setMaxLength(32);
-		nameBox.setValue(startName);
-		nameBox.setHint(Component.literal("Name this pair..."));
-		addRenderableWidget(nameBox);
+		nameBox.setValue(name);
+		nameBox.setResponder(text -> name = text); // kept if the window changes size
+		addWidget(nameBox); // it takes the typing; the words are drawn as ink on the page
 		setInitialFocus(nameBox);
-		addRenderableWidget(Button.builder(Component.literal("Done"), b -> done()).bounds(px + PW / 2 - 40, py + PH - 24, 80, 18).build());
 	}
 
 	private void done() {
-		ClientPlayNetworking.send(new OmniNet.EditWaypoint(pairId, nameBox.getValue(), color));
+		ClientPlayNetworking.send(new OmniNet.EditWaypoint(pairId, name, color));
 		onClose();
 	}
 
 	@Override
-	public boolean isPauseScreen() {
-		return false;
+	protected void draw(GuiGraphics g, Font font) {
+		BookArt.inset(g, art, px + 14, py + 23, px + pw - 14, py + 39);
+		String tail = font.plainSubstrByWidth(name, pw - 42, true);
+		g.omni$text(font, tail, px + 18, py + 27, BookArt.TEXT, false);
+		if (nameBox.isFocused() && net.minecraft.Util.getMillis() / 300 % 2 == 0) g.fill(px + 18 + font.width(tail), py + 26, px + 19 + font.width(tail), py + 36, BookArt.TEXT);
+		for (int i = 0; i < Waypoints.COLORS.length; i++) {
+			int index = i, cx = px + 17 + (i % 10) * CELL, cy = py + 47 + (i / 10) * CELL;
+			BookArt.inset(g, art, cx, cy, cx + 18, cy + 18);
+			g.fill(cx + 2, cy + 2, cx + 16, cy + 16, 0xFF000000 | Waypoints.COLORS[i]);
+			if (i == color) g.omni$outline(cx, cy, 18, 18, BookArt.TEXT);
+			if (over(cx, cy, 18, 18)) tip = Component.literal(Waypoints.COLOR_NAMES[i]);
+			hit(cx, cy, 18, 18, () -> color = index);
+		}
+		button(g, px + pw / 2 - 35, py + 94, 70, 15, "Done", true, this::done);
 	}
 
 	@Override
-	public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
-		Font font = Minecraft.getInstance().font;
-		g.fill(px, py, px + PW, py + PH, 0xF0141824);
-		g.omni$outline(px, py, PW, PH, 0xFF000000 | Waypoints.COLORS[color]);
-		g.omni$text(font, "Waypoint pair", px + 12, py + 10, 0xFFD8E0F0, false);
-		g.omni$text(font, Waypoints.COLOR_NAMES[color], px + PW - 12 - font.width(Waypoints.COLOR_NAMES[color]), py + 10, 0xFF000000 | Waypoints.COLORS[color], false);
-		for (int i = 0; i < Waypoints.COLORS.length; i++) {
-			int cx = px + 16 + (i % 10) * CELL;
-			int cy = py + 52 + (i / 10) * CELL;
-			g.fill(cx, cy, cx + CELL - 3, cy + CELL - 3, 0xFF000000 | Waypoints.COLORS[i]);
-			g.omni$outline(cx - 1, cy - 1, CELL - 1, CELL - 1, i == color ? 0xFFFFFFFF : 0xFF2A3350);
+	public boolean keyPressed(int key, int scan, int modifiers) {
+		if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER || key == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER) {
+			done();
+			return true;
 		}
-		super.render(g, mouseX, mouseY, partial);
-	}
-
-	@Override
-	public boolean mouseClicked(double mouseX, double mouseY, int button) {
-		for (int i = 0; i < Waypoints.COLORS.length; i++) {
-			int cx = px + 16 + (i % 10) * CELL;
-			int cy = py + 52 + (i / 10) * CELL;
-			if (mouseX >= cx && mouseX < cx + CELL - 3 && mouseY >= cy && mouseY < cy + CELL - 3) {
-				color = i;
-				return true;
-			}
-		}
-		return super.mouseClicked(mouseX, mouseY, button);
+		return super.keyPressed(key, scan, modifiers);
 	}
 }

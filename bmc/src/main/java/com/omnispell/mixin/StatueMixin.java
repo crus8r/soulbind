@@ -14,6 +14,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  */
 @Mixin(ArmorStand.class)
 public abstract class StatueMixin {
+	/** What it wears is only its likeness: no one takes it off. */
+	@Inject(method = "interactAt", at = @At("HEAD"), cancellable = true)
+	private void omnispell$statueKeepsItsClothes(net.minecraft.world.entity.player.Player player, net.minecraft.world.phys.Vec3 at, net.minecraft.world.InteractionHand hand, CallbackInfoReturnable<net.minecraft.world.InteractionResult> cir) {
+		if (com.omnispell.spell.Effigies.isStatue((ArmorStand) (Object) this)) cir.setReturnValue(net.minecraft.world.InteractionResult.PASS);
+	}
+
 	@Inject(method = "hurt", at = @At("HEAD"), cancellable = true)
 	private void omnispell$statueTakesBlows(DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
 		ArmorStand self = (ArmorStand) (Object) this;

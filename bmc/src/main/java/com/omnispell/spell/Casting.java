@@ -148,6 +148,7 @@ public final class Casting {
 		Cast cast = new Cast(player, wand, spell);
 
 		Modifiers.noteCast(player);
+		Guards.onCast(player);
 		if ("fire".equals(spell.code.element) || "fire".equals(spell.element)) FIRE_UNTIL.put(player.getUUID(), now + (spell.isExploration() ? 500 : 100));
 		boolean done;
 		if (discount(spell) < 1) com.omnispell.player.Mana.DISCOUNT.set(discount(spell));
@@ -239,7 +240,8 @@ public final class Casting {
 			case "black_hole", "vacuum", "vortex", "sky_beam" -> com.omnispell.player.ManaPool.SPIRIT;
 			case "reveal", "scout", "true_sight", "track", "charm", "restraint", "entangle", "polymorph", "transmute", "prospect", "glimmer", "illuminate", "weather", "attune",
 					"survey", "echo", "augury", "waymark", "lull", "stash" -> com.omnispell.player.ManaPool.SPIRIT;
-			case "rest" -> com.omnispell.player.ManaPool.RESTORATION;
+			case "rest", "reap" -> com.omnispell.player.ManaPool.RESTORATION;
+			case "giant", "tiny" -> com.omnispell.player.ManaPool.PHASE;
 			case "cloud", "unmake" -> com.omnispell.player.ManaPool.PHASE;
 			case "glass_sight", "transfigure", "petrify" -> com.omnispell.player.ManaPool.SPIRIT;
 			default -> com.omnispell.player.ManaPool.FORCE;
@@ -262,7 +264,7 @@ public final class Casting {
 				case "kindle", "nourish", "gust", "clod", "chill", "blink", "shade", "salve",
 						"invisibility", "fade", "camouflage", "silent_step", "teleport", "phase",
 						"force_field", "heal", "stun", "charm", "restraint", "entangle", "trap", "golem", "guardian", "" -> 0;
-				case "glimmer", "augury", "waymark", "platform", "smoke_screen", "decoy", "mirage", "phantom" -> 1.0;
+				case "fireworks", "glimmer", "augury", "waymark", "platform", "smoke_screen", "decoy", "mirage", "phantom" -> 1.0;
 				case "bound", "launch", "current", "mount", "bridge", "cloud", "blackout" -> 1.5;
 				case "dash", "leap", "grapple", "tether" -> 1.0;
 				case "path", "stairs", "gather", "survey", "stash" -> 2;
@@ -420,8 +422,9 @@ public final class Casting {
 		return array;
 	}
 
-	public static void forget(ServerPlayer player) {
-		COOLDOWNS.remove(player.getUUID());
+	/** The world is closing. (Leaving and coming back does not cool a spell.) */
+	public static void clear() {
+		COOLDOWNS.clear();
 	}
 
 	/** Ticks until a spell can be cast again; 0 if it is ready. */

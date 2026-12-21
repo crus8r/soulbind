@@ -56,15 +56,21 @@ public final class Tasks {
 
 	/** Runs everything that is still waiting, right now. Used when the server stops so nothing is left behind. */
 	public static void flush() {
-		JOBS.addAll(INCOMING);
-		INCOMING.clear();
-		List<Job> all = new ArrayList<>(JOBS);
-		JOBS.clear();
-		for (Job job : all) {
-			try {
-				job.action.run();
-			} catch (Exception ignored) {
+		// a job can leave another behind it (a spike of ice, and its melting), so go round until none is left
+		for (int round = 0; round < 50 && !(JOBS.isEmpty() && INCOMING.isEmpty()); round++) {
+			JOBS.addAll(INCOMING);
+			INCOMING.clear();
+			List<Job> all = new ArrayList<>(JOBS);
+			all.sort(java.util.Comparator.comparingLong(Job::due));
+			JOBS.clear();
+			for (Job job : all) {
+				try {
+					job.action.run();
+				} catch (Exception ignored) {
+				}
 			}
 		}
+		JOBS.clear();
+		INCOMING.clear();
 	}
 }

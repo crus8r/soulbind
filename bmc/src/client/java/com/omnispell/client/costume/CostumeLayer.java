@@ -18,7 +18,6 @@ import com.omnispell.costume.Costumes;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.item.Items;
 
 /**
  * Draws a costume's 3D pieces on a player: hair, crown, plates, scarf and the rest follow each body part as it moves,
@@ -77,7 +76,7 @@ public final class CostumeLayer extends RenderLayer<AbstractClientPlayer, Player
 			bone(pose, out, light, overlay, model.leftLeg, costume.bone("left_leg"));
 		}
 		CostumeModels.Bone cape = costume.bone("cape");
-		if (cape != null && cape.size() > 0 && !player.getItemBySlot(EquipmentSlot.CHEST).is(Items.ELYTRA)) {
+		if (cape != null && cape.size() > 0 && !(player.getItemBySlot(EquipmentSlot.CHEST).getItem() instanceof net.minecraft.world.item.ElytraItem)) {
 			pose.pushPose();
 			capePose(pose, player, partialTick);
 			boxes(pose, out, light, overlay, cape);

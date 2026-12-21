@@ -1252,7 +1252,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			int turned = 0;
 			for (BlockPos pos : tree) if (level.getBlockState(pos).is(Blocks.STONE)) turned++;
 			check(turned == tree.size(), "the whole tree, trunk and leaves, turns to stone (" + turned + " of " + tree.size() + ")");
-			check(com.omnispell.spell.Masonry.isConjured(tree.get(0)), "and the stone it made is marked, so mining it gives nothing");
+			check(com.omnispell.spell.Masonry.isConjured(level, tree.get(0)), "and the stone it made is marked, so mining it gives nothing");
 			check(com.omnispell.spell.ExploreEffects.account(stone).contains("trees") && com.omnispell.spell.ExploreEffects.account(stone).contains("then back"), "its book text says so (" + com.omnispell.spell.ExploreEffects.account(stone) + ")");
 			// sand into burning soul sand, a patch behind
 			for (BlockPos pos : BlockPos.betweenClosed(at.offset(-2, -1, 5), at.offset(2, -1, 9))) {
@@ -1421,7 +1421,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				if (level.getBlockState(pos).is(Blocks.SAND)) sands++;
 				if (level.getBlockState(pos.above()).is(Blocks.SOUL_FIRE)) fires++;
 			}
-			check(logs + leaves == tree.size() && sands == sand.size() && fires == 0 && !com.omnispell.spell.Masonry.isConjured(tree.get(0)),
+			check(logs + leaves == tree.size() && sands == sand.size() && fires == 0 && !com.omnispell.spell.Masonry.isConjured(level, tree.get(0)),
 					"when it fades the tree is wood and leaves again and the sand is sand, the fire gone (" + (logs + leaves) + " of " + tree.size() + ", " + sands + " of " + sand.size() + ")");
 			// a crash while it stands: the next start puts it back
 			BlockPos stump = BlockPos.containing(home[0]).offset(3, 0, -6);
@@ -3855,7 +3855,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				for (BlockPos pos : BlockPos.betweenClosed(field.offset(-3, -12, -20), field.offset(3, 3, -1))) if (level.getBlockState(pos).is(Blocks.STONE_BRICKS) || level.getBlockState(pos).is(Blocks.STONE_BRICK_WALL)) bricks++;
 				check(bricks >= 30, "it raises a bridge of stone bricks and rails (" + bricks + " blocks)");
 				BlockPos brick = null;
-				for (BlockPos pos : BlockPos.betweenClosed(field.offset(-3, -1, -8), field.offset(3, -1, -2))) if (level.getBlockState(pos).is(Blocks.STONE_BRICKS) && com.omnispell.spell.Masonry.isConjured(pos.immutable())) {
+				for (BlockPos pos : BlockPos.betweenClosed(field.offset(-3, -1, -8), field.offset(3, -1, -2))) if (level.getBlockState(pos).is(Blocks.STONE_BRICKS) && com.omnispell.spell.Masonry.isConjured(level, pos.immutable())) {
 					brick = pos.immutable();
 					break;
 				}
@@ -4639,14 +4639,14 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				check(com.omnispell.spell.Masonry.alsoShelter(hkSpell) && !com.omnispell.spell.Masonry.alsoShelter(hkPlain), "Space, a mighty base word, raises the shelter as well; Light does not");
 				check(com.omnispell.spell.Conjuring.spawn(new com.omnispell.spell.Cast(p, WandItem.create("oak", "flint"), hkSpell), "Yellow Guardian", 10, 20), "the hollow knight is conjured");
 				int hkWalls = 0;
-				for (BlockPos pos : BlockPos.betweenClosed(hkAt.offset(-5, 0, -5), hkAt.offset(5, 5, 5))) if (com.omnispell.spell.Masonry.isConjured(pos.immutable())) hkWalls++;
+				for (BlockPos pos : BlockPos.betweenClosed(hkAt.offset(-5, 0, -5), hkAt.offset(5, 5, 5))) if (com.omnispell.spell.Masonry.isConjured(p.level(), pos.immutable())) hkWalls++;
 				check(hkWalls >= 40, "and a shelter rises around the caster with it (" + hkWalls + " blocks)");
 				for (BlockPos pos : BlockPos.betweenClosed(hkAt.offset(-5, -1, -5), hkAt.offset(5, 5, 5))) com.omnispell.spell.Masonry.breakBlock(hkLevel, pos.immutable());
 				var hkKnights = hkLevel.getEntitiesOfClass(net.minecraft.world.entity.monster.AbstractSkeleton.class, p.getBoundingBox().inflate(14),
 						x -> x.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).is(Items.LEATHER_CHESTPLATE));
 				var hkKnight = hkKnights.isEmpty() ? null : hkKnights.get(0);
 				check(hkKnight != null && hkKnight.hasEffect(MobEffects.INVISIBILITY) && hkKnight.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND).is(Items.SHIELD)
-						&& hkKnight.getMainHandItem().is(Items.IRON_SWORD) && !com.omnispell.spell.Masonry.isConjured(hkKnight.blockPosition()) && !com.omnispell.spell.Masonry.isConjured(hkKnight.blockPosition().above(3)),
+						&& hkKnight.getMainHandItem().is(Items.IRON_SWORD) && !com.omnispell.spell.Masonry.isConjured(hkKnight.level(), hkKnight.blockPosition()) && !com.omnispell.spell.Masonry.isConjured(hkKnight.level(), hkKnight.blockPosition().above(3)),
 						"it is an unseen body in coloured armour, sword and shield in hand, standing guard outside the shelter"
 						+ (hkKnight == null ? " (no knight found among " + hkLevel.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, p.getBoundingBox().inflate(14)).size() + " creatures)"
 						: " (invisible " + hkKnight.hasEffect(MobEffects.INVISIBILITY) + ", offhand " + hkKnight.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND) + ", main " + hkKnight.getMainHandItem() + ", at " + hkKnight.blockPosition() + ")"));

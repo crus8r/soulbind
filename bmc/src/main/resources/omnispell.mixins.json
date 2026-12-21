@@ -43,7 +43,9 @@
     "LedgerCommandMixin",
     "GemEnchantMixin",
     "SwordFloorMixin",
-    "SprintHungerMixin"
+    "SprintHungerMixin",
+    "TeleportMixin",
+    "LeavingMixin"
   ],
   "client": [
     "SharedKeyMixin",
@@ -52,6 +54,7 @@
     "ConjureTintMixin",
     "CorruptHeartsMixin",
     "WandNameMixin",
+    "OverlayMessageMixin",
     "ShroudMixin",
     "PetrifiedRenderMixin",
     "compat.GuiCompatMixin",

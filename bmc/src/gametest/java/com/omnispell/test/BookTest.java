@@ -122,6 +122,32 @@ public class BookTest implements FabricClientGameTest {
 			shot(context, 2, "spellbook");
 			shot(context, 6, "wand");
 			shot(context, 3, "guide");
+			context.runOnClient(c -> c.setScreen(new com.omnispell.client.WaypointScreen("test", "Home", 10)));
+			context.waitTicks(6);
+			context.takeScreenshot("book-waypoint");
+			context.runOnClient(c -> {
+				StringBuilder json = new StringBuilder("{\"x\":0,\"y\":64,\"z\":0,\"colours\":[");
+				for (int i = 0; i < com.omnispell.waypoint.Waypoints.COLORS.length; i++) json.append(i > 0 ? "," : "").append("{\"count\":").append(i % 6 == 0 ? 2 : i % 5 == 0 ? 1 : 0).append(",\"name\":\"").append(i == 6 ? "Home +1" : i == 12 ? "Mountain base" : "").append("\"}");
+				json.append("],\"realms\":[");
+				String[] realms = {"Overworld", "Nether", "End", "Enchanted Forest", "Aether", "Otherside", "Bumblezone", "Void"};
+				for (int i = 0; i < realms.length; i++) json.append(i > 0 ? "," : "").append("{\"name\":\"").append(realms[i]).append("\",\"index\":").append(i).append(",\"ok\":").append(i != 5).append(",\"why\":\"You have not been there.\"}");
+				c.setScreen(new com.omnispell.client.SummonedScreen(json.append("]}").toString()));
+			});
+			context.waitTicks(6);
+			context.takeScreenshot("book-summoned");
+			context.runOnClient(c -> c.setScreen(null));
+			context.waitTicks(6);
+			context.takeScreenshot("book-hud");
+			// a small window: everything still has its place
+			context.runOnClient(c -> {
+				c.options.guiScale().set(3);
+				c.resizeDisplay();
+			});
+			for (int t : new int[]{0, 1, 2, 6, 3, 5}) shot(context, t, "small-" + t);
+			context.runOnClient(c -> {
+				c.options.guiScale().set(2);
+				c.resizeDisplay();
+			});
 			context.runOnClient(c -> BookScreen.showGuide("Materials"));
 			shot(context, 3, "guide-materials");
 			context.runOnClient(c -> BookScreen.showGuide("Getting started"));

@@ -206,6 +206,15 @@ public final class RitualBuild {
 
 	private static final List<Gate> GATES = new ArrayList<>();
 
+	/** A ritual is over: its gates are no longer anyone's to work. */
+	static void forgetGates(RitualCast.Standing st) {
+		GATES.removeIf(g -> g.st == st);
+	}
+
+	static void clear() {
+		GATES.clear();
+	}
+
 	/** Every tick: a gate opens while either of its levers is thrown, and closes again when both are back. */
 	public static void tickGates() {
 		if (GATES.isEmpty()) return;
@@ -241,12 +250,14 @@ public final class RitualBuild {
 		final Set<BlockPos> force = new HashSet<>(); // may replace the land itself (moats, foundations, digging)
 		final List<AABB> friends = new ArrayList<>();
 		final List<BlockPos> drops = new ArrayList<>();
+		final com.omnispell.boss.Lairs.Guard lairs;
 		boolean topDown; // a lake is emptied from the top, or the water above pours into what was drained below
 
 		Mason(RitualWorks.Ctx c) {
 			this.c = c;
 			this.level = c.level;
 			this.permanent = c.permanent();
+			this.lairs = new com.omnispell.boss.Lairs.Guard(level);
 			for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, c.player.getBoundingBox().inflate(48), e -> e == c.player || Defenses.ally(c.player, e))) friends.add(e.getBoundingBox());
 		}
 
@@ -266,8 +277,9 @@ public final class RitualBuild {
 
 		boolean mayReplace(BlockPos pos, BlockState here, boolean forced) {
 			if (here.hasBlockEntity()) return false;
+			if (!here.isAir() && lairs.tierNeeded(pos) > 0) return false; // a sealed lair stays sealed
 			float hardness = here.getDestroySpeed(level, pos);
-			if (hardness < 0 || (Masonry.isConjured(pos) && !permanent)) return false;
+			if (hardness < 0 || (Masonry.isConjured(level, pos) && !permanent)) return false;
 			if (here.canBeReplaced() || here.is(BlockTags.LEAVES) || here.is(BlockTags.LOGS) || here.is(BlockTags.FLOWERS) || here.getBlock() == Blocks.SNOW || here.getBlock() == Blocks.POWDER_SNOW) return true;
 			if (!forced) return false;
 			return hardness <= 30 && level.mayInteract(c.player, pos);
@@ -284,7 +296,7 @@ public final class RitualBuild {
 			for (Map.Entry<BlockPos, BlockState> e : plan.entrySet()) {
 				BlockState here = level.getBlockState(e.getKey());
 				if (here.isAir() || here.canBeReplaced() || !here.getFluidState().isEmpty() || natural(here)) continue;
-				if (Masonry.isConjured(e.getKey())) continue; // its own earlier work, or another spell's that will fade
+				if (Masonry.isConjured(level, e.getKey())) continue; // its own earlier work, or another spell's that will fade
 				taken++;
 			}
 			return taken / (double) plan.size();
@@ -301,6 +313,7 @@ public final class RitualBuild {
 				List<Map.Entry<BlockPos, BlockState>> batch = order.subList(i, Math.min(order.size(), i + per));
 				int delay = (i / per) * 2;
 				Runnable work = () -> {
+					if (!permanent && !RitualCast.isStanding(c.st)) return; // it ended while it was still rising
 					for (Map.Entry<BlockPos, BlockState> e : batch) {
 						if (set(e.getKey(), e.getValue())) {
 							Block b = e.getValue().getBlock();

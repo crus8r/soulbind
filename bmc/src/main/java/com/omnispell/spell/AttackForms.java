@@ -75,7 +75,7 @@ public final class AttackForms {
 		return null;
 	}
 
-	public static final java.util.Set<String> PLANNED_FORMS = java.util.Set.of("none", "hurl", "blast", "root", "encase", "engulf", "burst", "smite", "siphon", "displace", "linger", "pull", "slam", "rend", "crumble", "swap", "unravel");
+	public static final java.util.Set<String> PLANNED_FORMS = java.util.Set.of("none", "hurl", "blast", "root", "encase", "engulf", "burst", "smite", "siphon", "displace", "linger", "pull", "slam", "rend", "crumble", "swap", "unravel", "shrink", "tether", "link", "doom", "contagion");
 
 	/** The form the command gives, or null for none. */
 	public static String commandForm(Spell spell) {
@@ -229,6 +229,11 @@ public final class AttackForms {
 			case "slam" -> "dragged together with the foes around it and slammed into them (alone, it is lifted and slammed into the ground)";
 			case "rend" -> "cut deep, bleeding for a while";
 			case "swap" -> "made to trade places with you";
+			case "shrink" -> "shrunk to half its size for a while, its blows weakened";
+			case "tether" -> "chained to the spot where it was hit for a while, free to fight but not to leave";
+			case "link" -> "tied to the foes around it for a while: whatever hurts one of them hurts the others " + Math.round(Curses.LINK * 100) + "% as hard";
+			case "doom" -> "doomed: three seconds later it bursts, hurting it again and whatever is beside it";
+			case "contagion" -> "made catching: a second later the fire, poison and other ills on it are on the foes close by too";
 			case "unravel" -> "stripped of every effect on it, its blessings and its curses";
 			case "crumble" -> switch (element) {
 				case "stone" -> "swallowed by the ground crumbling to sand beneath it";
@@ -283,6 +288,15 @@ public final class AttackForms {
 				level.sendParticles(ParticleTypes.WITCH, c.x, c.y, c.z, 8, 0.3, 0.4, 0.3, 0.02);
 				level.playSound(null, target.blockPosition(), SoundEvents.ILLUSIONER_CAST_SPELL, SoundSource.PLAYERS, 0.7f, 1.4f);
 			}
+			case "shrink" -> {
+				if (!steadfast(target)) Curses.shrink(cast, target, tier);
+			}
+			case "tether" -> {
+				if (!steadfast(target)) Curses.tether(cast, target, tier, color);
+			}
+			case "link" -> Curses.link(cast, target, tier, color);
+			case "doom" -> Curses.doom(cast, target, base, color);
+			case "contagion" -> Curses.contagion(cast, target);
 			case "hurl" -> {
 				if (steadfast(target)) return;
 				target.setDeltaMovement(target.getDeltaMovement().x * 0.3, 0.75 + 0.12 * tier, target.getDeltaMovement().z * 0.3);
@@ -316,7 +330,7 @@ public final class AttackForms {
 				switch (element) {
 					case "fire" -> {
 						CombatEffects.burn(cast, target, 4 + tier);
-						for (LivingEntity near : Targeting.around(player, at, 2.5, false)) if (near != target) CombatEffects.burn(cast, near, 2 + tier / 2);
+						for (LivingEntity near : Targeting.around(player, at, 2.5, false)) if (near != target && Deliveries.foe(player, near)) CombatEffects.burn(cast, near, 2 + tier / 2);
 						level.sendParticles(ParticleTypes.FLAME, at.x, at.y + 1, at.z, 40, 0.5, 0.8, 0.5, 0.05);
 					}
 					case "water" -> {
@@ -351,7 +365,7 @@ public final class AttackForms {
 			case "burst" -> {
 				double radius = 2.5 + 0.5 * tier;
 				for (LivingEntity other : Targeting.around(player, at, radius, false)) {
-					if (other == target || com.omnispell.familiar.Familiars.isFamiliar(other)) continue;
+					if (other == target || !Deliveries.foe(player, other)) continue;
 					CombatEffects.strike(cast, other, base * 0.4, false);
 				}
 				Fx.ring(level, at.add(0, 0.5, 0), radius, color, null);
@@ -479,7 +493,9 @@ public final class AttackForms {
 		Tasks.later(7, () -> {
 			for (LivingEntity e : drawn) {
 				if (!e.isAlive()) continue;
+				e.invulnerableTime = 0;
 				CombatEffects.strike(cast, e, base * 0.4, false);
+				target.invulnerableTime = 0; // each that is thrown into it lands
 				if (target.isAlive()) CombatEffects.strike(cast, target, base * 0.2, false);
 				Vec3 mid = e.position().add(target.position()).scale(0.5);
 				level.sendParticles(ParticleTypes.CRIT, mid.x, mid.y + 1, mid.z, 14, 0.4, 0.4, 0.4, 0.3);
@@ -561,30 +577,24 @@ public final class AttackForms {
 		BlockPos min = BlockPos.containing(box.minX, box.minY, box.minZ);
 		BlockPos max = BlockPos.containing(box.maxX - 1e-4, box.maxY - 1e-4, box.maxZ - 1e-4);
 		java.util.List<BlockPos> placed = new java.util.ArrayList<>();
+		int ticks = 50 + 10 * tier;
 		for (BlockPos pos : BlockPos.betweenClosed(min.offset(-1, 0, -1), max.offset(1, 1, 1))) {
 			boolean inside = pos.getX() >= min.getX() && pos.getX() <= max.getX() && pos.getZ() >= min.getZ() && pos.getZ() <= max.getZ() && pos.getY() <= max.getY();
 			if (inside) continue;
 			BlockState now = level.getBlockState(pos);
 			if (!now.canBeReplaced() || !now.getFluidState().isEmpty()) continue;
 			if (!level.getEntitiesOfClass(LivingEntity.class, new AABB(pos), e -> e != target).isEmpty()) continue; // never wall in a bystander
-			level.setBlock(pos, shell, 3);
-			placed.add(pos.immutable());
+			if (TempBlocks.place(level, pos, shell, ticks)) placed.add(pos.immutable());
 		}
 		if (placed.isEmpty()) return 0;
 		target.setDeltaMovement(0, Math.min(0, target.getDeltaMovement().y), 0);
 		target.hurtMarked = true;
 		target.teleportTo(target.getX(), target.getY(), target.getZ());
-		int ticks = 50 + 10 * tier;
 		if (element.equals("ice")) target.setTicksFrozen(Math.max(target.getTicksFrozen(), 140 + ticks));
 		target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ticks, 6, false, false));
 		level.playSound(null, target.blockPosition(), element.equals("ice") ? SoundEvents.GLASS_PLACE : SoundEvents.STONE_PLACE, SoundSource.PLAYERS, 1.0f, 0.8f);
 		Tasks.later(ticks, () -> {
-			for (BlockPos pos : placed) {
-				if (level.getBlockState(pos).is(shell.getBlock())) {
-					level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
-					level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, shell), pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 4, 0.3, 0.3, 0.3, 0.05);
-				}
-			}
+			for (BlockPos pos : placed) level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, shell), pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 4, 0.3, 0.3, 0.3, 0.05);
 			level.playSound(null, placed.get(0), element.equals("ice") ? SoundEvents.GLASS_BREAK : SoundEvents.STONE_BREAK, SoundSource.PLAYERS, 0.8f, 1.0f);
 		});
 		return placed.size();

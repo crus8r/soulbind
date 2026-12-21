@@ -56,6 +56,7 @@ public final class ExploreEffects {
 		if (Rifts.handles(toggle)) return Rifts.cooldownSeconds(toggle);
 		if (Mines.handles(toggle)) return Mines.cooldownSeconds(toggle);
 		if (Wonders.handles(toggle)) return Wonders.cooldownSeconds(toggle);
+		if (Feats.handles(toggle)) return Feats.cooldownSeconds(toggle);
 		return switch (toggle) {
 			case "projectile", "push", "shrapnel" -> 3;
 			case "beam", "area_damage", "eruption", "dash", "leap", "deflect", "disintegrate" -> 5;
@@ -87,7 +88,7 @@ public final class ExploreEffects {
 
 	/** Is this an exploration effect the game can cast? */
 	public static boolean knows(String toggle) {
-		return toggle != null && (OWN.contains(toggle) || Transmutation.handles(toggle) || Terraform.handles(toggle) || Rifts.handles(toggle) || Mines.handles(toggle) || Wonders.handles(toggle));
+		return toggle != null && (OWN.contains(toggle) || Transmutation.handles(toggle) || Terraform.handles(toggle) || Rifts.handles(toggle) || Mines.handles(toggle) || Wonders.handles(toggle) || Feats.handles(toggle));
 	}
 
 	/** The game's own account of what an exploration spell's effect does, at its tier. */
@@ -97,6 +98,7 @@ public final class ExploreEffects {
 		if (Rifts.handles(t)) return Rifts.describe(t, spell.tier);
 		if (Mines.handles(t)) return Mines.describe(t, spell);
 		if (Wonders.handles(t)) return Wonders.describe(t, spell.tier);
+		if (Feats.handles(t)) return Feats.describe(t, spell);
 		return Terraform.describe(t, spell);
 	}
 
@@ -129,6 +131,7 @@ public final class ExploreEffects {
 		String rift = spell.planDecides() ? null : Rifts.forEntry(Rifts.entryId(spell));
 		if (rift != null && !Rifts.handles(spell.toggle) && !Terraform.handles(spell.toggle)) spell.toggle = rift;
 		if (Transmutation.handles(spell.toggle)) return Transmutation.cast(c, spell.toggle);
+		if (Feats.handles(spell.toggle)) return Feats.cast(c, spell.toggle);
 		if (Rifts.handles(spell.toggle)) return Rifts.cast(c, spell.toggle);
 		if (Mines.handles(spell.toggle)) return Mines.cast(c, spell.toggle);
 		String wonder = spell.planDecides() ? null : Wonders.primary(Rifts.entryId(spell));
@@ -204,11 +207,17 @@ public final class ExploreEffects {
 				BlockPos pos = hit.getBlockPos();
 				Direction into = hit.getDirection().getOpposite();
 				int broken = 0;
+				var guard = new com.omnispell.boss.Lairs.Guard(level);
 				for (int i = 0; i < depth; i++) {
 					BlockState state = level.getBlockState(pos);
 					float hardness = state.getDestroySpeed(level, pos);
-					if (state.isAir() || hardness < 0 || hardness > 50) break;
-					level.destroyBlock(pos, true, p);
+					if (state.isAir() || hardness < 0 || hardness > 50 || !level.mayInteract(p, pos)) break;
+					int sealed = guard.tierNeeded(pos);
+					if (sealed > tier) {
+						if (broken == 0) yield c.fail(com.omnispell.boss.Lairs.sealedMessage(sealed));
+						break;
+					}
+					if (Masonry.breakBlock(level, pos)) level.destroyBlock(pos, true, p);
 					Fx.burst(level, Vec3.atCenterOf(pos), color, extra, 1);
 					broken++;
 					pos = pos.relative(into);
@@ -547,7 +556,7 @@ public final class ExploreEffects {
 				if (MobControl.immune(target)) yield c.fail(target.getName().getString() + " resists.");
 				double turns = (spell.toggle.equals("stun") ? 2 : 3) * power * lasting;
 				double paid = Mana.spend(p, ManaPool.SPIRIT, turns * 10.0) / 10.0;
-				if (paid < 0.5) yield c.fail("Your Control mana is spent.");
+				if (paid < 0.5) yield c.fail("Your Spirit mana is spent.");
 				String kind = switch (spell.toggle) {
 					case "stun" -> "stun";
 					case "charm" -> "charm";
@@ -608,33 +617,15 @@ public final class ExploreEffects {
 					c.cooldownFactor = 0.4;
 					yield true;
 				}
-				if (!(target instanceof Mob mob) || MobControl.immune(target) || target.getMaxHealth() > 30 + tier * 10 || target.getTags().contains(Summons.TAG)) {
+				if (!Transfigure.reshapable(target) || target.getMaxHealth() > 30 + tier * 10) {
 					yield c.fail(target.getName().getString() + " cannot be reshaped.");
 				}
-				if (Mana.spend(p, ManaPool.SPIRIT, 30) < 30) yield c.fail("Your Spirit mana is spent.");
-				EntityType<?> original = mob.getType();
-				Vec3 where = mob.position();
-				float health = mob.getHealth();
-				Fx.helix(level, where, 2.0, 0.6, color, extra);
-				mob.discard();
-				Mob sheep = EntityType.SHEEP.create(level);
-				if (sheep == null) yield true;
-				sheep.omni$snapTo(where.x, where.y, where.z, 0, 0);
-				int sheepTicks = (int) (300 * lasting * power);
-				Summons.track(sheep, sheepTicks + 2);
-				level.addFreshEntity(sheep);
-				Tasks.later(sheepTicks, () -> {
-					if (sheep.isRemoved()) return; // it died as a sheep
-					Vec3 at = sheep.position();
-					sheep.discard();
-					Entity back = original.create(level);
-					if (back instanceof LivingEntity living) {
-						back.omni$snapTo(at.x, at.y, at.z, 0, 0);
-						living.setHealth(Math.min(health, living.getMaxHealth()));
-						level.addFreshEntity(back);
-						level.sendParticles(ParticleTypes.POOF, at.x, at.y + 1, at.z, 12, 0.3, 0.4, 0.3, 0.02);
-					}
-				});
+				if (Mana.available(p, ManaPool.SPIRIT) < 30) yield c.fail("Your Spirit mana is spent.");
+				// the creature itself waits, hidden, and comes back with all that was its own
+				if (!Transfigure.transfigure(p, target, target.getType() == EntityType.SHEEP ? EntityType.CHICKEN : EntityType.SHEEP, (int) (300 * lasting * power))) {
+					yield c.fail(target.getName().getString() + " cannot be reshaped.");
+				}
+				Mana.spend(p, ManaPool.SPIRIT, 30);
 				yield true;
 			}
 			case "transmute" -> {

@@ -94,7 +94,7 @@ public final class WizardRobeLayer extends RenderLayer<LivingEntity, HumanoidMod
 	public void render(PoseStack pose, MultiBufferSource buffers, int light, LivingEntity entity, float limbSwing, float limbSwingAmount, float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
 		if (robe == null || entity.isInvisible() || ClientState.isShrouded(entity.getId())) return;
 		ItemStack chest = entity.getItemBySlot(EquipmentSlot.CHEST);
-		if (chest.is(OmniItems.WIZARD_ROBE)) {
+		if (chest.is(OmniItems.WIZARD_ROBE) && !(entity instanceof net.minecraft.world.entity.player.Player p && !com.omnispell.client.costume.CostumeState.armorShows(p, EquipmentSlot.CHEST))) {
 			int color = color(chest);
 			draw(robe, UPPER, UPPER_TRIM, pose, buffers, light, entity, color);
 			if (entity.getItemBySlot(EquipmentSlot.LEGS).isEmpty()) draw(skirt, LOWER, LOWER_TRIM, pose, buffers, light, entity, color);

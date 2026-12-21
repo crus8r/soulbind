@@ -38,6 +38,7 @@ public final class CombatEffects {
 		long now = Tasks.now();
 
 		// Switch the spell's toggles on first, so this very cast benefits from them, as in the arena.
+		var before = Modifiers.snapshot(player); // a cast that fails leaves none of them behind
 		String summon = null;
 		for (String text : code.modifiers) {
 			Modifiers.Active modifier = Modifiers.parse(text, now);
@@ -81,7 +82,19 @@ public final class CombatEffects {
 		// A spell of another type can still carry a secondary boost or a status.
 		if (did && !code.type.equals("buff") && !code.type.equals("utility")) applySecondary(cast, Math.max(2, durationTurns));
 		if (did) Fx.sound(cast.level, player.position(), code.element, cast.spell.visual.intensity);
+		else Modifiers.restore(player, before);
 		return did;
+	}
+
+	/** Switches on what a spell carries for a while (a wand made a weapon has it for as long as each lasts). */
+	static void toggles(Cast cast) {
+		for (String text : cast.spell.code.modifiers) {
+			Modifiers.Active modifier = Modifiers.parse(text, Tasks.now());
+			if (modifier == null || modifier.id.equals("summoned_creature")) continue;
+			if (modifier.id.equals("cleanse")) cleanse(cast.player);
+			else Modifiers.add(cast.player, modifier);
+		}
+		applySecondary(cast, Math.max(2, cast.spell.code.duration));
 	}
 
 	// ----- attack -----
@@ -92,7 +105,7 @@ public final class CombatEffects {
 		double radius = 3.5 + 0.5 * cast.spell.tier;
 		int hit = 0;
 		for (LivingEntity other : Targeting.around(cast.player, center, radius, false)) {
-			if (other == first || !other.isAlive() || com.omnispell.familiar.Familiars.isFamiliar(other)) continue;
+			if (other == first || !Deliveries.foe(cast.player, other)) continue;
 			if (base > 0 && (cast.spell.type.equals("attack") || code.type.equals("damage"))) strike(cast, other, base * 0.6, false);
 			if (!code.status.equals("none") && !code.status.equals("null") && other.isAlive()) status(cast, other, code.status, Math.max(1, code.duration));
 			riders(cast, other, Math.max(1, code.duration));
@@ -307,7 +320,7 @@ public final class CombatEffects {
 				}
 				double paid = Mana.spend(player, ManaPool.SPIRIT, wanted * 10.0) / 10.0;
 				if (paid < 0.5) {
-					cast.tell("Your Control mana is spent.");
+					cast.tell("Your Spirit mana is spent.");
 					return;
 				}
 				MobControl.apply(player, target, status, cast.turns(paid), null);
@@ -390,6 +403,14 @@ public final class CombatEffects {
 	}
 
 	private static final java.util.Map<java.util.UUID, Long> SHIELD_UNTIL = new java.util.HashMap<>();
+
+	/** Leaving the game ends a shield, or its hearts would be there for good on coming back. */
+	public static void endShield(ServerPlayer player) {
+		boolean mine = SHIELD_UNTIL.remove(player.getUUID()) != null;
+		AttributeInstance instance = player.getAttribute(Attributes.MAX_ABSORPTION);
+		if (instance != null) instance.removeModifier(SHIELD_ID);
+		if (Defenses.endShield(player) || mine) player.setAbsorptionAmount(Math.min(player.getAbsorptionAmount(), player.getMaxAbsorption()));
+	}
 
 	private static boolean buff(Cast cast, int turns) {
 		ServerPlayer player = cast.player;

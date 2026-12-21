@@ -75,7 +75,7 @@ public final class CoreAbilities {
 		// The Heart of the Deep: Darkness never settles on you.
 		if (player.hasEffect(MobEffects.DARKNESS) && holding(player, "deep")) player.removeEffect(MobEffects.DARKNESS);
 		// Blue ice: water freezes where you walk, as Frost Walker does.
-		if (player.onGround() && !player.isSpectator() && player.tickCount % 2 == 0 && holding(player, "frost")) frostWalk(player);
+		if (player.onGround() && !player.isSpectator() && player.tickCount % 2 == 0 && (com.omnispell.spell.Modifiers.has(player, "frostwalk") || holding(player, "frost"))) frostWalk(player);
 		// The Warden's heart: in the air, hold its ward up or sneak, and you drift down.
 		if (!player.onGround() && player.getDeltaMovement().y < -0.1 && (WandItem.warding(player) || player.isShiftKeyDown()) && holding(player, "warden")) keep(player, MobEffects.SLOW_FALLING, 0);
 	}
@@ -251,6 +251,11 @@ public final class CoreAbilities {
 	private static final java.util.Map<java.util.UUID, Integer> XP_SEEN = new java.util.HashMap<>();
 	private static final java.util.Map<java.util.UUID, Long> PEARL_READY = new java.util.HashMap<>();
 	private static final java.util.Map<java.util.UUID, Long> ROAR_READY = new java.util.HashMap<>();
+
+	public static void clear() {
+		PEARL_READY.clear();
+		ROAR_READY.clear();
+	}
 
 	/** Harm has landed on a player: the ravager's roar answers it, and the ender pearl takes them out of it. */
 	public static void afterHurt(ServerPlayer player, DamageSource source, float taken) {

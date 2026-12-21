@@ -38,7 +38,7 @@ public final class Deliveries {
 	private Deliveries() {
 	}
 
-	public static final Set<String> ALL = Set.of("touch", "seeker", "volley", "nova", "orbit", "field", "rune", "eruption");
+	public static final Set<String> ALL = Set.of("touch", "seeker", "volley", "nova", "orbit", "field", "rune", "eruption", "breath", "boomerang", "ricochet", "rain");
 
 	/** How hard each hit of a delivery lands, as a share of the spell's damage. */
 	public static double share(String delivery) {
@@ -47,6 +47,10 @@ public final class Deliveries {
 			case "volley" -> 0.65;
 			case "orbit" -> 0.25;
 			case "field" -> 0.25;
+			case "breath" -> 0.28;
+			case "boomerang" -> 0.6;
+			case "ricochet" -> 0.85;
+			case "rain" -> 0.3;
 			default -> 1.0;
 		};
 	}
@@ -98,9 +102,15 @@ public final class Deliveries {
 		if (withForm && target.isAlive()) AttackForms.apply(cast, target, damage);
 	}
 
-	private static double base(Cast cast) {
+	static double base(Cast cast) {
 		Spell.EffectCode code = cast.spell.code;
 		return code.primaryValue > 0 ? code.primaryValue : cast.spell.tier * 10.0;
+	}
+
+	/** The ground beneath a spot, or the spot itself if there is none near. */
+	static Vec3 ground(ServerLevel level, Vec3 at) {
+		BlockHitResult hit = level.clip(new net.minecraft.world.level.ClipContext(at.add(0, 0.2, 0), at.add(0, -12, 0), net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.ANY, net.minecraft.world.phys.shapes.CollisionContext.empty()));
+		return hit.getType() == HitResult.Type.MISS ? at : hit.getLocation();
 	}
 
 	/** A mote of the element, for the paths and rings these leave. */
@@ -133,6 +143,10 @@ public final class Deliveries {
 			case "field" -> field(cast);
 			case "rune" -> rune(cast);
 			case "eruption" -> eruption(cast);
+			case "breath" -> Barrages.breath(cast);
+			case "boomerang" -> Barrages.boomerang(cast);
+			case "ricochet" -> Barrages.ricochet(cast);
+			case "rain" -> Barrages.rain(cast);
 			default -> false;
 		};
 	}
@@ -158,7 +172,7 @@ public final class Deliveries {
 	}
 
 	/** The nearest foe ahead (within a wide cone and in sight), or what you aim at. */
-	private static LivingEntity nearestAhead(ServerPlayer p, double range, double halfAngle) {
+	static LivingEntity nearestAhead(ServerPlayer p, double range, double halfAngle) {
 		LivingEntity best = null;
 		double bestDist = Double.MAX_VALUE;
 		for (LivingEntity e : Targeting.cone(p, range, halfAngle)) {

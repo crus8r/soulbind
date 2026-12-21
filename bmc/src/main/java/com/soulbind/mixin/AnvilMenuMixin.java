@@ -27,11 +27,27 @@ public abstract class AnvilMenuMixin {
 	@Unique
 	private ItemStack soulbind$leftoverRight = ItemStack.EMPTY;
 
+	@Unique
+	private int soulbind$stack = 0;
+
+	/** One book of a stack is worked on: a whole stack would be "too expensive" whatever it cost. */
+	@Inject(method = "createResult", at = @At("HEAD"), require = 0)
+	private void soulbind$oneBookIn(CallbackInfo ci) {
+		ItemStack left = ((AbstractContainerMenu) (Object) this).getSlot(0).getItem();
+		soulbind$stack = 0;
+		if (left.getCount() > 1 && SoulBind.isSoulBindBook(left)) {
+			soulbind$stack = left.getCount();
+			left.setCount(1);
+		}
+	}
+
 	@Inject(method = "createResult", at = @At("RETURN"), require = 0)
 	private void soulbind$oneBookOut(CallbackInfo ci) {
 		AbstractContainerMenu self = (AbstractContainerMenu) (Object) this;
 		ItemStack left = self.getSlot(0).getItem();
 		ItemStack result = self.getSlot(2).getItem();
+		if (soulbind$stack > 1) left.setCount(soulbind$stack);
+		soulbind$stack = 0;
 		soulbind$trimmedResult = false;
 		SoulBind.capGearLevel(result);
 		if (left.getCount() > 1 && SoulBind.isSoulBindBook(left) && !result.isEmpty()) {

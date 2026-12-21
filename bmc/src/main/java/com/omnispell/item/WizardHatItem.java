@@ -87,9 +87,14 @@ public class WizardHatItem extends net.minecraft.world.item.ArmorItem {
 		ItemStack there = slot.getItem();
 		if (action == ClickAction.PRIMARY && !there.isEmpty()) {
 			if (!slot.mayPickup(player)) return false;
-			ItemStack taken = slot.safeTake(there.getCount(), there.getCount(), player);
+			// See how much fits first: an output slot gives its stack up whole or not at all, and takes nothing back.
+			int fits = insert(hat.copy(), there.copy());
+			if (fits <= 0) return true;
+			boolean output = !slot.mayPlace(there);
+			if (output && fits < there.getCount()) return true;
+			ItemStack taken = slot.safeTake(fits, there.getCount(), player);
 			int moved = insert(hat, taken);
-			if (!taken.isEmpty()) slot.safeInsert(taken);
+			if (!taken.isEmpty()) player.getInventory().placeItemBackInInventory(taken);
 			if (moved > 0) player.playSound(SoundEvents.BUNDLE_INSERT, 0.8f, 0.8f + player.level().getRandom().nextFloat() * 0.4f);
 			return true;
 		}
@@ -98,6 +103,7 @@ public class WizardHatItem extends net.minecraft.world.item.ArmorItem {
 			if (!out.isEmpty()) {
 				ItemStack rest = slot.safeInsert(out);
 				if (!rest.isEmpty()) insert(hat, rest);
+				if (!rest.isEmpty()) player.getInventory().placeItemBackInInventory(rest);
 				player.playSound(SoundEvents.BUNDLE_REMOVE_ONE, 0.8f, 0.8f + player.level().getRandom().nextFloat() * 0.4f);
 			}
 			return true;

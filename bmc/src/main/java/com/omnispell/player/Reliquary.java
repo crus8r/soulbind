@@ -172,7 +172,7 @@ public final class Reliquary {
 			token.setUnlimitedLifetime();
 			token.setInvulnerable(true); // no blast, cactus or lava takes it
 			token.setTarget(player.getUUID());
-			if (at.y < level.omni$getMinY() + 1) token.setNoGravity(true); // it will not fall into the void
+			if (overVoid(level, BlockPos.containing(at))) token.setNoGravity(true); // it will not fall into the void
 			token.setGlowingTag(false);
 			level.addFreshEntity(token);
 			level.sendParticles(ParticleTypes.SOUL, at.x, y + 0.6, at.z, 20, 0.3, 0.4, 0.3, 0.02);
@@ -189,6 +189,13 @@ public final class Reliquary {
 				level.addFreshEntity(item);
 			}
 		}
+	}
+
+	private static boolean overVoid(ServerLevel level, BlockPos at) {
+		for (BlockPos pos = at; pos.getY() >= level.omni$getMinY(); pos = pos.below()) {
+			if (!level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()) return false;
+		}
+		return true;
 	}
 
 	/** Adds a caught item, joining it back onto a matching stack: a grave mod scatters stacks in random pieces. */
@@ -250,13 +257,17 @@ public final class Reliquary {
 		else empty.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
 		empty.remove(DataComponents.CONTAINER);
 		empty.remove(DataComponents.ITEM_NAME);
-		for (ItemStack thing : things) {
-			// Armor goes back on, where the slot is free.
+		things = new ArrayList<>(things);
+		// Armor goes back on, where the slot is free. What was worn falls last, so it is looked at first.
+		for (int i = things.size() - 1; i >= 0; i--) {
+			ItemStack thing = things.get(i);
 			var equippable = net.minecraft.world.item.Equipable.get(thing);
-			if (equippable != null && equippable.getEquipmentSlot().isArmor() && player.getItemBySlot(equippable.getEquipmentSlot()).isEmpty()) {
-				player.setItemSlot(equippable.getEquipmentSlot(), thing);
-				continue;
-			}
+			if (equippable == null || !equippable.getEquipmentSlot().isArmor() || thing.getMaxStackSize() > 1 || !player.getItemBySlot(equippable.getEquipmentSlot()).isEmpty()) continue;
+			if (net.minecraft.world.item.enchantment.EnchantmentHelper.has(thing, net.minecraft.world.item.enchantment.EnchantmentEffectComponents.PREVENT_ARMOR_CHANGE)) continue; // a binding curse waits in the pack
+			player.setItemSlot(equippable.getEquipmentSlot(), thing);
+			things.remove(i);
+		}
+		for (ItemStack thing : things) {
 			if (!player.getInventory().add(thing)) player.drop(thing, false);
 			else if (!thing.isEmpty()) player.drop(thing, false);
 		}
@@ -295,8 +306,10 @@ public final class Reliquary {
 				cache.x = token.getX();
 				cache.y = token.getY();
 				cache.z = token.getZ();
-			} else if (player.level() == level && player.position().distanceTo(new Vec3(cache.x, cache.y, cache.z)) < 6) {
-				it.remove(); // standing right where it was, and it is not there
+				cache.missed = 0;
+			} else if (player.level() == level && player.position().distanceTo(new Vec3(cache.x, cache.y, cache.z)) < 6
+					&& level.areEntitiesLoaded(net.minecraft.world.level.ChunkPos.asLong(BlockPos.containing(cache.x, cache.y, cache.z))) && ++cache.missed >= 3) {
+				it.remove(); // standing right where it was a while, and it is not there
 			}
 		}
 	}

@@ -384,6 +384,16 @@ public final class Familiars {
 		}
 	}
 
+	/** Its owner is about to be somewhere far off: a familiar goes along in the pocket, or it would be left behind. */
+	public static void beforeTeleport(ServerPlayer owner, double x, double y, double z) {
+		if (ACTIVE.isEmpty()) return;
+		for (Active active : List.copyOf(ACTIVE.values())) {
+			if (!active.owner.equals(owner.getUUID()) || active.mob.isRemoved()) continue;
+			if (active.mob.level() == owner.level() && active.mob.distanceToSqr(x, y, z) < 48 * 48) continue;
+			pocket(owner, active.mob, 0);
+		}
+	}
+
 	/** A familiar never truly dies: it returns to its owner, spent, and must rest before it comes out again. */
 	public static void onDeath(LivingEntity entity, DamageSource source) {
 		Active active = ACTIVE.remove(entity.getUUID());

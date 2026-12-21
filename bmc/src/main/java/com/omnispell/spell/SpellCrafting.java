@@ -27,6 +27,28 @@ public final class SpellCrafting {
 	private static final Map<String, Integer> MAX_PER_TYPE = Map.of(
 			"base", 1, "command", 1, "intention", 1, "charge", 1, "source", 1, "attribute", 2);
 	private static final Set<UUID> BUSY = new HashSet<>();
+	/** The essence paid for a spell the Oracle has not answered yet: it comes back if the crafter leaves first. */
+	private static final java.util.Map<UUID, Integer> PAID = new java.util.HashMap<>();
+
+	static void paid(ServerPlayer player, int cost) {
+		PAID.put(player.getUUID(), player.getAbilities().instabuild ? 0 : cost);
+	}
+
+	/** Is this the crafting that was paid for, and not one given up since? */
+	static boolean awaited(ServerPlayer player) {
+		return player != null && PAID.containsKey(player.getUUID());
+	}
+
+	public static void left(ServerPlayer player) {
+		BUSY.remove(player.getUUID());
+		Integer cost = PAID.remove(player.getUUID());
+		if (cost != null && cost > 0) PlayerStore.get(player).essence += cost;
+	}
+
+	public static void clear() {
+		BUSY.clear();
+		PAID.clear();
+	}
 
 	private SpellCrafting() {
 	}
@@ -113,6 +135,7 @@ public final class SpellCrafting {
 			return;
 		}
 		if (!player.getAbilities().instabuild) data.essence -= cost;
+		paid(player, cost);
 
 		Spell spell = new Spell();
 		spell.type = typeId;
@@ -139,7 +162,7 @@ public final class SpellCrafting {
 			SpellGenerator.planExploration(spell, player.getName().getString()).whenComplete((planned, error) -> explorer.execute(() -> {
 				BUSY.remove(explorerId);
 				ServerPlayer online = explorer.getPlayerList().getPlayer(explorerId);
-				if (online == null) return;
+				if (!awaited(online)) return;
 				try {
 					finish(online, spell, error == null && Boolean.TRUE.equals(planned));
 				} catch (RuntimeException e) {
@@ -157,7 +180,7 @@ public final class SpellCrafting {
 		SpellGenerator.generate(spell, player.getName().getString()).whenComplete((fromOracle, error) -> server.execute(() -> {
 			BUSY.remove(uuid);
 			ServerPlayer online = server.getPlayerList().getPlayer(uuid);
-			if (online == null) return;
+			if (!awaited(online)) return;
 			if (error != null) {
 				Omnispell.LOG.error("Spell crafting failed", error);
 				Fallback.fill(spell);
@@ -432,7 +455,7 @@ public final class SpellCrafting {
 		Scribe.write(spell).whenComplete((written, error) -> server.execute(() -> {
 			BUSY.remove(uuid);
 			ServerPlayer online = server.getPlayerList().getPlayer(uuid);
-			if (online == null) return;
+			if (!awaited(online)) return;
 			try {
 				finishRest(online, spell, stable);
 			} catch (RuntimeException e) {
@@ -479,6 +502,7 @@ public final class SpellCrafting {
 	}
 
 	private static void finishRest(ServerPlayer player, Spell spell, boolean stable) {
+		PAID.remove(player.getUUID());
 		PlayerData data = PlayerStore.get(player);
 		data.pending = spell;
 		PlayerStore.save(player);

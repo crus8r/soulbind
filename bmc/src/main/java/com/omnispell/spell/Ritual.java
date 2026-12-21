@@ -159,6 +159,14 @@ public final class Ritual {
 
 	private static final Set<UUID> BUSY = new HashSet<>();
 
+	public static void left(ServerPlayer player) {
+		BUSY.remove(player.getUUID());
+	}
+
+	public static void clear() {
+		BUSY.clear();
+	}
+
 	private static void tell(ServerPlayer player, boolean ok, String text) {
 		ServerPlayNetworking.send(player, new OmniNet.BookMessage(ok, text));
 	}
@@ -238,6 +246,7 @@ public final class Ritual {
 			return;
 		}
 		if (!creative) data.essence -= cost;
+		SpellCrafting.paid(player, cost);
 
 		readLocally(spell); // the game's own reading first: what it falls back on
 		BUSY.add(player.getUUID());
@@ -248,7 +257,7 @@ public final class Ritual {
 		SpellGenerator.planRitual(spell, player.getName().getString()).whenComplete((planned, error) -> server.execute(() -> {
 			BUSY.remove(uuid);
 			ServerPlayer online = server.getPlayerList().getPlayer(uuid);
-			if (online == null) return;
+			if (!SpellCrafting.awaited(online)) return;
 			if (error != null || !Boolean.TRUE.equals(planned)) {
 				if (error != null) Omnispell.LOG.warn("Ritual planning failed", error);
 				spell.ritual.version = 0;

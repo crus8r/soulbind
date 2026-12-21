@@ -66,7 +66,7 @@ public final class Defenses {
 	private static final java.util.Set<String> SURGING = java.util.Set.of("Repel", "Throw", "Release", "Banish", "Dismiss", "Displace", "Disperse", "Scatter", "Move");
 
 	/** The shapes the Oracle may plan for a defense. (Aspect, walls, lifeline by Bridge and guardians come only from the words.) */
-	public static final java.util.Set<String> PLANNED_FORMS = java.util.Set.of("shell", "veil", "cocoon", "stride", "boon", "bulwark", "mend", "aegis", "lifeline", "sanctuary", "barrier", "surge", "cleanse", "terror", "daze", "stagger", "enthrall", "aspect", "mantle");
+	public static final java.util.Set<String> PLANNED_FORMS = java.util.Set.of("shell", "veil", "cocoon", "stride", "boon", "bulwark", "mend", "aegis", "lifeline", "sanctuary", "barrier", "surge", "cleanse", "terror", "daze", "stagger", "enthrall", "aspect", "mantle", "orbs", "mirror", "giant", "tiny");
 
 	/** The spell's shape: what the words fix first (a creature's traits, a wall, a bridge), then the Oracle's plan, then the words again. */
 	public static String form(Spell spell) {
@@ -295,6 +295,27 @@ public final class Defenses {
 	private static final net.minecraft.resources.ResourceLocation SHIELD_ID = com.omnispell.Omnispell.id("ally_shield");
 	private static final net.minecraft.resources.ResourceLocation ARMOR_ID = com.omnispell.Omnispell.id("stone_boon");
 	private static final Map<UUID, Long> SHIELD_UNTIL = new HashMap<>();
+	private static final Map<UUID, Long> STONE_UNTIL = new HashMap<>();
+	private static final Map<UUID, Long> STEADY_UNTIL = new HashMap<>();
+
+	/** Takes a boon's bonus away when its time is up, unless it was cast again since. */
+	private static void later(LivingEntity e, Map<UUID, Long> until, int ticks, net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> what) {
+		long token = Tasks.now() + ticks;
+		until.merge(e.getUUID(), token, Math::max);
+		Tasks.later(ticks, () -> {
+			if (until.getOrDefault(e.getUUID(), 0L) != token) return;
+			until.remove(e.getUUID());
+			AttributeInstance again = e.getAttribute(what);
+			if (again != null) again.removeModifier(ARMOR_ID);
+		});
+	}
+
+	/** Ends a shield a friend gave. Returns whether there was one. */
+	static boolean endShield(LivingEntity e) {
+		AttributeInstance max = e.getAttribute(Attributes.MAX_ABSORPTION);
+		if (max != null) max.removeModifier(SHIELD_ID);
+		return SHIELD_UNTIL.remove(e.getUUID()) != null;
+	}
 
 	/** Absorption hearts for anyone, for a while. */
 	private static void shield(Cast cast, LivingEntity e, float amount, int ticks) {
@@ -356,10 +377,7 @@ public final class Defenses {
 				AttributeInstance armor = e.getAttribute(Attributes.ARMOR);
 				if (armor != null) {
 					armor.addOrUpdateTransientModifier(new AttributeModifier(ARMOR_ID, 6, AttributeModifier.Operation.ADD_VALUE));
-					Tasks.later(ticks, () -> {
-						AttributeInstance again = e.getAttribute(Attributes.ARMOR);
-						if (again != null) again.removeModifier(ARMOR_ID);
-					});
+					later(e, STONE_UNTIL, ticks, Attributes.ARMOR);
 				}
 			}
 			case "ice" -> {
@@ -443,10 +461,7 @@ public final class Defenses {
 				AttributeInstance kb = to.getAttribute(Attributes.KNOCKBACK_RESISTANCE);
 				if (kb != null) {
 					kb.addOrUpdateTransientModifier(new AttributeModifier(ARMOR_ID, 1.0, AttributeModifier.Operation.ADD_VALUE));
-					Tasks.later(ticks, () -> {
-						AttributeInstance again = to.getAttribute(Attributes.KNOCKBACK_RESISTANCE);
-						if (again != null) again.removeModifier(ARMOR_ID);
-					});
+					later(to, STEADY_UNTIL, ticks, Attributes.KNOCKBACK_RESISTANCE);
 				}
 				give(cast, to, amount, heal, ticks);
 				level.playSound(null, to.blockPosition(), SoundEvents.STONE_PLACE, SoundSource.PLAYERS, 1.0f, 0.5f);
@@ -544,6 +559,22 @@ public final class Defenses {
 				give(cast, p, amount * 0.6f, heal, ticks);
 				aspect(cast, creature(spell), ticks);
 			}
+			case "orbs" -> {
+				give(cast, p, amount * 0.4f, heal, ticks);
+				Guards.orbs(cast, ticks);
+			}
+			case "mirror" -> {
+				give(cast, p, amount * 0.6f, heal, ticks);
+				Guards.mirror(cast, ticks);
+			}
+			case "giant" -> {
+				Guards.giant(cast, ticks);
+				give(cast, p, amount * 0.4f, heal, ticks);
+			}
+			case "tiny" -> {
+				Guards.tiny(cast, ticks);
+				give(cast, p, amount * 0.4f, heal, ticks);
+			}
 			case "stride" -> {
 				// Energised: a burst of speed and a dash the way you look, with a little of the gift.
 				int strideTicks = Math.max(100, Math.min(ticks, 160 + 40 * tier));
@@ -579,7 +610,7 @@ public final class Defenses {
 			}
 		}
 		// Only the spells for one carry over to a friend; the others reach out in their own way, or not at all.
-		if (java.util.Set.of("aegis", "lifeline", "sanctuary", "terror", "daze", "stagger", "enthrall", "barrier", "cleanse", "surge", "guardian", "aspect", "stride").contains(form)) reachedFriend = p;
+		if (java.util.Set.of("aegis", "lifeline", "sanctuary", "terror", "daze", "stagger", "enthrall", "barrier", "cleanse", "surge", "guardian", "aspect", "stride", "orbs", "mirror", "giant", "tiny").contains(form)) reachedFriend = p;
 		if (reachedFriend != p && reachedFriend.isAlive()) {
 			// It reaches the friend: a line of the spell's colour to them, and a word.
 			Fx.line(level, Targeting.hand(p), reachedFriend.getBoundingBox().getCenter(), color, ParticleTypes.END_ROD, 4);
@@ -650,6 +681,8 @@ public final class Defenses {
 			cast.level.sendParticles(ParticleTypes.CLOUD, p.getX(), p.getY() + 0.2, p.getZ(), 20, 0.4, 0.1, 0.4, 0.05);
 			cast.level.playSound(null, p.blockPosition(), SoundEvents.BREEZE_JUMP, SoundSource.PLAYERS, 0.8f, 1.1f);
 		}
+		if (spell.plannedExtra("pounce") && !form.equals("stride") && !spell.plannedExtra("leap")) Guards.pounce(cast);
+		if (spell.plannedExtra("frostwalk")) Modifiers.add(p, "frostwalk", 1, Math.max(400, Math.min(ticks * 3, 400 + 100 * tier)));
 		if (spell.plannedExtra("glide")) Modifiers.add(p, "glide", 1, Math.max(200, Math.min(ticks * 2, 300 + 60 * tier)));
 		if (spell.plannedExtra("bounce")) Modifiers.add(p, "bounce", 1, Math.max(400, Math.min(ticks * 3, 400 + 100 * tier)));
 		if (spell.plannedExtra("trail")) Trails.lay(cast); // its planned effects, or its element's own way (mud snares, fire burns, lightning strikes)
@@ -699,6 +732,11 @@ public final class Defenses {
 		Block made = elementBlock(element);
 		Block colour = AttackForms.colourGlass(spell);
 		return colour != null && AttackForms.glass(made) ? colour : made; // a glass cocoon takes the colour word
+	}
+
+	/** The block a conjured thing of this spell is made of. */
+	static Block stuff(Spell spell) {
+		return cocoonBlock(spell, AttackForms.element(spell));
 	}
 
 	private static Block elementBlock(String element) {
@@ -1035,6 +1073,10 @@ public final class Defenses {
 					+ " puts out fire, and leaves them invisible for a few seconds" + (w ? " with " + littleGift : "") + ", so they can slip away. Cast at an enemy, it strips every effect from them and nothing more.";
 			case "surge" -> Surges.describe(false, element) + alsoLittle;
 			case "aspect" -> "It gives you " + aspectText(creature(spell)) + "." + alsoLittle;
+			case "orbs" -> Guards.orbs(spell) + " orbs circle you. Each stops one blow or arrow outright, then bursts at whoever sent it." + alsoLittle;
+			case "mirror" -> "It holds up a mirror: arrows and other shots that come at you fly back at whoever loosed them." + alsoLittle;
+			case "giant" -> "It makes you a giant, " + (Guards.giant(spell) >= 2 ? "twice your height" : "more than half as tall again") + ": you hit harder, reach further, step over blocks and have more health, and little moves you." + alsoLittle;
+			case "tiny" -> "It shrinks you to less than half your size: you are quick, " + Math.round(Guards.dodge(spell)) + "% of blows miss you, and you fit through one-block gaps." + alsoLittle;
 			case "stride" -> "It energises you: a dash the way you look, then a burst of speed and higher jumps for a while." + alsoLittle;
 			case "cocoon" -> others
 					? "A small dome of " + cocoonName(spell, element) + " closes around the creature you look at for a few seconds: a foe is shut in with no way out; a friend gets it as a shelter, with a doorway of hardened air" + (w ? ", and " + gift : "") + ". Looking at no one, it closes around you."
@@ -1055,6 +1097,8 @@ public final class Defenses {
 		if (spell.plannedExtra("bloom") && !form.equals("mend")) what += " Crops nearby grow.";
 		if (spell.plannedExtra("decoy")) what += " " + Effigies.describe(spell, "is left where you stood", spell.tier, "the spell ends");
 		if (spell.plannedExtra("leap")) what += " You spring high into the air and drift down softly.";
+		if (spell.plannedExtra("pounce") && !form.equals("stride") && !spell.plannedExtra("leap")) what += " You spring forward, and where you land the ground shakes, throwing hostile creatures up and hurting them for about " + Mechanics.halves(Guards.pounceHearts(spell)) + ".";
+		if (spell.plannedExtra("frostwalk")) what += " For a while water freezes under your feet.";
 		if (spell.plannedExtra("glide")) what += " For a while you can glide: while you fall, you sail forward the way you look.";
 		if (spell.plannedExtra("bounce")) what += " For a while you bounce when you land, instead of taking fall damage.";
 		what += addedText(spell, form);

@@ -118,6 +118,12 @@ public final class BookBackup {
 		}
 	}
 
+	/** Did the player forget this spell on purpose? */
+	static boolean wasForgotten(ServerPlayer player, String spellId) {
+		MinecraftServer server = player.level().getServer();
+		return server != null && load(server, player.getUUID()).forgotten.contains(spellId);
+	}
+
 	/** The player chose to forget this spell: it leaves the backup too, and is not put back. */
 	public static void forgotten(ServerPlayer player, String spellId) {
 		MinecraftServer server = player.level().getServer();

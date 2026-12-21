@@ -28,6 +28,11 @@ public final class Arcanist {
 	}
 
 	private static final String SEEN = "omnispell_villager_seen";
+	private static final java.util.Set<Long> LOOKED = new java.util.HashSet<>();
+
+	public static void clear() {
+		LOOKED.clear();
+	}
 
 	/**
 	 * About half of all villages have an Arcanist. The first time a villager of a
@@ -44,10 +49,10 @@ public final class Arcanist {
 		long region = (long) (at.getX() >> 7) * 341873128712L + (long) (at.getZ() >> 7) * 132897987541L;
 		if (Math.floorMod(level.getSeed() ^ region ^ 0x5DEECE66DL, 100) >= 50) return;
 		com.omnispell.spell.Tasks.later(60, () -> {
-			if (!villager.isAlive()) return;
+			if (!villager.isAlive() || !LOOKED.add(region * 31 + level.dimension().hashCode())) return; // one look for a village is enough
 			net.minecraft.core.BlockPos near = villager.blockPosition();
 			for (net.minecraft.core.BlockPos pos : net.minecraft.core.BlockPos.betweenClosed(near.offset(-48, -8, -48), near.offset(48, 8, 48))) {
-				if (level.getBlockState(pos).is(OmniItems.ARCANE_WELL)) return; // this village has one already
+				if (level.isLoaded(pos) && level.getBlockState(pos).is(OmniItems.ARCANE_WELL)) return; // this village has one already
 			}
 			net.minecraft.core.BlockPos well = placeWell(level, near);
 			if (well != null) ensureTaker(level, well);

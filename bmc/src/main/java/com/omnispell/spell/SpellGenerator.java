@@ -65,9 +65,13 @@ public final class SpellGenerator {
 		body.add("words", words);
 		body.add("spellings", spellings);
 		if (discoverer != null) body.addProperty("discovererName", discoverer);
+		body.addProperty("pieces", PIECES);
 		if ("others".equals(spell.target)) body.addProperty("target", "others"); // the Oracle's hint: a defense meant for others
 		return body;
 	}
+
+	/** Which set of spell pieces this game can play. The Oracle offers the second set only to a game that says it has it. */
+	private static final int PIECES = 2;
 
 	private static CompletableFuture<JsonObject> post(String url, JsonObject body) {
 		HttpRequest request = HttpRequest.newBuilder(URI.create(url))

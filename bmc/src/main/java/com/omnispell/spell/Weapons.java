@@ -124,6 +124,7 @@ public final class Weapons {
 		int color = Fx.color(cast.spell.visual.color1);
 		int seconds = 20 + 10 * Math.max(1, Math.min(5, cast.spell.tier));
 		IMBUED.put(p.getUUID(), new Imbued(cast.spell, kind, Tasks.now() + seconds * 20L));
+		CombatEffects.toggles(cast);
 		Fx.helix(level, p.position(), 2.0, 0.6, color, null);
 		level.playSound(null, p.blockPosition(), SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 1.0f, 1.3f);
 		p.omni$sendOverlayMessage(Component.literal("Your wand strikes like a " + kind + " of " + cast.spell.label() + " for " + seconds + " seconds. Left-click to strike."));
@@ -179,6 +180,7 @@ public final class Weapons {
 		swingShape(player, kind, color);
 		level.playSound(null, player.blockPosition(), kind.equals("club") ? SoundEvents.PLAYER_ATTACK_KNOCKBACK : SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1.0f, 1.1f);
 		if (target == null) return;
+		target.invulnerableTime = 0; // a quick blade is quicker than the moment of grace after a blow
 		CombatEffects.strike(cast, target, websiteDamage * share, false);
 		carry(cast, target, websiteDamage * share);
 		Fx.burst(level, target.position().add(0, target.getBbHeight() * 0.5, 0), color, null, 2);
@@ -189,7 +191,7 @@ public final class Weapons {
 		}
 		if (kind.equals("sword")) {
 			for (LivingEntity other : Targeting.around(player, target.position(), 1.8, false)) {
-				if (other != target && other.isAlive() && !com.omnispell.familiar.Familiars.isFamiliar(other)) CombatEffects.strike(cast, other, websiteDamage * share * 0.5, false);
+				if (other != target && Deliveries.foe(player, other)) CombatEffects.strike(cast, other, websiteDamage * share * 0.5, false);
 			}
 		}
 		// Sparsus (or a spell meant to burst) splashes every strike over what stands close by.

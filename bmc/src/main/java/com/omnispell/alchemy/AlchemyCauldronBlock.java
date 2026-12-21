@@ -157,10 +157,11 @@ public class AlchemyCauldronBlock extends Block {
 			return InteractionResult.SUCCESS;
 		}
 		vat.items.add(Alchemy.key(stack));
+		String what = stack.getHoverName().getString(); // before the last of it is gone
 		swap(player, stack, stack.is(Items.HONEY_BOTTLE) || stack.is(Items.EXPERIENCE_BOTTLE) ? Items.GLASS_BOTTLE : null);
 		level.playSound(null, pos, SoundEvents.GENERIC_SPLASH, SoundSource.BLOCKS, 0.4f, 1.3f);
 		level.sendParticles(ParticleTypes.SPLASH, pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5, 8, 0.2, 0.05, 0.2, 0.0);
-		say(player, stack.getHoverName().getString() + " goes in" + (ingredient.role != null ? " (" + ingredient.role.replace('_', ' ') + ")" : "") + ". " + vat.items.size() + " in the brew.", ChatFormatting.GREEN);
+		say(player, what + " goes in" + (ingredient.role != null ? " (" + ingredient.role.replace('_', ' ') + ")" : "") + ". " + vat.items.size() + " in the brew.", ChatFormatting.GREEN);
 		Vats.save(level.getServer());
 		return InteractionResult.SUCCESS;
 	}
@@ -401,9 +402,10 @@ public class AlchemyCauldronBlock extends Block {
 		return InteractionResult.SUCCESS;
 	}
 
+	/** Mined, blown up or pushed out of the way: its brew goes with it. */
 	@Override
-	public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-		if (level instanceof ServerLevel server) Vats.remove(server, pos);
-		return super.playerWillDestroy(level, pos, state, player);
+	protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState now, boolean moved) {
+		if (level instanceof ServerLevel server && !now.is(this)) Vats.remove(server, pos);
+		super.onRemove(state, level, pos, now, moved);
 	}
 }

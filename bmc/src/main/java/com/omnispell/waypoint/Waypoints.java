@@ -1,7 +1,6 @@
 package com.omnispell.waypoint;
 
 import com.google.gson.reflect.TypeToken;
-import com.mojang.serialization.Codec;
 import com.omnispell.Omnispell;
 import com.omnispell.data.WordBank;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
@@ -51,7 +50,7 @@ public final class Waypoints {
 	}
 
 	private static final AttachmentType<String> SAVED = AttachmentRegistry.create(
-			Omnispell.id("waypoints"), builder -> builder.persistent(Codec.STRING));
+			Omnispell.id("waypoints"), builder -> builder.persistent(com.omnispell.compat.LongText.CODEC));
 
 	private static Map<String, Pair> pairs;
 	private static MinecraftServer loadedFor;

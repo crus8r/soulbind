@@ -165,6 +165,7 @@ public final class Modifiers {
 		}
 		if (has(player, "true_sight")) {
 			for (Holder<MobEffect> effect : CONFUSIONS) player.removeEffect(effect);
+			player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 260, 0, true, false, false));
 			// True sight also shows what hides: every hostile creature near, and anything invisible, glows through walls.
 			for (LivingEntity seen : player.level().getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(24),
 					e -> e != player && e.isAlive() && !Defenses.ally(player, e) && (e instanceof net.minecraft.world.entity.monster.Enemy || e.isInvisible()))) {
@@ -260,10 +261,37 @@ public final class Modifiers {
 		return false;
 	}
 
+	/** How hard the last blow that reached each player was, before anything softened it. */
+	private static final Map<UUID, Float> RAW = new HashMap<>();
+
+	private static boolean lands(ServerPlayer p, DamageSource source) {
+		if (p.isDeadOrDying() || p.isInvulnerableTo(source)) return false;
+		if (p.getAbilities().invulnerable && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
+		if (source.is(DamageTypeTags.IS_FIRE) && p.hasEffect(MobEffects.FIRE_RESISTANCE)) return false;
+		return Omnispell.CONFIG.friendlyFire || !(source.getEntity() instanceof ServerPlayer friend) || friend == p;
+	}
+
+	/** What is switched on right now, to put back if a cast comes to nothing. */
+	static List<Active> snapshot(ServerPlayer player) {
+		return new ArrayList<>(ACTIVE.getOrDefault(player.getUUID(), List.of()));
+	}
+
+	static void restore(ServerPlayer player, List<Active> before) {
+		ACTIVE.put(player.getUUID(), new ArrayList<>(before));
+	}
+
 	/** Fortify, resistances and mana shield change how much a hit does. Called from the damage mixin. */
 	public static float modifyIncoming(LivingEntity entity, DamageSource source, float amount) {
 		if (amount > 0 && Conjuring.spares(entity, source)) return 0;
 		if (amount > 0 && Hex.blocks(source)) return 0; // a hexed monster's special attack does no harm
+		if (amount > 0 && entity instanceof ServerPlayer struck) {
+			if (!lands(struck, source)) return amount; // nothing answers a blow that will not land
+			// Inside the moment of grace after a blow, only a harder one lands (lava and a crowd strike every tick).
+			boolean grace = struck.invulnerableTime > 10 && !source.is(DamageTypeTags.BYPASSES_COOLDOWN);
+			if (grace && amount <= RAW.getOrDefault(struck.getUUID(), 0f)) return 0;
+			RAW.put(struck.getUUID(), amount);
+		}
+		if (amount > 0 && source.getDirectEntity() != null && source.getDirectEntity().getTags().contains("omnispell_magic_arrow")) entity.invulnerableTime = 0; // it lands on the heels of its own spell
 		if (amount > 0 && entity instanceof ServerPlayer marked && Rewind.saves(marked, amount)) return 0; // a fatal blow rewinds you instead
 		amount = Afflictions.onHurt(entity, amount); // a marked creature takes more of every blow
 		Effigies.onHurt(entity, source, amount); // a statue's stuff bites back at whatever strikes it
@@ -306,6 +334,7 @@ public final class Modifiers {
 		// An Arrow or Bow attack spell's arrows hurt other players at a tenth, like the spell itself.
 		if (source.getDirectEntity() != null && source.getDirectEntity().getTags().contains("omnispell_magic_arrow") && source.getEntity() != player) amount *= 0.1f;
 		amount = com.omnispell.player.Corruption.incoming(player, source, amount);
+		if (Guards.stops(player, source)) return 0; // an orb takes the blow
 		amount = Wards.incoming(player, source, amount);
 		amount = Conjuring.guard(player, source, amount);
 		amount = com.omnispell.item.CoreAbilities.incoming(player, source, amount);
@@ -336,10 +365,6 @@ public final class Modifiers {
 					away = away.normalize().scale(robe ? 2.0 : 1.3);
 					attacker.push(away.x, robe ? 0.6 : 0.45, away.z);
 					attacker.hurtMarked = true;
-				}
-				if (source.getDirectEntity() instanceof net.minecraft.world.entity.projectile.Projectile projectile) {
-					projectile.setDeltaMovement(projectile.getDeltaMovement().scale(-0.6));
-					projectile.hurtMarked = true;
 				}
 				net.minecraft.server.level.ServerLevel wardLevel = ((net.minecraft.server.level.ServerLevel) player.level());
 				Fx.ring(wardLevel, player.position().add(0, 0.4, 0), 1.1, 0x66CCFF, null);

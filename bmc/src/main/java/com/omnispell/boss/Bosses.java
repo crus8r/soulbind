@@ -260,6 +260,23 @@ public final class Bosses {
 		Fx.impact(level, boss.entity.position(), boss.def.element, 4);
 	}
 
+
+	/** Firm ground just behind a boss's target, near enough to step to; null if there is none. */
+	private static Vec3 behind(Mob mob, LivingEntity target, double back) {
+		if (target.level() != mob.level() || target.distanceToSqr(mob) > 40 * 40) return null;
+		Vec3 look = target.getLookAngle().multiply(1, 0, 1);
+		look = look.lengthSqr() < 1e-4 ? new Vec3(1, 0, 0) : look.normalize();
+		for (double b : new double[]{back, back / 2, 0}) {
+			for (int down = 0; down <= 3; down++) {
+				Vec3 at = target.position().subtract(look.scale(b)).add(0, -down, 0);
+				BlockPos under = BlockPos.containing(at.x, at.y - 0.2, at.z);
+				if (mob.level().getBlockState(under).getCollisionShape(mob.level(), under).isEmpty()) continue;
+				if (mob.level().noCollision(mob, mob.getDimensions(mob.getPose()).makeBoundingBox(at).deflate(0.05))) return at;
+			}
+		}
+		return null;
+	}
+
 	private static void use(ServerLevel level, Active boss, String ability, List<ServerPlayer> near) {
 		Mob mob = boss.entity;
 		// A hexed boss cannot use its abilities; a ward that disrupts monsters' special attacks may unravel one before it lands.
@@ -351,9 +368,10 @@ public final class Bosses {
 			case "time" -> {
 				LivingEntity target = mob.getTarget();
 				if (target == null) return;
-				Vec3 behind = target.position().subtract(target.getLookAngle().multiply(2.0, 0, 2.0));
+				Vec3 behind = behind(mob, target, 2.0);
+				if (behind == null) return;
 				Fx.impact(level, at, "arcane", 3);
-				mob.teleportTo(behind.x, target.getY(), behind.z);
+				mob.teleportTo(behind.x, behind.y, behind.z);
 				Fx.impact(level, mob.position(), "arcane", 3);
 				target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 2), mob);
 				mob.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 80, 1));
@@ -401,9 +419,10 @@ public final class Bosses {
 				if (target == null) return;
 				Tasks.later(50, () -> {
 					if (!mob.isAlive() || !target.isAlive()) return;
-					Vec3 behind = target.position().subtract(target.getLookAngle().multiply(1.5, 0, 1.5));
-					mob.teleportTo(behind.x, target.getY(), behind.z);
 					mob.removeEffect(MobEffects.INVISIBILITY);
+					Vec3 behind = behind(mob, target, 1.5);
+					if (behind == null) return; // they are gone, or there is no footing there
+					mob.teleportTo(behind.x, behind.y, behind.z);
 					Fx.impact(level, mob.position(), "shadow", 4);
 					if (target instanceof ServerPlayer p) p.omni$hurtServer(level, level.damageSources().mobAttack(mob), (float) (boss.def.damage() * 1.3));
 				});

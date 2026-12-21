@@ -8,7 +8,7 @@ square steel buckle, black fingerless gloves, black trousers spattered with pink
 trainers. No cape.
 
 Coordinates are in half-pixel voxels; see savior.py for the boxes. The costume is then upsampled to quarter-pixel
-voxels and details() adds the badge on her mask."""
+voxels and details() adds the badge on her mask and the paint on her shirt."""
 from voxel import Costume, art, ring, slab, hashed
 
 K = {
@@ -16,8 +16,8 @@ K = {
     'k': '#bd3b62', 'h': '#d44a72', 'i': '#e45c82', 'j': '#f584ad',
     # face
     'F': '#f0b48e', 'f': '#d99a74',
-    # goggles: frame and strap, lens edge, lens, glint
-    'X': '#17161b', 'p': '#8f2456', 'P': '#de4f8a', 'Q': '#ffb9d6',
+    # goggles: frame and strap, lens in shade, lens, glint, and the dark middle
+    'X': '#17161b', 'p': '#a83a6c', 'P': '#e2608f', 'Q': '#f6bfe0', 'D': '#5c1a3f',
     # respirator, its filter, and the badge's ground
     'M': '#17161b', 'm': '#24232a', 'S': '#a3a3ad', 's': '#6a6a75', 'n': '#3b3a45',
     # paint
@@ -56,14 +56,19 @@ FACE = [
     'MMMMMMMMMMMMMMMM',
     'MMMMMMMMMMMMMMMM',
 ]
-# The goggles, half a pixel proud of the face: a black bar across the top, two pink lenses, the nose bare between.
+# The goggles, half a pixel proud of the face: two lenses, each with a pale glint at its outer edge and a dark middle
+# where her eye is, a black bridge between them, and her brow and nose bare above and below it. Hair covers the ends.
 GOGGLES = [
-    'XXXXXXXXXXXXXXXX',
-    'XpPPPPp..pPPPPpX',
-    'XpPQQPp..pPQQPpX',
-    'XpPPPPp..pPPPPpX',
-    '.XXXXXX..XXXXXX.',
+    '..XXXXX..XXXXX..',
+    'XXQQDDpXXpDDQQXX',
+    'XXQQDDp..pDDQQXX',
+    'XXPPDDp..pDDPPXX',
+    'XXPPPPP..PPPPPXX',
 ]
+# their black rims, which shade the lenses from above and stand out half a pixel more
+RIMS = ['..XXXXX..XXXXX..']
+# the bridge of the respirator, up over her nose
+NOSE = ['......mmmm......']
 # The respirator's snout, a pixel proud of the mask.
 SNOUT = [
     '....mmmmmmmm....',
@@ -110,7 +115,7 @@ SIDE = ['.########.',
 BACK = ['########',
         '########',
         '########',
-        'XXXXXXXX',
+        '########',
         '########',
         '########',
         '########',
@@ -140,8 +145,9 @@ BUN = [['.XXX.',
 
 def curl(i, j, seed):
     """The shade of one curl and whether it stands proud: (letter, proud)."""
-    roll = hashed(i, j, seed) % 10
-    proud = hashed(i // 2, j, seed + 3) % 3 == 0              # in pairs side by side, so it reads as locks
+    lock = (j + hashed(i, seed) % 2) // 2                     # two curls long, so it reads as locks hanging down
+    roll = hashed(i, lock, seed) % 10
+    proud = hashed(i, lock, seed + 3) % 3 == 0
     return ('i' if roll < 2 or (proud and roll < 4) else 'k' if roll > 7 else 'h'), proud
 
 
@@ -188,6 +194,8 @@ def head(c):
         rows = ['FFFFFFhhhhhhhhhh'] * 3 + ['mmmmmmmmhhhhhhhh'] + ['MMMMMMMMhhhhhhhh'] * 4
         art(h, side, rows if side == 'right' else [r[::-1] for r in rows], K, at=(0, 8))
     art(h, 'front', GOGGLES, K, depth=1, at=(0, 6))
+    art(h, 'front', RIMS, K, depth=2, at=(0, 6))
+    art(h, 'front', NOSE, K, depth=1, at=(0, 10))
     art(h, 'right', ['XXXXXX'] * 2, K, depth=1, at=(-1, 6))
     art(h, 'left', ['XXXXXX'] * 2, K, depth=1, at=(11, 6))
     art(h, 'front', SNOUT, K, depth=1, at=(0, 12))
@@ -208,39 +216,10 @@ def head(c):
 
 # ---------------------------------------------------------------------- body
 
-# The X sprayed across her shirt: pink on her right, blue on her left, with spatter thrown off it.
-SPRAY = [
-    'r.............c.',
-    '.RRr.......CCc..',
-    '..RRRr....CCCc..',
-    '...RRRr..CCCc..c',
-    '....RRRrCCCc....',
-    '.r...RRRRCc.....',
-    '.....CCRRRr.....',
-    '....CCCcRRRr....',
-    '...CCCc..RRRr.r.',
-    '..CCCc....RRRr..',
-    '..CCc..c...RRr..',
-    '.c..........r...',
-]
-BACK_SPRAY = [
-    '...r......c...',
-    '....r....c....',
-    '.....r..c.....',
-    '......rc......',
-    '......cr......',
-    '.....c..r.....',
-    '....c....r....',
-    '...c......r...',
-]
-
-
 def body(c):
     b = c['body']
     for p in b.surface():
         b.set(*p, cloth(*p))
-    art(b, 'front', SPRAY, K, at=(0, 4))
-    art(b, 'back', BACK_SPRAY, K, at=(1, 7))
     # the jacket, open: a white lapel down each side of the chest and a white corner at each hip
     for x0, x1 in ((-8, -7), (6, 7)):
         b.fill((x0, x1), (0, 4), -5, K['w'])
@@ -328,7 +307,7 @@ def leg(c, side):
         cell = (x // 2, y // 2, z // 2)
         splash = (x // 4, (y + 1) // 5, z // 4)               # paint lands in splashes of one colour
         outer = 1 if (x - xo) * out >= -3 else 0
-        chance = min(9, (y - 4) // 2 + 2 * outer + hashed(*splash, seed + 9) % 4 - 1)
+        chance = min(9, (y - 4) // 2 + 4 * outer + hashed(*splash, seed + 9) % 4 - 3)
         if hashed(*cell, seed) % 12 >= chance:
             return base
         pink = hashed(*splash, seed + 2) % 2 == 0
@@ -344,7 +323,7 @@ def leg(c, side):
     l.paint(lambda x, y, z: x == xo and y in (1, 2, 3) and z == -1, K['V'])
     l.paint(lambda x, y, z: z == l.z0 and y == 11 and (x - xo) * out in (-5, -4, -3, -2), K['V'])
     # trainers: high-tops a pixel proud of the leg, white with a black collar, a black panel on the outside, blue at
-    # the heel, a black tongue with a blue tab, a white midsole on a black sole; a gap is left between the two feet
+    # the heel, a white tongue with a blue tab, a white midsole on a black sole; a gap is left between the two feet
     for x in range(-5, 5):
         for z in range(-6, 5):
             if l.inside(x, 20, z) or x == xin + out or (x - xo) * out > 1:
@@ -362,8 +341,8 @@ def leg(c, side):
                     col = 'U'                                 # the panel
                 if z >= 4 and 18 <= y <= 21:
                     col = 'C' if y < 21 else 'c'              # the heel
-                if z == -5 and 17 <= y <= 19 and -2 <= x <= 1:
-                    col = 'C' if y == 18 and x in (-1, 0) else 'U'
+                if z == -5 and y <= 19:
+                    col = 'U' if y == 19 or not -3 <= x <= 2 else 'C' if y >= 17 and -1 <= x <= 0 else 'W'
                 l.set(x, y, z, K[col])
     l.paint(lambda x, y, z: y == 23, K['u'])
 
@@ -383,8 +362,34 @@ BADGE = [
 ]
 
 
+def spray(x, y, seed):
+    """The X sprayed on her shirt, (x, y) from its middle: pink on her right and blue on her left, running into each
+    other where they cross, with rough edges and flecks thrown off the ends. A colour letter, or None."""
+    d = min(abs(x - y), abs(x + y)) / 1.4
+    far = max(abs(x), abs(y))
+    arm = (1 if x > 0 else 0) + (2 if y > 0 else 0)
+    side = 'C' if x > 0 or x == 0 and y % 2 else 'R'
+    if far < 4 and hashed(x - y, seed + 1) % 3 == 0:
+        side = 'R' if side == 'C' else 'C'                    # the two colours streak through each other
+    reach = 10 + hashed(int(x + y if x * y < 0 else x - y), arm, seed) % 4
+    rough = hashed(far // 2, arm, 1 if abs(x) > abs(y) else 0, seed + 2) % 5 / 2.0
+    if far <= reach and d <= 1.6 + rough * (0.5 + far / 14):
+        return side.lower() if hashed(x // 2, y // 2, seed + 3) % 6 == 0 else side
+    if far >= 5 and d < 6 and far < 14 and hashed(x, y, seed + 4) % 13 == 0:
+        return side
+    return None
+
+
 def details(c):
-    h = c['head']
+    h, b = c['head'], c['body']
+    for x in range(-13, 14):
+        for y in range(-13, 14):
+            ch = spray(x, y, 5)
+            if ch and (x, 20 + y, b.z0 - 1) not in b.vox:
+                b.set(x, 20 + y, b.z0, K[ch])
+            ch = spray(x, y, 9)
+            if ch and 22 + y < 35 and (x, 22 + y, b.z1 + 1) not in b.vox and hashed(x // 2, y // 2, 3) % 6:
+                b.set(x, 22 + y, b.z1, K[ch.lower()])         # worn on the back
     for j, line in enumerate(BADGE):
         for i, ch in enumerate(line):
             x, y = h.x0 + i, h.y0 + 22 + j
