@@ -287,6 +287,21 @@ public class AmuletTest implements FabricClientGameTest {
 			}
 			wear(context, server, null);
 			server.runOnServer(s -> check(Amulets.worn(player(s)).isEmpty() && CoreAbilities.held(player(s)).isEmpty(), "with the amulet off, nothing lingers"));
+			// ---- a look at them: amulets of several cores along the hotbar, and a Golden Oak wand
+			server.runOnServer(s -> {
+				ServerPlayer p = player(s);
+				String[] shown = {"diamond", "totem_of_undying", "beacon", "ender_pearl", "emerald", "netherite_ingot", "flint", aether ? "zanite_gemstone" : "gold_ingot"};
+				for (int i = 0; i < shown.length; i++) p.getInventory().setItem(i, Amulets.of(shown[i]));
+				p.getInventory().setItem(8, WandItem.create(aether ? "golden_oak" : "mythwood", "diamond"));
+				p.getInventory().selected = 0;
+			});
+			context.waitTicks(10);
+			context.takeScreenshot("amulets-hotbar");
+			context.runOnClient(c -> c.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(c.player)));
+			context.waitTicks(10);
+			context.takeScreenshot("amulets-inventory");
+			context.runOnClient(c -> c.setScreen(null));
+			server.runOnServer(s -> player(s).getInventory().clearContent());
 		}
 	}
 }
