@@ -51,7 +51,9 @@
     "WandNameMixin",
     "ShroudMixin",
     "PetrifiedRenderMixin",
-    "compat.GuiCompatMixin"
+    "compat.GuiCompatMixin",
+    "CostumeSkinMixin",
+    "CostumeArmorMixin"
   ],
   "injectors": {
     "defaultRequire": 1

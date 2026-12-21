@@ -75,6 +75,8 @@ dependencies {
 	modCompileOnly "maven.modrinth:enhanced-celestials:6.0.2.6-fabric"
 	// Better MC's graves: Omnispell tells it which items stay with the player (built against, never required).
 	modCompileOnly "maven.modrinth:yigd:2.4.16"
+	// The necklace slot costumes are worn in (Better MC has Accessories); without it the off hand works instead.
+	modCompileOnly("maven.modrinth:accessories:1.1.0-beta.42+1.21.1") { transitive = false }
 }
 
 processResources {

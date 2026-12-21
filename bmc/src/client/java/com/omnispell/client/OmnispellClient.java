@@ -54,6 +54,7 @@ public class OmnispellClient implements ClientModInitializer {
 			ClientState.ledger = new java.util.ArrayList<>();
 		});
 		VeinLayer.register();
+		com.omnispell.client.costume.CostumeLayer.register();
 		ElementLayer.register();
 		ItemTints.register();
 		RitualArmorLayer.register();

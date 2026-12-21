@@ -329,6 +329,10 @@ public final class Guide {
 				"It never burns, is never blasted apart and never despawns, and only you can pick it up. When you do, everything comes back into your inventory, and what does not fit lands at your feet. Armor goes back on if the slot is free.",
 				"A small diamond on your experience bar points to it. From another realm it points to the nearest portal that leads there (a nether portal, the stronghold for the End, a Forest Gate); with no portal near, it waits until you are in the same realm. Its coordinates are also told to you when you die.",
 				"It holds six deaths. Mend it with a bundle on an anvil, one use per bundle."));
+		s.put("Amulets and costumes", List.of(
+				"An amulet is made from string, five gold nuggets and an amethyst shard: nuggets either side of the string across the top, a nugget down each side, the shard at the bottom.",
+				"Rename it at an anvil to Savior, Savior Hooded or Ava, and wear it in your necklace slot (the Accessories menu). You are dressed as that character, cape and all, for everyone who sees you. Without the Accessories mod, hold it in your off hand instead.",
+				"Only the look changes: armor worn under a costume still protects you, it just isn't drawn. Take the amulet off to look like yourself again."));
 		s.put("Soul Bind", List.of(
 				"Soul-bound items stay with you when you die, at a cost. Your starter bundle is soul-bound, and so is everything inside it.",
 				"Books drop from endermen and lie in dungeon chests. Combine two of the same level in an anvil for the next level.",

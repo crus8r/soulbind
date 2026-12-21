@@ -115,6 +115,7 @@ public final class OmniItems {
 			attire().component(net.minecraft.core.component.DataComponents.DYED_COLOR, new net.minecraft.world.item.component.DyedItemColor(-10580108, true)));
 	/** A bundle bound to a totem: catches what falls from you when you die. Six uses; mended with bundles. */
 	public static final Item PET_SHELL = register("pet_shell", PetShellItem::new, new Item.Properties().stacksTo(1));
+	public static final Item AMULET = register("amulet", AmuletItem::new, new Item.Properties().stacksTo(1));
 	public static final Item RELIQUARY = register("reliquary", ReliquaryItem::new, new Item.Properties().durability(com.omnispell.player.Reliquary.USES).fireResistant().rarity(net.minecraft.world.item.Rarity.RARE));
 	public static final Item ARCANE_FOCUS = register("arcane_focus", Item::new, new Item.Properties().stacksTo(1));
 	public static final Item FAMILIAR_EGG = register("familiar_egg", com.omnispell.familiar.FamiliarEggItem::new, new Item.Properties().stacksTo(1));
@@ -161,6 +162,7 @@ public final class OmniItems {
 					output.accept(new net.minecraft.world.item.ItemStack(ARCANE_POTION));
 					output.accept(new net.minecraft.world.item.ItemStack(ARCANE_FOCUS));
 					output.accept(new net.minecraft.world.item.ItemStack(RELIQUARY));
+					output.accept(new net.minecraft.world.item.ItemStack(AMULET));
 					output.accept(new net.minecraft.world.item.ItemStack(PET_SHELL));
 					output.accept(new net.minecraft.world.item.ItemStack(WIZARD_HAT));
 					output.accept(new net.minecraft.world.item.ItemStack(WIZARD_ROBE));

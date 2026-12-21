@@ -1,0 +1,123 @@
+package com.omnispell.client.costume;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
+import com.omnispell.Omnispell;
+import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback;
+import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.client.renderer.entity.RenderLayerParent;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.Items;
+
+/**
+ * Draws a costume's 3D pieces on a player: hair, crown, plates, scarf and the rest follow each body part as it moves,
+ * and the cape swings like a vanilla cape (the vanilla one is hidden while a costume is worn).
+ */
+public final class CostumeLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> {
+	private static final ResourceLocation WHITE = Omnispell.id("textures/entity/costume_white.png");
+
+	public CostumeLayer(RenderLayerParent<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> parent) {
+		super(parent);
+	}
+
+	public static void register() {
+		LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
+			if (renderer instanceof PlayerRenderer player) helper.register(new CostumeLayer(player));
+		});
+		CostumeState.registerRendering();
+	}
+
+	@Override
+	public void render(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player, float limbSwing, float limbSwingAmount,
+			float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
+		if (player.isInvisible()) return;
+		String name = CostumeState.worn(player);
+		if (name == null) return;
+		CostumeModels.Model costume = CostumeModels.get(name);
+		PlayerModel<AbstractClientPlayer> model = getParentModel();
+		VertexConsumer out = buffers.getBuffer(RenderType.entityCutoutNoCull(WHITE));
+		int overlay = LivingEntityRenderer.getOverlayCoords(player, 0f);
+		bone(pose, out, light, overlay, model.head, costume.bone("head"));
+		bone(pose, out, light, overlay, model.body, costume.bone("body"));
+		bone(pose, out, light, overlay, model.rightArm, costume.bone("right_arm"));
+		bone(pose, out, light, overlay, model.leftArm, costume.bone("left_arm"));
+		bone(pose, out, light, overlay, model.rightLeg, costume.bone("right_leg"));
+		bone(pose, out, light, overlay, model.leftLeg, costume.bone("left_leg"));
+		CostumeModels.Bone cape = costume.bone("cape");
+		if (cape != null && cape.size() > 0 && !player.getItemBySlot(EquipmentSlot.CHEST).is(Items.ELYTRA)) {
+			pose.pushPose();
+			capePose(pose, player, partialTick);
+			boxes(pose, out, light, overlay, cape);
+			pose.popPose();
+		}
+	}
+
+	private static void bone(PoseStack pose, VertexConsumer out, int light, int overlay, ModelPart part, CostumeModels.Bone bone) {
+		if (bone == null || bone.size() == 0 || !part.visible) return;
+		pose.pushPose();
+		part.translateAndRotate(pose);
+		boxes(pose, out, light, overlay, bone);
+		pose.popPose();
+	}
+
+	/** The vanilla cape's swing (CapeLayer): it trails behind as you move, lifts as you fall, and sways as you walk. */
+	private static void capePose(PoseStack pose, AbstractClientPlayer player, float partialTick) {
+		pose.translate(0f, 0f, 0.125f);
+		double dx = Mth.lerp(partialTick, player.xCloakO, player.xCloak) - Mth.lerp(partialTick, player.xo, player.getX());
+		double dy = Mth.lerp(partialTick, player.yCloakO, player.yCloak) - Mth.lerp(partialTick, player.yo, player.getY());
+		double dz = Mth.lerp(partialTick, player.zCloakO, player.zCloak) - Mth.lerp(partialTick, player.zo, player.getZ());
+		float bodyYaw = Mth.rotLerp(partialTick, player.yBodyRotO, player.yBodyRot);
+		double sin = Mth.sin(bodyYaw * Mth.DEG_TO_RAD);
+		double cos = -Mth.cos(bodyYaw * Mth.DEG_TO_RAD);
+		float lift = Mth.clamp((float) dy * 10f, -6f, 32f);
+		float trail = Mth.clamp((float) (dx * sin + dz * cos) * 100f, 0f, 150f);
+		float sway = Mth.clamp((float) (dx * cos - dz * sin) * 100f, -20f, 20f);
+		float bob = Mth.lerp(partialTick, player.oBob, player.bob);
+		lift += Mth.sin(Mth.lerp(partialTick, player.walkDistO, player.walkDist) * 6f) * 32f * bob;
+		if (player.isCrouching()) lift += 25f;
+		pose.mulPose(Axis.XP.rotationDegrees(6f + trail / 2f + lift));
+		pose.mulPose(Axis.ZP.rotationDegrees(sway / 2f));
+		pose.mulPose(Axis.YP.rotationDegrees(180f - sway / 2f));
+		if (player.isCrouching()) pose.translate(0f, 1.85f / 16f, 1.4f / 16f);
+	}
+
+	private static void boxes(PoseStack pose, VertexConsumer out, int light, int overlay, CostumeModels.Bone bone) {
+		PoseStack.Pose p = pose.last();
+		float[] b = bone.boxes();
+		int[] colors = bone.colors();
+		for (int i = 0; i < colors.length; i++) {
+			float x0 = b[i * 6] / 16f, y0 = b[i * 6 + 1] / 16f, z0 = b[i * 6 + 2] / 16f;
+			float x1 = b[i * 6 + 3] / 16f, y1 = b[i * 6 + 4] / 16f, z1 = b[i * 6 + 5] / 16f;
+			int c = colors[i];
+			// -z (front), +z (back), -x, +x, -y (top), +y (bottom)
+			quad(out, p, c, light, overlay, 0, 0, -1, x0, y0, z0, x1, y0, z0, x1, y1, z0, x0, y1, z0);
+			quad(out, p, c, light, overlay, 0, 0, 1, x1, y0, z1, x0, y0, z1, x0, y1, z1, x1, y1, z1);
+			quad(out, p, c, light, overlay, -1, 0, 0, x0, y0, z1, x0, y0, z0, x0, y1, z0, x0, y1, z1);
+			quad(out, p, c, light, overlay, 1, 0, 0, x1, y0, z0, x1, y0, z1, x1, y1, z1, x1, y1, z0);
+			quad(out, p, c, light, overlay, 0, -1, 0, x0, y0, z1, x1, y0, z1, x1, y0, z0, x0, y0, z0);
+			quad(out, p, c, light, overlay, 0, 1, 0, x0, y1, z0, x1, y1, z0, x1, y1, z1, x0, y1, z1);
+		}
+	}
+
+	private static void quad(VertexConsumer out, PoseStack.Pose p, int color, int light, int overlay, float nx, float ny, float nz,
+			float ax, float ay, float az, float bx, float by, float bz, float cx, float cy, float cz, float dx, float dy, float dz) {
+		vertex(out, p, color, light, overlay, nx, ny, nz, ax, ay, az, 0f, 0f);
+		vertex(out, p, color, light, overlay, nx, ny, nz, bx, by, bz, 1f, 0f);
+		vertex(out, p, color, light, overlay, nx, ny, nz, cx, cy, cz, 1f, 1f);
+		vertex(out, p, color, light, overlay, nx, ny, nz, dx, dy, dz, 0f, 1f);
+	}
+
+	private static void vertex(VertexConsumer out, PoseStack.Pose p, int color, int light, int overlay, float nx, float ny, float nz, float x, float y, float z, float u, float v) {
+		out.addVertex(p, x, y, z).setColor(color).setUv(u, v).setOverlay(overlay).setLight(light).setNormal(p, nx, ny, nz);
+	}
+}

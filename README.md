@@ -158,6 +158,20 @@ carry:
 - Bundles are still experimental in vanilla 1.21.1; the port makes them an ordinary item
   (crafted from string and rabbit hide), since Soul Bind's starter kit comes in one.
 
+### Costumes (Better MC edition)
+
+An **Amulet** (string, five gold nuggets, an amethyst shard) renamed at an anvil to
+**Savior**, **Savior Hooded** or **Ava** and worn in the Accessories necklace slot dresses
+you as that character for everyone who sees you: the costume's skin on the slim model, 3D
+hair, crown, plates and scarf that follow the body as it moves, and a cape that swings like
+a vanilla cape. Armor under a costume still works but isn't drawn. Without Accessories,
+hold the amulet in your off hand.
+
+The costumes are designed in `bmc/tools/costumes` (`savior.py`, `ava.py`): voxels placed
+in each body part's own space, exported as the skin texture plus the 3D pieces
+(`python3 bmc/tools/costumes/build.py`). The same script writes plain skins and capes to
+`bmc/tools/costumes/out/`, for wearing as an ordinary skin and cape without the mod.
+
 `cd bmc && ./gradlew build` makes the jar (JDK 21 or newer);
 `python3 bmc/tools/make_pack.py` builds the pack from `bmc/pack/mods.txt`.
 `./gradlew runClientGameTest` (in `bmc/`, under a virtual display) plays through the same
