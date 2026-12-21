@@ -271,12 +271,13 @@ public class AmuletTest implements FabricClientGameTest {
 					CoreAbilities.everySecond(p);
 					check(p.getMaxHealth() == before + 4, "a Life Shard amulet gives two more hearts (" + before + " -> " + p.getMaxHealth() + ")");
 				});
+				double[] with = {0};
+				server.runOnServer(s -> with[0] = player(s).getMaxHealth());
 				wear(context, server, null);
 				server.runOnServer(s -> {
 					ServerPlayer p = player(s);
-					double with = p.getMaxHealth();
-					CoreAbilities.everySecond(p);
-					check(p.getMaxHealth() == with - 4 && p.getHealth() <= p.getMaxHealth(), "and they go when it comes off");
+					CoreAbilities.everySecond(p); // the game's own once-a-second pass may already have taken them
+					check(p.getMaxHealth() == with[0] - 4 && p.getHealth() <= p.getMaxHealth(), "and they go when it comes off (" + with[0] + " -> " + p.getMaxHealth() + ")");
 				});
 			}
 			if (FabricLoader.getInstance().isModLoaded("deeperdarker")) {
