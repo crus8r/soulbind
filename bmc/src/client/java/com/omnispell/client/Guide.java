@@ -331,7 +331,7 @@ public final class Guide {
 				"It holds six deaths. Mend it with a bundle on an anvil, one use per bundle."));
 		s.put("Amulets and costumes", List.of(
 				"An amulet is made from string, five gold nuggets and an amethyst shard: nuggets either side of the string across the top, a nugget down each side, the shard at the bottom.",
-				"Rename it at an anvil to Savior, Savior Hooded or Ava, and wear it in your necklace slot (the Accessories menu). You are dressed as that character, cape and all, for everyone who sees you. Without the Accessories mod, hold it in your off hand instead.",
+				"Rename it at an anvil to Savior, Dauntless (Savior with his hood up over his helmet) or Ava, and wear it in your necklace slot (the Accessories menu). You are dressed as that character, cape and all, for everyone who sees you. Without the Accessories mod, hold it in your off hand instead.",
 				"Only the look changes: armor worn under a costume still protects you, it just isn't drawn. Take the amulet off to look like yourself again."));
 		s.put("Soul Bind", List.of(
 				"Soul-bound items stay with you when you die, at a cost. Your starter bundle is soul-bound, and so is everything inside it.",

@@ -161,7 +161,7 @@ carry:
 ### Costumes (Better MC edition)
 
 An **Amulet** (string, five gold nuggets, an amethyst shard) renamed at an anvil to
-**Savior**, **Savior Hooded** or **Ava** and worn in the Accessories necklace slot dresses
+**Savior**, **Dauntless** (Savior with his hood up over his helmet) or **Ava** and worn in the Accessories necklace slot dresses
 you as that character for everyone who sees you: the costume's skin on the slim model, 3D
 hair, crown, plates and scarf that follow the body as it moves, and a cape that swings like
 a vanilla cape. Armor under a costume still works but isn't drawn. Without Accessories,

@@ -20,7 +20,7 @@ OUT = os.path.join(HERE, 'out')
 if __name__ == '__main__':
     previews = sys.argv[1] if len(sys.argv) > 1 else None
     os.makedirs(OUT, exist_ok=True)
-    for costume, plain in ((savior.build(), 'Savior'), (savior.build(True), 'Savior_Hooded'), (ava.build(), 'Ava')):
+    for costume, plain in ((savior.build(), 'Savior'), (savior.build(True), 'Dauntless'), (ava.build(), 'Ava')):
         voxel.export(costume, RES, os.path.join(previews, costume.name + '.png') if previews else None)
         voxel.plain_skin(costume).save(os.path.join(OUT, plain + '_skin_slim.png'))
         if costume.name != 'savior_hooded':

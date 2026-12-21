@@ -22,7 +22,7 @@ public class AmuletItem extends Item {
 			tooltip.add(Component.literal(slot ? "Worn at the neck, it dresses you as " : "Held in your off hand, it dresses you as ")
 					.append(stack.getHoverName().getString()).append(".").withStyle(ChatFormatting.LIGHT_PURPLE));
 		} else {
-			tooltip.add(Component.literal("Rename it at an anvil to Savior, Savior Hooded or Ava, then " + (slot ? "wear it in your necklace slot." : "hold it in your off hand."))
+			tooltip.add(Component.literal("Rename it at an anvil to Savior, Dauntless or Ava, then " + (slot ? "wear it in your necklace slot." : "hold it in your off hand."))
 					.withStyle(ChatFormatting.GRAY));
 		}
 	}

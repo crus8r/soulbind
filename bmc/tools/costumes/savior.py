@@ -4,7 +4,8 @@ depth, with fine detail only where the sheet has it.
 A mop of dark brown hair with a cream streak over his left brow, green eyes, a black mask, a thick green scarf, a cream
 chest plate with a gold four-point star, a brown belt with a square steel buckle, stacked cream pauldrons trimmed in
 gold, cream bracers, knee guards and boots over a charcoal undersuit, and a cream cape with a green cross, a gold star
-and a stepped green and gold hem. Savior Hooded wears the hood up.
+and a stepped green and gold hem. Dauntless (the "savior_hooded" costume) is the same man with
+his hood up over his helmet.
 
 Everything is built in half-pixel voxels (2 to a skin pixel): head x -8..7, y -16..-1, z -8..7; body x -8..7, y 0..23,
 z -4..3; right arm x -4..1, left arm x -2..3 (y -4..19, z -4..3); legs x -4..3, y 0..23, z -4..3. -z is the front, +x
@@ -22,7 +23,7 @@ K = {
     # scarf
     'G': '#3f4f38', 'g': '#2c3929', 'q': '#4f6146',
     # cream cloth and armour
-    'O': '#f4dec3', 'C': '#e7c9a8', 'c': '#cfad8b', 'A': '#b5957a',
+    'O': '#f4dec3', 'D': '#eed3b4', 'C': '#e7c9a8', 'c': '#cfad8b', 'A': '#b5957a',
     # gold
     'Z': '#f3c981', 'Y': '#d9a35d', 'y': '#b07d43',
     # undersuit
@@ -155,41 +156,84 @@ def head(c, hooded):
         hair(h, 'back', BACK_T, BACK_S)
 
 
+# The helmet under the hood: black, with a pale plate shaped like his star, a long ray from brow to chin and a short
+# one across the eyes. The black either side of the long ray is the visor.
+PLATE = [
+    '.....CCOccc.....',   # a faceted mask: lit on his right, shaded on his left
+    '.....CCOccc.....',
+    '...CCCCOccccc...',
+    '...CMMCOccMMc...',   # two slanted slits to see through
+    '...CCMMOcMMcc...',
+    '...YCCCOccccy...',   # and it narrows to a gold-edged point at the chin
+    '....YCCOcccy....',
+    '.....YCOccy.....',
+    '......YOcy......',
+    '......YOcy......',
+    '.......Yy.......',
+    '.......Yy.......',
+]
+
+
 def hood(c):
-    """The hood up: a thick cream cowl, stepped at the crown, open at the face, with the fringe in its shadow."""
+    """Dauntless: the hood up over his helmet. A thick cream cowl rising in steps to a peak above the brow, open in a
+    pointed arch round the face, swept back under the jaw, with the green scarf wound over its base where it meets
+    the shoulders. Inside it all is black but the helmet's pale plate."""
     h = c['head']
-    # deep shadow inside, down to the brows
-    art(h, 'front', ['uuuuuuuuuuuuuuuu'] * 5 + ['uukkkkkkkkSSkkuu', 'uukkkkffffSSkkku', 'ufkkkkfFFfSSkkfu'], K)
-    art(h, 'front', ['fFWWeeFFFFeeWWFf'], K, at=(0, 8))
-    for x in range(-10, 10):
+    art(h, 'front', ['MMMMMMMMMMMMMMMM'] * 16, K)
+    for side in ('right', 'left'):
+        art(h, side, ['MMMMMMMMMMMMMMMM'] * 8, K, at=(0, 8))
+    art(h, 'front', PLATE, K, depth=1, at=(0, 4))
+    for x in range(-11, 11):
         for y in range(-18, 0):
-            for z in range(-10, 10):
+            for z in range(-10, 11):
                 if h.inside(x, y, z):
                     continue
-                if (x in (-10, 9)) + (y == -18) + (z in (-10, 9)) >= 2:
+                flare = y >= -4 and z >= -2                   # wider where the scarf goes round
+                lim = 11 if flare else 10
+                if not (-lim <= x < lim and z < lim):
+                    continue
+                if (x in (-lim, lim - 1)) + (y == -18) + (z in (-10, lim - 1)) >= 2:
                     continue                                  # the edges are stepped back
-                if z < -8 and -6 <= x <= 5 and y >= -12:
-                    continue                                  # the opening round the face
-                if y >= -4 and z < 0:
-                    continue                                  # open under the jaw, where the mask and scarf show
-                col = 'O' if y <= -17 else 'C'
                 if z < -8:
-                    col = 'c' if (-7 <= x <= 6 and y >= -13) else 'C'   # the rim round the face
+                    half = 3 if y < -10 else 5 if y < -8 else 6
+                    if y >= -12 and -half <= x < half:
+                        continue                              # the opening: a pointed arch
+                    if y >= -4:
+                        continue
+                if y >= -4 and z < (-6 if y < -2 else -3):
+                    continue                                  # swept back under the jaw
+                col = 'O' if y <= -17 else 'C'
+                if y > -17:
+                    back = z == lim - 1
+                    side = x in (-lim, lim - 1)
+                    if back and x in (-1, 0):
+                        col = 'c'                                 # the seam down the back
+                    elif back and x in (-7, -6, 5, 6):
+                        col = 'D'                                 # folds either side of it
+                    elif side and z in (-3, -2, 3, 4):
+                        col = 'D'
+                    if y >= -7:
+                        col = 'c'                                 # in the scarf's shadow
+                    if z < -8 and y >= -14 and y > -17:
+                        half = 3 if y < -10 else 5 if y < -8 else 6
+                        rim = 4 if y < -12 else half + 1
+                        if -rim <= x < rim:
+                            col = 'Y'                             # gold edging round the opening
+                if y >= -5:                                   # the scarf, wound over the bottom of the hood
+                    col = 'q' if y == -5 else 'G' if y < -1 else 'g'
                 h.set(x, y, z, K[col])
-    # the crown of the hood: a second step
+    # the hood hangs forward over the brow
     for x in range(-6, 6):
-        for z in range(-6, 8):
-            for y in (-20, -19):
-                h.set(x, y, z, K['O'] if y == -20 else K['C'])
-    # and it drapes wider over the shoulders at the back
-    for x in range(-11, 11):
-        for z in range(2, 11):
-            for y in (-3, -2, -1):
-                if h.inside(x, y, z) or (x in (-11, 10) and z == 10):
-                    continue
-                if -10 <= x <= 9 and z <= 9:
-                    continue
-                h.set(x, y, z, K['C'] if y < -1 else K['c'])
+        for y in range(-17, -12):
+            if y == -13 and -3 <= x < 3:
+                continue
+            h.set(x, y, -11, K['O'] if y == -17 else K['C'])
+    # and rises in steps to a peak above it
+    for (x0, x1), (z0, z1), y in (((-7, 6), (-10, 6), -19), ((-4, 3), (-11, 2), -21), ((-2, 1), (-11, -3), -23)):
+        for x in range(x0, x1 + 1):
+            for z in range(z0, z1 + 1):
+                h.set(x, y - 1, z, K['O'])
+                h.set(x, y, z, K['C'])
 
 
 # ---------------------------------------------------------------------- body

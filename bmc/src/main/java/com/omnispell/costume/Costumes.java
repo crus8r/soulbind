@@ -26,7 +26,7 @@ public final class Costumes {
 		String n = name.trim().toLowerCase(Locale.ROOT).replaceAll("\\s+", " ");
 		return switch (n) {
 			case "savior" -> "savior";
-			case "savior hooded", "hooded savior" -> "savior_hooded";
+			case "dauntless", "savior hooded", "hooded savior" -> "savior_hooded";
 			case "ava" -> "ava";
 			default -> null;
 		};

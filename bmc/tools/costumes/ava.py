@@ -8,8 +8,8 @@ gold filigree, quilted purple sleeves with steel and gold bracers, purple skirt 
 gold-cuffed boots, and a long purple cape under a short capelet.
 
 Coordinates are in half-pixel voxels; see savior.py for the boxes. Most shapes are whole-pixel cubes (2 voxels). The
-costume is then upsampled to quarter-pixel voxels and details() adds the few things finer than that: her eyes and
-mouth, the ring on her scarf, and the carving on the crown's ornament."""
+costume is then upsampled to quarter-pixel voxels and details() adds the few things finer than that: the ring on
+her scarf and the carving on the crown's ornament."""
 from voxel import Costume, art, ring, slab, hashed
 
 K = {
@@ -17,7 +17,7 @@ K = {
     'k': '#16121b', 'h': '#231d2a', 'i': '#352c40',
     'b': '#d3ab7b', 'B': '#e3bf8f', 'N': '#f2d8ae',
     # face and glasses
-    'F': '#e8ab85', 'f': '#d09272', 'n': '#b6765a',
+    'F': '#e8ab85', 'f': '#d99b79', 'L': '#f1b995', 'r': '#e69d84',
     'X': '#131017', 'W': '#f3effa', 'w': '#cfc6e0', 'P': '#8f33cc', 'p': '#4d1378', 'Q': '#c184ee',
     # purple cloth: lit, main, shade, deep
     'R': '#8a2bb2', 'V': '#6c1792', 'v': '#4f1070', 'u': '#370b4f',
@@ -35,17 +35,17 @@ FACE = [
     'hhhhhhhhhhhhhhhh',
     'hhhhhhhhhhhhhhhh',
     'hhhhhhhhffffffff',   # the forehead, in the fringe's shadow
-    'hhhhhhffFFFFFFFF',
-    'ffffFFFFFFFFFFFF',
-    'FFFFFFFFFFFFFFFF',
-    'FFWWPPFFFFPPWWFF',   # eyes: white outside, purple inside (details() refines them)
+    'hhhhhhffFFFLLFFF',
+    'ffffFFFFLLLLFFFf',
+    'fFFFFFFLLFFFFFFf',
+    'FFWWPPFLLFPPWWFF',   # eyes: white outside, purple inside
+    'FFWWPPFLLFPPWWFF',
     'FFWWPPFFFFPPWWFF',
-    'FFwwPPFFFFPPwwFF',
-    'FFFFFFFFFFFFFFFF',
-    'FFFFFFFFFFFFFFFF',
-    'FFFFFFFFFFFFFFFF',
-    'FFFFFFFFFFFFFFFF',
     'fFFFFFFFFFFFFFFf',
+    'fFrrFFFLLFFFrrFf',   # a little colour in the cheeks, light on the nose
+    'fFrrFFFFFFFFrrFf',
+    'ffFFFFFFFFFFFFff',
+    'fffFFFFFFFFFFfff',   # the jaw in shade
 ]
 # square frames, half a pixel proud of the face, with a bridge and an arm back to each ear
 GLASSES = [
@@ -134,7 +134,7 @@ def head(c):
     h = c['head']
     h.base(K['h'])
     art(h, 'front', FACE, K)
-    rows = ['FFFFFFhhhhhhhhhh'] * 8
+    rows = ['FFFFFFhhhhhhhhhh'] * 3 + ['FFFFffhhhhhhhhhh'] * 3 + ['FFffffhhhhhhhhhh'] * 2
     art(h, 'right', rows, K, at=(0, 8))
     art(h, 'left', [r[::-1] for r in rows], K, at=(0, 8))
     art(h, 'front', GLASSES, K, depth=1, at=(0, 7))
@@ -386,14 +386,6 @@ def cape(c):
 
 # ---------------------------------------------------------------------- finer details, at quarter-pixel voxels
 
-EYE = [                      # her right eye, as you face her; the other is its mirror
-    'WWWWQPPP',
-    'WWWWPPpP',
-    'WWWWPPpP',
-    'WWWWPPpP',
-    'wwwwPPPP',
-    'wwwwPPPP',
-]
 CLASP = [
     '...ZZZZ...',
     '.ZZ....ZZ.',
@@ -418,9 +410,6 @@ KNOT = [
 
 def details(c):
     h, b = c['head'], c['body']
-    art(h, 'front', EYE, K, at=(4, 16))
-    art(h, 'front', [r[::-1] for r in EYE], K, at=(20, 16))
-    art(h, 'front', ['nnnn'], K, at=(14, 26))
 
     def proud(bone, rows, x0, y0):
         # stand each cell one quarter-pixel proud of whatever is there

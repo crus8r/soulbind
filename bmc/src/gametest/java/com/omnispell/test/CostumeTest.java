@@ -22,7 +22,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /**
- * Costumes: an amulet renamed Savior, Savior Hooded or Ava, worn in the necklace slot (Accessories) or held in the
+ * Costumes: an amulet renamed Savior, Dauntless or Ava, worn in the necklace slot (Accessories) or held in the
  * off hand, dresses the player as that character. Takes screenshots from the front, side and back of each.
  */
 public class CostumeTest implements FabricClientGameTest {
@@ -123,7 +123,7 @@ public class CostumeTest implements FabricClientGameTest {
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
-		check(Costumes.byName("Savior").equals("savior") && Costumes.byName("  AVA ").equals("ava") && Costumes.byName("savior   hooded").equals("savior_hooded")
+		check(Costumes.byName("Savior").equals("savior") && Costumes.byName("  AVA ").equals("ava") && Costumes.byName("savior   hooded").equals("savior_hooded") && Costumes.byName("dauntless").equals("savior_hooded")
 				&& Costumes.byName("Bob") == null, "amulet names match the costumes whatever the case");
 		if (!hooked) {
 			hooked = true;
@@ -157,7 +157,7 @@ public class CostumeTest implements FabricClientGameTest {
 				p.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
 			});
 			context.waitTicks(40);
-			String[][] costumes = {{"Savior", "savior"}, {"Savior Hooded", "savior_hooded"}, {"Ava", "ava"}};
+			String[][] costumes = {{"Savior", "savior"}, {"Dauntless", "savior_hooded"}, {"Ava", "ava"}};
 			for (String[] costume : costumes) {
 				String where = server.computeOnServer(s -> wear(player(s), amulet(costume[0])));
 				check(!where.equals("nowhere"), "an amulet named " + costume[0] + " can be worn (" + where + ")");
