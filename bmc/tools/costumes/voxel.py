@@ -58,6 +58,8 @@ class Bone:
         self.name = name
         self.r = r
         self.vox = {}
+        self.tag = None    # the group pieces set now belong to (see group), written out as a bone of their own
+        self.tags = {}
         if name in PARTS:
             (x0, y0, z0), (w, h, d), uv, off = parts(r)[name]
             self.x0, self.y0, self.z0, self.w, self.h, self.d = x0, y0, z0, w, h, d
@@ -88,8 +90,26 @@ class Bone:
     def set(self, x, y, z, color):
         if color is None:
             self.vox.pop((x, y, z), None)
+            self.tags.pop((x, y, z), None)
         else:
             self.vox[(x, y, z)] = rgb(color) if not callable(color) else rgb(color(x, y, z))
+            if self.tag:
+                self.tags[(x, y, z)] = self.tag
+            else:
+                self.tags.pop((x, y, z), None)
+
+    def group(self, tag):
+        """with bone.group('hair'): ... — the pieces set inside are written out apart from the rest of the bone, so the
+        game can leave them off (the hair or hood, to wear a real hat)."""
+        bone = self
+
+        class _Group:
+            def __enter__(self):
+                self.was, bone.tag = bone.tag, tag
+
+            def __exit__(self, *a):
+                bone.tag = self.was
+        return _Group()
 
     def fill(self, xs, ys, zs, color):
         """Inclusive ranges (a, b) or single ints. color may be a function (x, y, z) -> colour, or None to clear."""
@@ -158,6 +178,8 @@ class Costume:
                             if inside and not any(nb.edge(*p)):
                                 continue
                             nb.vox[p] = col
+                            if (x, y, z) in b.tags:
+                                nb.tags[p] = b.tags[(x, y, z)]
         return out
 
     def __getitem__(self, k):
@@ -203,7 +225,14 @@ class Costume:
         [direction, x0, y0, z0, x1, y1, z1, rgb] with direction 0..5 = -z, +z, -x, +x, -y, +y (one of the three spans is flat)."""
         out = {}
         for name, b in self.bones.items():
-            out[name] = faces(b)
+            groups = sorted(set(b.tags.values()))
+            if not groups:
+                out[name] = faces(b)
+                continue
+            # Each group stands alone, so either can be drawn without the other and show no holes.
+            out[name] = faces(b, lambda p: p not in b.tags)
+            for g in groups:
+                out[g] = faces(b, lambda p, g=g: b.tags.get(p) == g)
         return out
 
     def count(self):
@@ -228,9 +257,11 @@ class Costume:
 DIRS = [(0, 0, -1), (0, 0, 1), (-1, 0, 0), (1, 0, 0), (0, -1, 0), (0, 1, 0)]
 
 
-def faces(b):
+def faces(b, only=None):
     """The exposed faces of a bone's extra voxels (not against another voxel or the part's own box), greedily merged."""
     ex = b.extras()
+    if only:
+        ex = {p: c for p, c in ex.items() if only(p)}
     planes = {}
     for (x, y, z), c in ex.items():
         for d, (nx, ny, nz) in enumerate(DIRS):
@@ -353,6 +384,8 @@ def export(costume, res_dir, preview_path=None):
     os.makedirs(tex, exist_ok=True)
     os.makedirs(geo, exist_ok=True)
     costume.skin().save(os.path.join(tex, costume.name + '.png'))
+    flat_skin(costume).save(os.path.join(tex, costume.name + '_flat.png'))
+    flat_skin(costume, hair=False).save(os.path.join(tex, costume.name + '_flat_bare.png'))
     with open(os.path.join(geo, costume.name + '.json'), 'w') as f:
         json.dump({'scale': 1 / costume.r, 'faces': costume.geometry()}, f, separators=(',', ':'))
     if preview_path:
@@ -419,6 +452,43 @@ def plain_skin(costume):
         px[u, v] = c + (255,)
     for (u, v), c in _down(lambda u, v: over.get((u, v)), 64, 64, R).items():
         px[u, v] = c + (255,)
+    return img
+
+
+def flat_skin(costume, hair=True, depth=3):
+    """The costume pressed flat, at the skin's own resolution, for a part that is switched off so armor can sit on it:
+    the box surfaces as they are, and on the outer layer what each spot of the body shows from outside, as far as
+    `depth` skin pixels out. Without `hair`, the hair and hood are left off the head."""
+    R = costume.r
+    img = costume.skin().copy()
+    px = img.load()
+    for name, (u0, v0) in OVERLAY_UV.items():
+        b = costume.bones[name]
+        ex = {p: c for p, c in b.extras().items() if hair or b.tags.get(p) != 'hair'}
+        u0, v0 = u0 * R, v0 * R
+        w, h, d = b.w, b.h, b.d
+
+        def seen(p, dx, dy, dz):
+            for k in range(depth * R, 0, -1):
+                c = ex.get((p[0] + dx * k, p[1] + dy * k, p[2] + dz * k))
+                if c is not None:
+                    return c
+            return None
+
+        def put(u, v, c):
+            if c is not None:
+                px[u, v] = tuple(c[:3]) + (255,)
+        for j in range(h):
+            y = b.y0 + j
+            for i in range(w):
+                put(u0 + d + i, v0 + d + j, seen((b.x0 + i, y, b.z0), 0, 0, -1))
+                put(u0 + 2 * d + w + i, v0 + d + j, seen((b.x1 - i, y, b.z1), 0, 0, 1))
+            for k in range(d):
+                put(u0 + k, v0 + d + j, seen((b.x0, y, b.z1 - k), -1, 0, 0))
+                put(u0 + d + w + k, v0 + d + j, seen((b.x1, y, b.z0 + k), 1, 0, 0))
+        for i in range(w):
+            for k in range(d):
+                put(u0 + d + i, v0 + k, seen((b.x0 + i, b.y0, b.z1 - k), 0, -1, 0))
     return img
 
 

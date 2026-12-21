@@ -148,7 +148,8 @@ def head(c, hooded):
         art(h, side, rows if side == 'right' else [r[::-1] for r in rows], K, at=(0, 8))
     if hooded:
         hood(c)
-    else:
+        return
+    with h.group('hair'):
         hair(h, 'top', TOP_T, TOP_S, at=(-1, -1))
         hair(h, 'front', FRINGE_T, FRINGE_S)
         hair(h, 'right', RIGHT_T, RIGHT_S, at=(-1, 0))
@@ -192,45 +193,46 @@ def hood(c):
             return False
         return True
 
-    for x in range(-11, 11):
-        for y in range(-19, 0):
-            for z in range(-11, 11):
-                if h.inside(x, y, z):
-                    continue
-                band = y >= -4                                    # the scarf's rows
-                lim = 11 if band and z >= -4 else 10
-                if not (-lim <= x < lim and -10 <= z < lim and y >= -18):
-                    continue
-                # stepped back along every edge, and twice over the crown, so it reads as cloth over a head
-                ex = min(x + lim, lim - 1 - x)
-                ey = y + 18
-                ez = min(z + 10, lim - 1 - z)
-                if ex + ey < 3 or ey + ez < 3 or ex + ez < 2:
-                    continue
-                if z < -8:
-                    if opening(x, y):
+    with h.group('hair'):
+        for x in range(-11, 11):
+            for y in range(-19, 0):
+                for z in range(-11, 11):
+                    if h.inside(x, y, z):
                         continue
+                    band = y >= -4                                    # the scarf's rows
+                    lim = 11 if band and z >= -4 else 10
+                    if not (-lim <= x < lim and -10 <= z < lim and y >= -18):
+                        continue
+                    # stepped back along every edge, and twice over the crown, so it reads as cloth over a head
+                    ex = min(x + lim, lim - 1 - x)
+                    ey = y + 18
+                    ez = min(z + 10, lim - 1 - z)
+                    if ex + ey < 3 or ey + ez < 3 or ex + ez < 2:
+                        continue
+                    if z < -8:
+                        if opening(x, y):
+                            continue
+                        if band:
+                            continue
+                    if band and z < (-7 if y < -2 else -4):
+                        continue                                      # swept back under the jaw
+                    col = 'C'
+                    if ey <= 1 or (ex + ey < 5 and ey < 4):
+                        col = 'O'                                     # lit from above
+                    if z == lim - 1 and x in (-1, 0):
+                        col = 'c'                                     # the seam down the back
+                    if y >= -7:
+                        col = 'c'                                     # in the scarf's shadow
+                    if z < -8 and (opening(x - 1, y) or opening(x + 1, y) or opening(x, y + 1)):
+                        col = 'O'                                     # the rim catches the light
                     if band:
-                        continue
-                if band and z < (-7 if y < -2 else -4):
-                    continue                                      # swept back under the jaw
-                col = 'C'
-                if ey <= 1 or (ex + ey < 5 and ey < 4):
-                    col = 'O'                                     # lit from above
-                if z == lim - 1 and x in (-1, 0):
-                    col = 'c'                                     # the seam down the back
-                if y >= -7:
-                    col = 'c'                                     # in the scarf's shadow
-                if z < -8 and (opening(x - 1, y) or opening(x + 1, y) or opening(x, y + 1)):
-                    col = 'O'                                     # the rim catches the light
-                if band:
-                    col = 'q' if y == -4 else 'G' if y < -1 else 'g'
-                h.set(x, y, z, K[col])
-    # slack cloth hanging down the back
-    for z, (x0, x1), (y0, y1) in ((10, (-5, 4), (-15, -6)), (11, (-4, 3), (-13, -6)), (12, (-2, 1), (-11, -7))):
-        for x in range(x0, x1 + 1):
-            for y in range(y0, y1 + 1):
-                h.set(x, y, z, K['c' if y == y1 else 'C'])
+                        col = 'q' if y == -4 else 'G' if y < -1 else 'g'
+                    h.set(x, y, z, K[col])
+        # slack cloth hanging down the back
+        for z, (x0, x1), (y0, y1) in ((10, (-5, 4), (-15, -6)), (11, (-4, 3), (-13, -6)), (12, (-2, 1), (-11, -7))):
+            for x in range(x0, x1 + 1):
+                for y in range(y0, y1 + 1):
+                    h.set(x, y, z, K['c' if y == y1 else 'C'])
 
 
 # ---------------------------------------------------------------------- body

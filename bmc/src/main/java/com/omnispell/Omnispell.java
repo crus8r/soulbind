@@ -144,6 +144,8 @@ public class Omnispell implements ModInitializer {
 				case "save" -> SpellCrafting.savePending(player);
 				case "discard" -> SpellCrafting.discardPending(player);
 				case "forget" -> SpellCrafting.forget(player, payload.arg());
+				case "forget_word" -> SpellCrafting.forgetWord(player, payload.arg());
+				case "costume_part" -> com.omnispell.costume.Costumes.toggle(player, payload.arg());
 				case "equip" -> SpellCrafting.equip(player, payload.arg());
 				case "rename" -> SpellCrafting.rename(player, payload.arg());
 				case "archive" -> SpellCrafting.archive(player, payload.arg());
@@ -222,20 +224,20 @@ public class Omnispell implements ModInitializer {
 			if (!(player instanceof ServerPlayer serverPlayer)) return net.minecraft.world.InteractionResult.SUCCESS;
 			net.minecraft.server.level.ServerLevel serverLevel = ((net.minecraft.server.level.ServerLevel) serverPlayer.level());
 			if (!PlayerStore.get(serverPlayer).bosses.contains("ender_dragon")) {
-				serverPlayer.omni$sendOverlayMessage(net.minecraft.network.chat.Component.literal("The egg is silent. Its mother still lives in your memory."));
+				serverPlayer.omni$sendOverlayMessage(net.minecraft.network.chat.Component.literal("Slay the Ender Dragon first."));
 				return net.minecraft.world.InteractionResult.SUCCESS;
 			}
 			for (net.minecraft.world.entity.Entity e : serverLevel.getAllEntities()) {
 				com.omnispell.boss.BossDef def = com.omnispell.boss.Bosses.defOf(e);
 				if (def != null && def.id.equals("razza") && e.isAlive()) {
-					serverPlayer.omni$sendOverlayMessage(net.minecraft.network.chat.Component.literal("He is already here."));
+					serverPlayer.omni$sendOverlayMessage(net.minecraft.network.chat.Component.literal("Razza is already here."));
 					return net.minecraft.world.InteractionResult.SUCCESS;
 				}
 			}
 			net.minecraft.world.phys.Vec3 at = net.minecraft.world.phys.Vec3.atBottomCenterOf(hit.getBlockPos().above(2));
 			com.omnispell.boss.Bosses.spawn(serverLevel, at, com.omnispell.boss.BossDef.ALL.get("razza"));
 			for (ServerPlayer other : serverLevel.players()) {
-				other.sendSystemMessage(net.minecraft.network.chat.Component.literal("The seals break. Razza, the Unbound, has been called to account.").withStyle(net.minecraft.ChatFormatting.DARK_PURPLE));
+				other.sendSystemMessage(net.minecraft.network.chat.Component.literal("The seals break. Razza, the Unbound, is loose.").withStyle(net.minecraft.ChatFormatting.DARK_PURPLE));
 			}
 			return net.minecraft.world.InteractionResult.SUCCESS;
 		});

@@ -115,7 +115,7 @@ public class ForestPortalBlock extends Block {
 		if (!inForest && level.dimension() != Level.OVERWORLD) return;
 		ServerLevel target = level.getServer().getLevel(inForest ? Level.OVERWORLD : Realms.FOREST);
 		if (target == null) {
-			player.omni$sendOverlayMessage(Component.literal("The forest does not answer. (The realm is missing from this world.)").withStyle(ChatFormatting.RED));
+			player.omni$sendOverlayMessage(Component.literal("The Enchanted Forest is missing from this world.").withStyle(ChatFormatting.RED));
 			player.setPortalCooldown();
 			return;
 		}

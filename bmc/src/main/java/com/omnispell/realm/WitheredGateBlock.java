@@ -63,7 +63,7 @@ public class WitheredGateBlock extends Block {
 			level.setBlockAndUpdate(pos, OmniItems.FOREST_GATE.defaultBlockState());
 			server.sendParticles(ParticleTypes.END_ROD, pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, 40, 0.4, 0.6, 0.4, 0.05);
 			level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1.2f, 0.8f);
-			player.omni$sendOverlayMessage(Component.literal("The gate wakes. The Enchanted Forest is open to you.").withStyle(ChatFormatting.GREEN));
+			player.omni$sendOverlayMessage(Component.literal("The gate wakes. Use it with an empty hand to cross.").withStyle(ChatFormatting.GREEN));
 		} else {
 			level.setBlockAndUpdate(pos, mended);
 			level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.0f, 1.0f);

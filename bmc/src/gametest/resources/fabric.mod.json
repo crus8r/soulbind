@@ -12,7 +12,8 @@
 			"com.omnispell.test.OmnispellClientTest",
 			"com.omnispell.test.WorldgenTest",
 			"com.omnispell.test.CostumeTest",
-			"com.omnispell.test.AmuletTest"
+			"com.omnispell.test.AmuletTest",
+			"com.omnispell.test.BookTest"
 		]
 	},
 	"depends": {

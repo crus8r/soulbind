@@ -123,6 +123,7 @@ public class WordScrollItem extends Item {
 			return InteractionResult.SUCCESS;
 		}
 		data.words.add(word.id);
+		data.dropped.remove(word.id);
 		finishReading(serverPlayer, stack, Component.literal("Learned " + word.spelling + " (" + word.shortName() + ", " + word.type + ").").withStyle(ChatFormatting.LIGHT_PURPLE));
 		return InteractionResult.SUCCESS;
 	}

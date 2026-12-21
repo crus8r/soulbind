@@ -14,6 +14,7 @@ import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+import com.omnispell.costume.Costumes;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -47,12 +48,34 @@ public final class CostumeLayer extends RenderLayer<AbstractClientPlayer, Player
 		PlayerModel<AbstractClientPlayer> model = getParentModel();
 		VertexConsumer out = buffers.getBuffer(RenderType.entityCutoutNoCull(WHITE));
 		int overlay = LivingEntityRenderer.getOverlayCoords(player, 0f);
-		bone(pose, out, light, overlay, model.head, costume.bone("head"));
-		bone(pose, out, light, overlay, model.body, costume.bone("body"));
-		bone(pose, out, light, overlay, model.rightArm, costume.bone("right_arm"));
-		bone(pose, out, light, overlay, model.leftArm, costume.bone("left_arm"));
-		bone(pose, out, light, overlay, model.rightLeg, costume.bone("right_leg"));
-		bone(pose, out, light, overlay, model.leftLeg, costume.bone("left_leg"));
+		int off = CostumeState.off(player);
+		boolean head = (off & Costumes.HEAD) == 0, chest = (off & Costumes.CHEST) == 0, legs = (off & Costumes.LEGS) == 0;
+		if (!head || !chest || !legs) {
+			// The parts left off, hidden while the costume's skin was drawn: the same outfit pressed flat, for armor to sit on.
+			VertexConsumer skin = buffers.getBuffer(RenderType.entityTranslucent(CostumeState.flat(name, (off & Costumes.HAIR) == 0)));
+			if (!head) flat(pose, skin, light, overlay, model.head, model.hat);
+			if (!chest) {
+				flat(pose, skin, light, overlay, model.body, model.jacket);
+				flat(pose, skin, light, overlay, model.rightArm, model.rightSleeve);
+				flat(pose, skin, light, overlay, model.leftArm, model.leftSleeve);
+			}
+			if (!legs) {
+				flat(pose, skin, light, overlay, model.rightLeg, model.rightPants);
+				flat(pose, skin, light, overlay, model.leftLeg, model.leftPants);
+			}
+			out = buffers.getBuffer(RenderType.entityCutoutNoCull(WHITE));
+		}
+		if ((off & Costumes.HAIR) == 0) bone(pose, out, light, overlay, model.head, costume.bone("hair"));
+		if (head) bone(pose, out, light, overlay, model.head, costume.bone("head"));
+		if (chest) {
+			bone(pose, out, light, overlay, model.body, costume.bone("body"));
+			bone(pose, out, light, overlay, model.rightArm, costume.bone("right_arm"));
+			bone(pose, out, light, overlay, model.leftArm, costume.bone("left_arm"));
+		}
+		if (legs) {
+			bone(pose, out, light, overlay, model.rightLeg, costume.bone("right_leg"));
+			bone(pose, out, light, overlay, model.leftLeg, costume.bone("left_leg"));
+		}
 		CostumeModels.Bone cape = costume.bone("cape");
 		if (cape != null && cape.size() > 0 && !player.getItemBySlot(EquipmentSlot.CHEST).is(Items.ELYTRA)) {
 			pose.pushPose();
@@ -60,6 +83,15 @@ public final class CostumeLayer extends RenderLayer<AbstractClientPlayer, Player
 			boxes(pose, out, light, overlay, cape);
 			pose.popPose();
 		}
+	}
+
+	/** Draws a part the costume's skin left out, and its outer layer, from the flat outfit. */
+	private static void flat(PoseStack pose, VertexConsumer skin, int light, int overlay, ModelPart part, ModelPart outer) {
+		part.visible = true;
+		part.render(pose, skin, light, overlay);
+		outer.copyFrom(part);
+		outer.visible = true;
+		outer.render(pose, skin, light, overlay);
 	}
 
 	private static void bone(PoseStack pose, VertexConsumer out, int light, int overlay, ModelPart part, CostumeModels.Bone bone) {

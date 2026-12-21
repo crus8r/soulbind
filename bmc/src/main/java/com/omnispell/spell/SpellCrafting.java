@@ -485,7 +485,7 @@ public final class SpellCrafting {
 		PlayerStore.syncState(player);
 		PlayerStore.syncVitals(player);
 		player.level().playSound(null, player.blockPosition(), SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 1.0f, stable ? 1.0f : 0.6f);
-		tell(player, true, stable ? "Spell complete! Save it to your spellbook or discard it."
+		tell(player, true, stable ? "Spell crafted. Save it or discard it."
 				: "The Oracle could not be reached. This spell is unstable: it works, and you can forget it and craft it again once the Oracle is back.");
 	}
 
@@ -562,10 +562,7 @@ public final class SpellCrafting {
 			tell(player, false, "You already have a folder called " + name + ".");
 			return;
 		}
-		if (data.folders.size() >= MAX_FOLDERS) {
-			tell(player, false, "You can keep at most " + MAX_FOLDERS + " folders.");
-			return;
-		}
+		if (data.folders.size() >= MAX_FOLDERS) return; // the book greys the + out
 		data.folders.add(new PlayerData.Folder(name, false));
 		folderChanged(player, "Folder " + name + " made.");
 	}
@@ -578,10 +575,7 @@ public final class SpellCrafting {
 		PlayerData.Folder folder = data.folder(arg.substring(0, bar));
 		String name = folderName(arg.substring(bar + 1));
 		if (folder == null || name.isEmpty()) return;
-		if (folder.name.equals("Archive")) {
-			tell(player, false, "The Archive keeps its name. Make a new folder for anything else.");
-			return;
-		}
+		if (folder.name.equals("Archive")) return;
 		PlayerData.Folder clash = data.folder(name);
 		if (clash != null && clash != folder) {
 			tell(player, false, "You already have a folder called " + name + ".");
@@ -605,10 +599,7 @@ public final class SpellCrafting {
 		PlayerData data = PlayerStore.get(player);
 		PlayerData.Folder folder = data.folder(name);
 		if (folder == null) return;
-		if (folder.name.equals("Archive")) {
-			tell(player, false, "The Archive always stays. Move spells out of it instead.");
-			return;
-		}
+		if (folder.name.equals("Archive")) return;
 		for (Spell spell : data.spells) if (folder.name.equalsIgnoreCase(spell.folder)) spell.folder = null;
 		data.folders.remove(folder);
 		folderChanged(player, "Folder " + folder.name + " removed. Its spells are back in the main list.");
@@ -673,13 +664,21 @@ public final class SpellCrafting {
 		}
 	}
 
+	/** Strikes a word from the dictionary. Spells already made with it keep working; a scroll can teach it again. */
+	public static void forgetWord(ServerPlayer player, String wordId) {
+		PlayerData data = PlayerStore.get(player);
+		com.omnispell.data.Word word = WordBank.word(wordId);
+		if (word == null || !data.words.remove(wordId)) return;
+		data.dropped.add(wordId);
+		PlayerStore.save(player);
+		PlayerStore.syncState(player);
+		tell(player, true, "Forgot " + word.spelling + " (" + word.shortName() + ").");
+	}
+
 	/** "slot:spellId" — puts a spellbook spell on the held wand; an empty id clears the slot. */
 	public static void equip(ServerPlayer player, String arg) {
 		ItemStack wand = WandItem.heldWand(player);
-		if (wand.isEmpty()) {
-			tell(player, false, "Hold a wand in either hand to change its spells.");
-			return;
-		}
+		if (wand.isEmpty()) return; // the book says there is no wand in hand
 		int colon = arg.indexOf(':');
 		if (colon < 0) return;
 		int slot;

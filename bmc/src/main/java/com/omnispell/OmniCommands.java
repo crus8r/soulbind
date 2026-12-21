@@ -69,6 +69,7 @@ public final class OmniCommands {
 							for (Word word : WordBank.words()) {
 								if (!word.excluded) data.words.add(word.id);
 							}
+							data.dropped.clear();
 							changed(player);
 							ctx.getSource().sendSuccess(() -> Component.literal("You now know every word."), false);
 							return 1;
@@ -81,6 +82,7 @@ public final class OmniCommands {
 								// Operators may also give the moderator-only words, such as Infinity.
 								if (word.id.equalsIgnoreCase(name) || word.english.equalsIgnoreCase(name) || word.shortName().equalsIgnoreCase(name) || word.spelling.equalsIgnoreCase(name)) {
 									PlayerStore.get(player).words.add(word.id);
+									PlayerStore.get(player).dropped.remove(word.id);
 									learned++;
 								}
 							}

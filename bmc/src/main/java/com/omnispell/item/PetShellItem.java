@@ -64,7 +64,7 @@ public class PetShellItem extends Item {
 		if (!stack.is(OmniItems.PET_SHELL)) return InteractionResult.PASS;
 		if (!(user instanceof ServerPlayer player)) return InteractionResult.SUCCESS;
 		if (full(stack)) {
-			player.omni$sendOverlayMessage(Component.literal("This shell is already home to something. Use it on the ground to let it out."));
+			player.omni$sendOverlayMessage(Component.literal("This shell is full. Use it on the ground to let it out."));
 			return InteractionResult.SUCCESS;
 		}
 		if (!(entity instanceof LivingEntity living) || !living.isAlive() || !tamedBy(player, entity)) {

@@ -96,14 +96,14 @@ public final class Summoning {
 	/** Summons a waypoint at a spot. A summoned waypoint you already have elsewhere is taken back first. */
 	public static void summon(ServerPlayer player, ServerLevel level, BlockPos at) {
 		if (level.dimension() == Level.END) {
-			player.omni$sendOverlayMessage(Component.literal("The End will not hold a waypoint.").withStyle(ChatFormatting.RED));
+			player.omni$sendOverlayMessage(Component.literal("Waypoints cannot be placed in the End.").withStyle(ChatFormatting.RED));
 			return;
 		}
 		PlayerData data = PlayerStore.get(player);
 		boolean free = player.getAbilities().instabuild;
 		long now = time(player);
 		if (!free && now < data.summonReady) {
-			player.omni$sendOverlayMessage(Component.literal("The egg stirs again in " + Math.max(1, (data.summonReady - now + 19) / 20) + "s.").withStyle(ChatFormatting.GRAY));
+			player.omni$sendOverlayMessage(Component.literal("The egg is ready again in " + Math.max(1, (data.summonReady - now + 19) / 20) + "s.").withStyle(ChatFormatting.GRAY));
 			return;
 		}
 		if (!level.getBlockState(at).canBeReplaced() || !level.getFluidState(at).isEmpty()) {
@@ -122,7 +122,7 @@ public final class Summoning {
 		data.summonReady = now + COOLDOWN_TICKS;
 		level.sendParticles(ParticleTypes.REVERSE_PORTAL, at.getX() + 0.5, at.getY() + 0.8, at.getZ() + 0.5, 40, 0.3, 0.5, 0.3, 0.05);
 		level.playSound(null, at, SoundEvents.END_PORTAL_FRAME_FILL, SoundSource.PLAYERS, 0.9f, 1.3f);
-		player.omni$sendOverlayMessage(Component.literal("A waypoint answers the egg. Use it to choose where it goes.").withStyle(ChatFormatting.LIGHT_PURPLE));
+		player.omni$sendOverlayMessage(Component.literal("Waypoint summoned. Use it to choose where it goes.").withStyle(ChatFormatting.LIGHT_PURPLE));
 		PlayerStore.syncVitals(player);
 	}
 
@@ -151,7 +151,7 @@ public final class Summoning {
 	public static void dismiss(ServerPlayer player, ServerLevel level, BlockPos pos) {
 		BlockState state = level.getBlockState(pos);
 		if (state.getValue(SummonedWaypointBlock.REALM) > 0) {
-			player.omni$sendOverlayMessage(Component.literal("An open way cannot be called back. It closes on its own.").withStyle(ChatFormatting.GRAY));
+			player.omni$sendOverlayMessage(Component.literal("An open way closes on its own.").withStyle(ChatFormatting.GRAY));
 			return;
 		}
 		PlayerData data = PlayerStore.get(player);
@@ -162,7 +162,7 @@ public final class Summoning {
 		if (mine) {
 			data.summoned = null;
 			refund(player, data);
-			player.omni$sendOverlayMessage(Component.literal("The waypoint returns to the egg, and its Phase to you.").withStyle(ChatFormatting.LIGHT_PURPLE));
+			player.omni$sendOverlayMessage(Component.literal("Waypoint taken back. Its Phase mana is returned.").withStyle(ChatFormatting.LIGHT_PURPLE));
 			PlayerStore.syncVitals(player);
 		}
 	}
@@ -251,7 +251,7 @@ public final class Summoning {
 				if (there != null) live.add(end);
 			}
 			if (live.isEmpty()) {
-				player.omni$sendOverlayMessage(Component.literal("No waypoint of that colour stands anywhere.").withStyle(ChatFormatting.GRAY));
+				player.omni$sendOverlayMessage(Component.literal("No waypoint of that colour is placed.").withStyle(ChatFormatting.GRAY));
 				return;
 			}
 			Waypoints.End end = live.get(player.getRandom().nextInt(live.size()));

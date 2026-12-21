@@ -107,6 +107,8 @@ public final class PlayerStore {
 		for (int i = 0; i < data.mana.length; i++) if (!Double.isFinite(data.mana[i])) data.mana[i] = 0;
 		if (!Double.isFinite(data.corruption)) data.corruption = 0;
 		if (data.spells == null) data.spells = new java.util.ArrayList<>();
+		if (data.dropped == null) data.dropped = new java.util.LinkedHashSet<>();
+		data.words.removeAll(data.dropped);
 		data.spells.removeIf(java.util.Objects::isNull);
 		for (com.omnispell.spell.Spell spell : data.spells) {
 			if (spell.code != null && !Double.isFinite(spell.code.primaryValue)) spell.code.primaryValue = 0;

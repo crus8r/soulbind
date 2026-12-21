@@ -121,6 +121,88 @@ public class CostumeTest implements FabricClientGameTest {
 		turn(context, 0f);
 	}
 
+	/** A costume's parts can each be left off: that part of the outfit lies flat and the armor worn there shows, for everyone who sees them. */
+	private static void parts(ClientGameTestContext context, TestServerContext server) {
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			wear(p, amulet("Dauntless"));
+			p.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Items.GOLDEN_LEGGINGS));
+			p.setItemSlot(EquipmentSlot.FEET, new ItemStack(Items.GOLDEN_BOOTS));
+			p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
+		});
+		context.waitTicks(10);
+		check(context.computeOnClient(c -> Costumes.off(c.player)) == 0, "a costume starts whole");
+		check(context.computeOnClient(c -> !CostumeState.armorShows(c.player, EquipmentSlot.HEAD) && !CostumeState.armorShows(c.player, EquipmentSlot.CHEST)
+				&& !CostumeState.armorShows(c.player, EquipmentSlot.FEET)), "whole, it hides the armor under it");
+		context.runOnClient(c -> {
+			c.options.hideGui = true;
+			c.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+			c.player.setXRot(10f);
+		});
+		turn(context, 25f);
+		String[][] steps = {{"hair", "helmet"}, {"chest", "helmet-chest"}, {"legs", "only-head"}, {"head", "all-off"}};
+		int bits = 0;
+		for (String[] step : steps) {
+			server.runOnServer(s -> Costumes.toggle(player(s), step[0]));
+			context.waitTicks(10);
+			for (int i = 0; i < Costumes.PARTS.length; i++) if (Costumes.PARTS[i].equals(step[0])) bits |= 1 << i;
+			int want = bits;
+			int seen = context.computeOnClient(c -> Costumes.off(c.player));
+			check(seen == want, "switching off the " + step[0] + " reaches the client (" + seen + ")");
+			check(context.computeOnClient(c -> CostumeState.worn(c.player)).equals("savior_hooded"), "and the costume is still worn");
+			context.takeScreenshot("costume-parts-" + step[1]);
+		}
+		check(context.computeOnClient(c -> CostumeState.armorShows(c.player, EquipmentSlot.HEAD) && CostumeState.armorShows(c.player, EquipmentSlot.CHEST)
+				&& CostumeState.armorShows(c.player, EquipmentSlot.LEGS) && CostumeState.armorShows(c.player, EquipmentSlot.FEET)), "with its parts off, the armor worn there shows");
+		PlayerSkin skin = context.computeOnClient(c -> c.player.getSkin());
+		check(skin.texture().equals(CostumeState.skin("savior_hooded")) && skin.model() == PlayerSkin.Model.SLIM, "with parts off the skin is still the costume's");
+		for (String costume : new String[]{"savior", "savior_hooded", "ava"}) {
+			check(context.computeOnClient(c -> c.getResourceManager().getResource(CostumeState.flat(costume, true)).isPresent()
+					&& c.getResourceManager().getResource(CostumeState.flat(costume, false)).isPresent()), costume + " has its flat outfit, with and without hair");
+		}
+		// the blade: on, a sword in hand is drawn as the character's; off, as itself
+		check(context.computeOnClient(c -> com.omnispell.client.costume.HeldBlade.shown(c.player, c.player.getMainHandItem(), net.minecraft.world.item.ItemDisplayContext.THIRD_PERSON_RIGHT_HAND)
+				.is(OmniItems.AEGIS_BLADE)), "a held sword is drawn as the Aegis Blade");
+		server.runOnServer(s -> Costumes.toggle(player(s), "blade"));
+		context.waitTicks(10);
+		check(context.computeOnClient(c -> com.omnispell.client.costume.HeldBlade.shown(c.player, c.player.getMainHandItem(), net.minecraft.world.item.ItemDisplayContext.THIRD_PERSON_RIGHT_HAND)
+				.is(Items.IRON_SWORD)), "with the blade switched off it is drawn as the sword it is");
+		// the switches ride on the amulet: taken off and put back on, it is as it was left
+		ItemStack kept = server.computeOnServer(s -> {
+			ItemStack[] found = {ItemStack.EMPTY};
+			ServerPlayer p = player(s);
+			if (FabricLoader.getInstance().isModLoaded("accessories")) {
+				try {
+					Class<?> cap = Class.forName("io.wispforest.accessories.api.AccessoriesCapability");
+					Object c = cap.getMethod("get", LivingEntity.class).invoke(null, p);
+					Class<?> slotsType = Class.forName("io.wispforest.accessories.api.AccessoriesContainer");
+					for (Object slots : ((java.util.Map<?, ?>) cap.getMethod("getContainers").invoke(c)).values()) {
+						net.minecraft.world.Container acc = (net.minecraft.world.Container) slotsType.getMethod("getAccessories").invoke(slots);
+						for (int i = 0; i < acc.getContainerSize(); i++) if (acc.getItem(i).is(OmniItems.AMULET)) found[0] = acc.getItem(i).copy();
+					}
+				} catch (ReflectiveOperationException e) {
+					throw new RuntimeException(e);
+				}
+			} else {
+				found[0] = p.getOffhandItem().copy();
+			}
+			return found[0];
+		});
+		check(Costumes.off(kept) == 31 && "savior_hooded".equals(Costumes.of(kept)), "the switches are kept on the amulet itself (" + Costumes.off(kept) + ")");
+		for (String part : Costumes.PARTS) server.runOnServer(s -> Costumes.toggle(player(s), part));
+		context.waitTicks(10);
+		check(context.computeOnClient(c -> Costumes.off(c.player)) == 0, "switched back on, the costume is whole again");
+		context.takeScreenshot("costume-parts-whole");
+		turn(context, 0f);
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			p.setItemSlot(EquipmentSlot.LEGS, ItemStack.EMPTY);
+			p.setItemSlot(EquipmentSlot.FEET, ItemStack.EMPTY);
+			p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+		});
+		context.runOnClient(c -> c.options.setCameraType(CameraType.FIRST_PERSON));
+	}
+
 	/** A character's blade, colours and powers: the Aegis and Nightborn blades, spell dust, Savior's strength, Ava's owl. */
 	private static void powers(ClientGameTestContext context, TestServerContext server) {
 		server.runOnServer(s -> {
@@ -365,7 +447,7 @@ public class CostumeTest implements FabricClientGameTest {
 				int faces = context.computeOnClient(c -> {
 					CostumeModels.Model m = CostumeModels.get(costume[1]);
 					int n = 0;
-					for (String bone : new String[] {"head", "body", "right_arm", "left_arm", "right_leg", "left_leg", "cape"}) {
+					for (String bone : new String[] {"hair", "body", "right_arm", "left_arm", "right_leg", "left_leg", "cape"}) {
 						CostumeModels.Bone b = m.bone(bone);
 						if (b == null || b.size() == 0) return -1;
 						n += b.size();
@@ -376,6 +458,7 @@ public class CostumeTest implements FabricClientGameTest {
 				shots(context, costume[1]);
 				context.runOnClient(c -> c.options.setCameraType(CameraType.FIRST_PERSON));
 			}
+			parts(context, server);
 			// An unnamed amulet does nothing.
 			server.runOnServer(s -> wear(player(s), amulet(null)));
 			context.waitTicks(10);

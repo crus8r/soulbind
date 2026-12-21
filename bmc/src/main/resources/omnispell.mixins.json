@@ -54,6 +54,7 @@
     "PetrifiedRenderMixin",
     "compat.GuiCompatMixin",
     "CostumeSkinMixin",
+    "CostumePartsMixin",
     "CostumeArmorMixin",
     "CostumeHandMixin",
     "OwlRenderMixin"

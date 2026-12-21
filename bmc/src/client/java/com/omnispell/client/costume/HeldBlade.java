@@ -26,7 +26,7 @@ public final class HeldBlade {
 	public static ItemStack shown(LivingEntity holder, ItemStack stack, ItemDisplayContext context) {
 		if (stack.isEmpty() || !(holder instanceof Player player) || !inHand(context) || !weaponOrTool(stack)) return stack;
 		Costumes.Character character = Costumes.characterOf(player);
-		if (character == null || character.blade() == null) return stack;
+		if (character == null || character.blade() == null || (Costumes.off(player) & Costumes.BLADE) != 0) return stack;
 		Item blade = character.blade().get();
 		if (blade == null) return stack;
 		ItemStack[] pair = SHOWN.computeIfAbsent(blade, b -> {

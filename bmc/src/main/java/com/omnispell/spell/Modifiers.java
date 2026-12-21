@@ -408,7 +408,7 @@ public final class Modifiers {
 		if (data.totemReadyAt == 0 || data.totemWarned) return;
 		if (player.level().getServer().overworld().getGameTime() < data.totemReadyAt) return;
 		data.totemWarned = true;
-		player.sendSystemMessage(net.minecraft.network.chat.Component.literal("The totem you carry stirs again: it will hold you to life once more.").withStyle(net.minecraft.ChatFormatting.GOLD));
+		player.sendSystemMessage(net.minecraft.network.chat.Component.literal("Your totem is ready again.").withStyle(net.minecraft.ChatFormatting.GOLD));
 	}
 
 	public static boolean allowDeath(ServerPlayer player) {
@@ -433,7 +433,7 @@ public final class Modifiers {
 			player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 100, 1));
 			((net.minecraft.server.level.ServerLevel) player.level()).sendParticles(net.minecraft.core.particles.ParticleTypes.TOTEM_OF_UNDYING, player.getX(), player.getY() + 1, player.getZ(), 40, 0.4, 0.6, 0.4, 0.4);
 			player.level().playSound(null, player.blockPosition(), net.minecraft.sounds.SoundEvents.TOTEM_USE, net.minecraft.sounds.SoundSource.PLAYERS, 1.0f, 1.2f);
-			player.omni$sendOverlayMessage(net.minecraft.network.chat.Component.literal("Your totem holds you to life."));
+			player.omni$sendOverlayMessage(net.minecraft.network.chat.Component.literal("Your totem saved you."));
 			return false;
 		}
 		if (consume(player, "last_stand") == 0) return true;

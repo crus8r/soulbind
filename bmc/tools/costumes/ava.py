@@ -140,21 +140,22 @@ def head(c):
     art(h, 'front', GLASSES, K, depth=1, at=(0, 7))
     art(h, 'right', ['XXXXXX'], K, depth=1, at=(-1, 8))
     art(h, 'left', ['XXXXXX'], K, depth=1, at=(11, 8))
-    hair(h, 'top', TOP_T, TOP_S, at=(-1, -1), black={'2': 'h', '4': 'i'})
-    hair(h, 'front', FRINGE_T, FRINGE_S)
-    hair(h, 'right', RIGHT_T, RIGHT_S, at=(-1, 0))
-    hair(h, 'left', LEFT_T, LEFT_S, at=(-1, 0))
-    hair(h, 'back', BACK_T, BACK_S)
-    # and it hangs on down her back, past the shoulders, ragged at the ends
-    for y in range(0, 7):
-        half = 8 if y < 2 else 7 if y < 4 else 5 if y < 6 else 3
-        for x in range(-half, half):
-            deep = 4 if (x // 2 + y // 2) % 3 else 2
-            if y >= 4 and deep == 2 and abs(x + 0.5) > 3:
-                continue
-            for z in range(6, 8 + deep):
-                h.set(x, y, z, K['h'] if z < 10 else K['k'] if deep == 4 else K['h'])
-    crown(c)
+    with h.group('hair'):
+        hair(h, 'top', TOP_T, TOP_S, at=(-1, -1), black={'2': 'h', '4': 'i'})
+        hair(h, 'front', FRINGE_T, FRINGE_S)
+        hair(h, 'right', RIGHT_T, RIGHT_S, at=(-1, 0))
+        hair(h, 'left', LEFT_T, LEFT_S, at=(-1, 0))
+        hair(h, 'back', BACK_T, BACK_S)
+        # and it hangs on down her back, past the shoulders, ragged at the ends
+        for y in range(0, 7):
+            half = 8 if y < 2 else 7 if y < 4 else 5 if y < 6 else 3
+            for x in range(-half, half):
+                deep = 4 if (x // 2 + y // 2) % 3 else 2
+                if y >= 4 and deep == 2 and abs(x + 0.5) > 3:
+                    continue
+                for z in range(6, 8 + deep):
+                    h.set(x, y, z, K['h'] if z < 10 else K['k'] if deep == 4 else K['h'])
+        crown(c)
 
 
 def crown(c):
@@ -414,7 +415,8 @@ def details(c):
                 z = min(p[2] for p in bone.vox if p[0] == x and p[1] == y)
                 bone.set(x, y, z - 1, K[ch])
     proud(b, CLASP, -5, 7)
-    proud(h, KNOT, -3, -35)
+    with h.group('hair'):
+        proud(h, KNOT, -3, -35)
 
 
 def build():

@@ -27,8 +27,9 @@ Omnispell replaces it.
   goes on the wand you are holding.
 - Hold the wand: a bar of five squares appears above your health, each showing its key
   (`Z X C V B` at first). Press a key once to see the spell's name, again to cast. A grey
-  cover drains off the square as the spell's cooldown runs. Keys are changed in the
-  book's Spellbook tab, where double-tap can also be switched off.
+  cover drains off the square as the spell's cooldown runs. Keys are changed on the
+  book's Wand page (Better MC edition; the Spellbook tab on 26.3), where double-tap can also
+  be switched off.
 - **Left-click** with the wand casts the selected spell; sneak + left-click steps to the
   next slot. If the spell is cooling or the slot is empty, the wand throws a weak arcane
   bolt for 5 Force mana. **Hold right-click** to raise the wand's ward: unseen until
@@ -99,6 +100,19 @@ A small x y z readout sits in the top-left corner; dark sight lets you make out 
 nights without the Night Vision effect. Both are switched in the book's Spellbook tab.
 Players cannot hurt each other unless `friendlyFire` is set to true in
 `config/omnispell.json`. Spells can be nicknamed and archived in the Spellbook tab.
+
+### The book (Better MC edition)
+
+The book is drawn as the Aether's Book of Lore: its open book, its buttons and the slot
+printed on its page are read from the installed Aether mod at run time (nothing of the
+Aether's is copied into this repository), with the tabs as a row of its buttons under the
+book. Without the Aether the same layout is drawn plainly. A word can be forgotten from
+the Dictionary (click it, then Forget twice); a scroll teaches it again.
+
+A finished spell has two texts, the Oracle's picture and the game's own account. The
+Scribe (`minecraft-scribe`, a separate edge function in the website repository) writes
+them as one; the game keeps both originals and shows the Scribe's text when it has one.
+`useScribe` in `config/omnispell.json` turns it off.
 
 An **Arcanist** is a villager whose workstation is an Arcane Well: they sell word
 scrolls of rising rarity, an Arcane Focus and charmed gems.
@@ -189,6 +203,11 @@ you as that character for everyone who sees you: the costume's skin on the slim 
 hair, crown, plates and scarf that follow the body as it moves, and a cape that swings like
 a vanilla cape. Armor under a costume still works but isn't drawn. Without Accessories,
 hold the amulet in your off hand.
+
+Each part of a costume (hair or hood, head, chest and arms, legs, blade) can be switched off
+on the book's Wand page. A part switched off lies flat (`<costume>_flat.png`, the 3D pieces
+pressed onto the skin by the build) and the armor worn there is drawn over it; with the
+blade off, what you hold looks like itself. The switches are kept on the amulet.
 
 A character is more than a look:
 

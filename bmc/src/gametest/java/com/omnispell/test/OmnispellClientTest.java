@@ -76,7 +76,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 	}
 
 	/** Answers like the website's generate-spell function does. */
-	private static CompletableFuture<JsonObject> fakeGenerator(JsonObject request) {
+	static CompletableFuture<JsonObject> fakeGenerator(JsonObject request) {
 		String type = request.get("spellType").getAsString();
 		if (request.getAsJsonArray("words").size() == 1) {
 			String base = request.getAsJsonArray("words").get(0).getAsJsonObject().get("english").getAsString();
@@ -175,7 +175,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 		context.getInput().pressKey(OmnispellClient.CAST[slot]);
 	}
 
-	private static void craftAndSave(ClientGameTestContext context, TestServerContext server, String type, String words) {
+	static void craftAndSave(ClientGameTestContext context, TestServerContext server, String type, String words) {
 		server.runCommand("execute as @a run omnispell craft " + type + " " + words);
 		server.waitFor(s -> PlayerStore.get(player(s)).pending != null, 100);
 		server.runCommand("execute as @a run omnispell save");
@@ -1937,11 +1937,9 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			context.takeScreenshot("16-book-spellbook");
 			// A plain left click on a tab must work.
 			double[] at = context.computeOnClient(c -> {
-				var screen = c.screen;
-				int pw = Math.min(400, screen.width - 20), ph = Math.min(236, screen.height - 20);
-				int px = (screen.width - pw) / 2, py = (screen.height - ph) / 2;
+				int[] centre = BookScreen.tabCentre(3, c.screen.width, c.screen.height);
 				double scale = c.getWindow().getGuiScale();
-				return new double[]{(px + 6 + 3 * 58 + 27) * scale, (py + 14) * scale};
+				return new double[]{centre[0] * scale, centre[1] * scale};
 			});
 			context.getInput().setCursorPos(at[0], at[1]);
 			context.waitTicks(3);

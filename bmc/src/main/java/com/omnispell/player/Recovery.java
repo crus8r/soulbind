@@ -93,7 +93,7 @@ public final class Recovery {
 			}
 			if (old.get("words") instanceof JsonArray known) {
 				for (JsonElement w : known) {
-					if (w.isJsonPrimitive() && data.words.add(w.getAsString())) words++;
+					if (w.isJsonPrimitive() && !data.dropped.contains(w.getAsString()) && data.words.add(w.getAsString())) words++;
 				}
 			}
 		}
@@ -115,7 +115,7 @@ public final class Recovery {
 				if (spell == null || spell.id == null || (spell.legacy() && data.retired.contains(spell.id)) || !have.add(spell.id)) continue;
 				data.spells.add(WordBank.GSON.fromJson(WordBank.GSON.toJson(spell), Spell.class)); // its own copy
 				fromWands++;
-				for (String id : spell.words) if (data.words.add(id)) words++;
+				for (String id : spell.words) if (!data.dropped.contains(id) && data.words.add(id)) words++;
 			}
 		}
 		PlayerStore.save(player);

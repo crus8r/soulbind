@@ -195,7 +195,7 @@ public final class Amulets {
 	private static final Map<String, String> POWERS = Map.ofEntries(
 			Map.entry("totem", "Never lost when you die. Once every ten minutes, a blow that would kill you leaves you standing (a totem wand shares that one save)"),
 			Map.entry("egg", "Never lost when you die. Your attack spells leave a small cloud of dragon's breath where they strike"),
-			Map.entry("beacon", "Haste and Speed, always"),
+			Map.entry("beacon", "Haste and Speed"),
 			Map.entry("warden", "Your wand's ward does not break and costs almost nothing to hold up. In the air you drift down while you sneak. Your spells throw their target back hard, and three times in ten leave it blind"),
 			Map.entry("rabbit", "You jump higher"),
 			Map.entry("wisdom", "Experience you gather refills your mana, and creatures your spells kill give half as much experience again"),

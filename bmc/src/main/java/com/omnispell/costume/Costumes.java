@@ -80,15 +80,68 @@ public final class Costumes {
 	private static final boolean ACCESSORIES = FabricLoader.getInstance().isModLoaded("accessories");
 	private static final Map<Player, Object[]> CACHE = Collections.synchronizedMap(new WeakHashMap<>());
 
+	/** The parts of a costume its wearer can leave off, so that part lies flat and their gear shows over it. */
+	public static final int HAIR = 1, HEAD = 2, CHEST = 4, LEGS = 8, BLADE = 16;
+	public static final String[] PARTS = {"hair", "head", "chest", "legs", "blade"};
+	private static final String OFF = "omnispell_costume_off";
+
 	/** The costume a player is wearing, or null. Looked up at most once a tick per player. */
 	public static String worn(Player player) {
-		if (player == null) return null;
+		return (String) state(player)[1];
+	}
+
+	/** The parts (HAIR | HEAD | ...) of the worn costume that are switched off; 0 with no costume. */
+	public static int off(Player player) {
+		return (int) state(player)[2];
+	}
+
+	private static final Object[] NONE = {0, null, 0};
+
+	private static Object[] state(Player player) {
+		if (player == null) return NONE;
 		Object[] cached = CACHE.get(player);
 		int tick = player.tickCount;
-		if (cached != null && (int) cached[0] == tick) return (String) cached[1];
-		String found = look(player);
-		CACHE.put(player, new Object[]{tick, found});
-		return found;
+		if (cached != null && (int) cached[0] == tick) return cached;
+		ItemStack amulet = amulet(player);
+		String found = of(amulet);
+		cached = new Object[]{tick, found, found == null ? 0 : off(amulet)};
+		CACHE.put(player, cached);
+		return cached;
+	}
+
+	/** The parts an amulet has switched off: kept on the amulet, so everyone who sees the costume sees the same. */
+	public static int off(ItemStack amulet) {
+		var data = amulet.get(DataComponents.CUSTOM_DATA);
+		return data == null || !data.contains(OFF) ? 0 : data.copyTag().getInt(OFF) & 31;
+	}
+
+	/** Switches one part ("hair", "head", "chest", "legs" or "blade") of the worn costume on or off. */
+	public static void toggle(Player player, String part) {
+		int bit = 0;
+		for (int i = 0; i < PARTS.length; i++) if (PARTS[i].equals(part)) bit = 1 << i;
+		if (bit == 0) return;
+		int flip = bit;
+		java.util.function.UnaryOperator<ItemStack> change = stack -> {
+			ItemStack next = stack.copy();
+			int now = off(next) ^ flip;
+			net.minecraft.world.item.component.CustomData.update(DataComponents.CUSTOM_DATA, next, tag -> {
+				if (now == 0) tag.remove(OFF);
+				else tag.putInt(OFF, now);
+			});
+			return next;
+		};
+		boolean done = false;
+		if (ACCESSORIES) {
+			try {
+				done = AccessoriesHook.change(player, change);
+			} catch (Throwable t) {
+				// An Accessories version without this API: the off hand is still tried.
+			}
+		}
+		if (!done && of(player.getOffhandItem()) != null) {
+			player.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, change.apply(player.getOffhandItem()));
+		}
+		CACHE.remove(player);
 	}
 
 	/** The character a player is being, or null. */
@@ -96,30 +149,39 @@ public final class Costumes {
 		return character(worn(player));
 	}
 
-	private static String look(Player player) {
+	/** The renamed amulet that is dressing this player, or an empty stack. */
+	private static ItemStack amulet(Player player) {
 		if (ACCESSORIES) {
 			try {
-				String c = AccessoriesHook.costume(player);
-				if (c != null) return c;
+				ItemStack worn = AccessoriesHook.costume(player);
+				if (worn != null) return worn;
 			} catch (Throwable t) {
 				// An Accessories version without this API: fall back to the off hand.
 			}
 		}
-		return of(player.getOffhandItem());
+		return player.getOffhandItem();
 	}
 
 	/** Kept apart so nothing loads Accessories' classes when it is not installed. */
 	private static final class AccessoriesHook {
-		static String costume(Player player) {
+		static ItemStack costume(Player player) {
 			var cap = io.wispforest.accessories.api.AccessoriesCapability.get(player);
 			if (cap == null) return null;
-			String[] found = new String[1];
+			ItemStack[] found = new ItemStack[1];
 			cap.isEquipped(stack -> {
-				String c = of(stack);
-				if (c != null && found[0] == null) found[0] = c;
-				return c != null;
+				boolean costume = of(stack) != null;
+				if (costume && found[0] == null) found[0] = stack;
+				return costume;
 			});
 			return found[0];
+		}
+
+		static boolean change(Player player, java.util.function.UnaryOperator<ItemStack> change) {
+			var cap = io.wispforest.accessories.api.AccessoriesCapability.get(player);
+			if (cap == null) return false;
+			var entry = cap.getFirstEquipped((java.util.function.Predicate<ItemStack>) stack -> of(stack) != null);
+			if (entry == null) return false;
+			return entry.reference().setStack(change.apply(entry.stack()));
 		}
 	}
 }

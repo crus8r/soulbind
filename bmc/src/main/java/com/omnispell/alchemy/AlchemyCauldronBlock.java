@@ -364,7 +364,7 @@ public class AlchemyCauldronBlock extends Block {
 				near.omni$hurtServer(level, level.damageSources().magic(), 6f);
 				if (base.temperature.equals("high")) near.igniteForSeconds(3);
 			}
-			player.sendSystemMessage(Component.literal("The brew boils over! It was too volatile to hold together. A harmonizer (honeycomb) would have calmed it.").withStyle(ChatFormatting.RED));
+			player.sendSystemMessage(Component.literal("The brew boils over: too volatile. Honeycomb would have steadied it.").withStyle(ChatFormatting.RED));
 			return InteractionResult.SUCCESS;
 		}
 		if (volatility >= UNSTABLE) warnings.add("The brew is volatile and has no harmonizer to steady it");

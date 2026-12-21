@@ -33,11 +33,11 @@ public class FamiliarEggItem extends Item {
 		int[] stats = Familiars.hatchStats(stack);
 		Mob mob = Familiars.release(player, species, stats, "", Vec3.atBottomCenterOf(pos));
 		if (mob == null) {
-			player.omni$sendOverlayMessage(Component.literal("Nothing stirs inside."));
+			player.omni$sendOverlayMessage(Component.literal("It cannot hatch here."));
 			return InteractionResult.SUCCESS;
 		}
 		stack.shrink(1);
-		player.sendSystemMessage(Component.literal("The shell splits. A " + species.name().toLowerCase() + " looks up at you."));
+		player.sendSystemMessage(Component.literal("The egg hatches: a " + species.name().toLowerCase() + "."));
 		Familiars.describe(player, mob.getCustomName().getString(), stats, mob.getHealth(), mob.getMaxHealth());
 		return InteractionResult.SUCCESS;
 	}

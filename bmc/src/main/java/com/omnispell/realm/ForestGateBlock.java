@@ -35,12 +35,12 @@ public class ForestGateBlock extends Block {
 		if (!(user instanceof ServerPlayer player) || !(world instanceof ServerLevel level)) return InteractionResult.SUCCESS;
 		boolean inForest = level.dimension() == Realms.FOREST;
 		if (!inForest && level.dimension() != Level.OVERWORLD) {
-			player.omni$sendOverlayMessage(Component.literal("The gate only answers under the open sky of the overworld.").withStyle(ChatFormatting.GRAY));
+			player.omni$sendOverlayMessage(Component.literal("The gate works only in the overworld.").withStyle(ChatFormatting.GRAY));
 			return InteractionResult.SUCCESS;
 		}
 		ServerLevel target = level.getServer().getLevel(inForest ? Level.OVERWORLD : Realms.FOREST);
 		if (target == null) {
-			player.omni$sendOverlayMessage(Component.literal("The forest does not answer. (The realm is missing from this world.)").withStyle(ChatFormatting.RED));
+			player.omni$sendOverlayMessage(Component.literal("The Enchanted Forest is missing from this world.").withStyle(ChatFormatting.RED));
 			return InteractionResult.SUCCESS;
 		}
 		// Arrive at the same place, on the surface, with a gate under your feet to come back by.

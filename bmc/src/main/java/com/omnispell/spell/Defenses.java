@@ -474,7 +474,7 @@ public final class Defenses {
 				}
 				Fx.ring(level, p.position().add(0, 0.2, 0), radius, color, null);
 				if (heal && blooms(spell)) tendPlants(level, p.position(), 6);
-				if (reached == 0) cast.tell("No one was near enough to share it with, so it was yours alone.");
+				if (reached == 0) cast.tell("No friend was near enough to share it.");
 			}
 			case "lifeline" -> {
 				LivingEntity target = Targeting.entity(p, 24);

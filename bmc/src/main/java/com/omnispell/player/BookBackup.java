@@ -201,7 +201,7 @@ public final class BookBackup {
 				Omnispell.LOG.warn("A backed-up spell {} could not be read", e.getKey(), ex);
 			}
 		}
-		for (String w : kept.words) if (data.words.add(w)) words++;
+		for (String w : kept.words) if (!data.dropped.contains(w) && data.words.add(w)) words++;
 		data.spellTypes.addAll(kept.spellTypes);
 		data.bosses.addAll(kept.bosses);
 		for (Map.Entry<String, Boolean> f : kept.folders.entrySet()) if (data.folder(f.getKey()) == null) data.folders.add(new PlayerData.Folder(f.getKey(), f.getValue()));

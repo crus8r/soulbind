@@ -64,7 +64,7 @@ public class BrewItem extends Item {
 		boolean lasting = brew.duration > 0 && !brew.codeType.equals("damage") && !brew.codeType.equals("debuff") && !brew.codeType.equals("mana_drain") && !brew.codeType.equals("heal") && !brew.codeType.equals("sludge");
 		if (lasting) {
 			int seconds = Omnispell.CONFIG.turnsToTicks(brew.duration) * LASTING / 20;
-			lines.add(Component.literal("In the game it lasts " + (seconds >= 120 ? (seconds / 60) + " minutes" : seconds + " seconds") + ".").withStyle(s -> s.withColor(ChatFormatting.DARK_AQUA).withItalic(false)));
+			lines.add(Component.literal("Lasts " + (seconds >= 120 ? (seconds / 60) + " minutes" : seconds + " seconds") + ".").withStyle(s -> s.withColor(ChatFormatting.DARK_AQUA).withItalic(false)));
 		}
 		if (brew.downside != null && !brew.downside.isBlank()) lines.add(Component.literal(brew.downside).withStyle(s -> s.withColor(ChatFormatting.RED).withItalic(true)));
 		stack.set(DataComponents.LORE, new ItemLore(lines));

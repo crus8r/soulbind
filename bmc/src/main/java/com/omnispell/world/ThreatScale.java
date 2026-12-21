@@ -99,7 +99,7 @@ public final class ThreatScale {
 		boolean comes = roll(rate(p), night, p.getUUID().getMostSignificantBits() ^ ((net.minecraft.server.level.ServerLevel) p.level()).getSeed());
 		if (!comes && !Long.valueOf(night).equals(HORDES.get(p.getUUID()))) {
 			HORDES.put(p.getUUID(), night);
-			p.sendSystemMessage(Component.literal("The dead pass you by tonight.").withStyle(ChatFormatting.DARK_GRAY));
+			p.sendSystemMessage(Component.literal("No horde comes for you tonight.").withStyle(ChatFormatting.DARK_GRAY));
 		}
 		return comes;
 	}
