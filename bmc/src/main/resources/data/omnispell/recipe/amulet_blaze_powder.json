@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": {
+      "item": "minecraft:string"
+    },
+    "C": {
+      "item": "minecraft:blaze_powder"
+    }
+  },
+  "pattern": [
+    "S",
+    "S",
+    "C"
+  ],
+  "result": {
+    "id": "omnispell:amulet",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_core": "blaze_powder"
+      },
+      "minecraft:item_name": "{\"text\": \"Blaze Powder Amulet\"}",
+      "omnispell:tints": [
+        15900706
+      ]
+    }
+  }
+}

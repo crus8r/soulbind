@@ -1,0 +1,31 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "W": {
+      "item": "minecraft:acacia_planks"
+    },
+    "C": {
+      "item": "minecraft:carved_pumpkin"
+    }
+  },
+  "pattern": [
+    "W",
+    "C",
+    "W"
+  ],
+  "result": {
+    "id": "omnispell:wand",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_wood": "acacia",
+        "omni_core": "carved_pumpkin"
+      },
+      "minecraft:item_name": "{\"text\": \"Acacia Wand\"}",
+      "omnispell:tints": [
+        12215095,
+        14189098
+      ]
+    }
+  }
+}

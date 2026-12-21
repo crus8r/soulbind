@@ -1,0 +1,39 @@
+{
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:all_mods_loaded",
+      "values": [
+        "aether"
+      ]
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "W": {
+      "item": "minecraft:crimson_planks"
+    },
+    "C": {
+      "item": "aether:golden_amber"
+    }
+  },
+  "pattern": [
+    "W",
+    "C",
+    "W"
+  ],
+  "result": {
+    "id": "omnispell:wand",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_wood": "crimson",
+        "omni_core": "golden_amber"
+      },
+      "minecraft:item_name": "{\"text\": \"Crimson Wand\"}",
+      "omnispell:tints": [
+        8272470,
+        15906090
+      ]
+    }
+  }
+}

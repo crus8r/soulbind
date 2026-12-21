@@ -1,0 +1,37 @@
+{
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:all_mods_loaded",
+      "values": [
+        "betterend"
+      ]
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": {
+      "item": "minecraft:string"
+    },
+    "C": {
+      "item": "betterend:aeternium_ingot"
+    }
+  },
+  "pattern": [
+    "S",
+    "S",
+    "C"
+  ],
+  "result": {
+    "id": "omnispell:amulet",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_core": "aeternium_ingot"
+      },
+      "minecraft:item_name": "{\"text\": \"Aeternium Amulet\"}",
+      "omnispell:tints": [
+        4161392
+      ]
+    }
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:all_mods_loaded",
+      "values": [
+        "betterend"
+      ]
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "W": {
+      "item": "minecraft:acacia_planks"
+    },
+    "C": {
+      "item": "betterend:terminite_ingot"
+    }
+  },
+  "pattern": [
+    "W",
+    "C",
+    "W"
+  ],
+  "result": {
+    "id": "omnispell:wand",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_wood": "acacia",
+        "omni_core": "terminite_ingot"
+      },
+      "minecraft:item_name": "{\"text\": \"Acacia Wand\"}",
+      "omnispell:tints": [
+        12215095,
+        5233072
+      ]
+    }
+  }
+}

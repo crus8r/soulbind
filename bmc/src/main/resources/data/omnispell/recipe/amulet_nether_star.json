@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": {
+      "item": "minecraft:string"
+    },
+    "C": {
+      "item": "minecraft:nether_star"
+    }
+  },
+  "pattern": [
+    "S",
+    "S",
+    "C"
+  ],
+  "result": {
+    "id": "omnispell:amulet",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_core": "nether_star"
+      },
+      "minecraft:item_name": "{\"text\": \"Nether Star Amulet\"}",
+      "omnispell:tints": [
+        16185544
+      ]
+    }
+  }
+}

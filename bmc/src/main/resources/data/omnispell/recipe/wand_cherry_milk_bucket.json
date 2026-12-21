@@ -1,0 +1,31 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "W": {
+      "item": "minecraft:cherry_planks"
+    },
+    "C": {
+      "item": "minecraft:milk_bucket"
+    }
+  },
+  "pattern": [
+    "W",
+    "C",
+    "W"
+  ],
+  "result": {
+    "id": "omnispell:wand",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_wood": "cherry",
+        "omni_core": "milk_bucket"
+      },
+      "minecraft:item_name": "{\"text\": \"Cherry Wand\"}",
+      "omnispell:tints": [
+        15188667,
+        16119280
+      ]
+    }
+  }
+}

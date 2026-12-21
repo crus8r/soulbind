@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": {
+      "item": "minecraft:string"
+    },
+    "C": {
+      "item": "minecraft:nether_wart"
+    }
+  },
+  "pattern": [
+    "S",
+    "S",
+    "C"
+  ],
+  "result": {
+    "id": "omnispell:amulet",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_core": "nether_wart"
+      },
+      "minecraft:item_name": "{\"text\": \"Nether Wart Amulet\"}",
+      "omnispell:tints": [
+        9314090
+      ]
+    }
+  }
+}

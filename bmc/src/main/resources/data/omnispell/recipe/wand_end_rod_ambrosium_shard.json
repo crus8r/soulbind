@@ -1,0 +1,39 @@
+{
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:all_mods_loaded",
+      "values": [
+        "aether"
+      ]
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "W": {
+      "item": "minecraft:end_rod"
+    },
+    "C": {
+      "item": "aether:ambrosium_shard"
+    }
+  },
+  "pattern": [
+    "W",
+    "C",
+    "W"
+  ],
+  "result": {
+    "id": "omnispell:wand",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_wood": "end_rod",
+        "omni_core": "ambrosium_shard"
+      },
+      "minecraft:item_name": "{\"text\": \"End Rod Wand\"}",
+      "omnispell:tints": [
+        15920886,
+        16115546
+      ]
+    }
+  }
+}

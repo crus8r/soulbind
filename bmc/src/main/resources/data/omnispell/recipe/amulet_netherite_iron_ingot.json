@@ -1,0 +1,37 @@
+{
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:all_mods_loaded",
+      "values": [
+        "advancednetherite"
+      ]
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": {
+      "item": "minecraft:string"
+    },
+    "C": {
+      "item": "advancednetherite:netherite_iron_ingot"
+    }
+  },
+  "pattern": [
+    "S",
+    "S",
+    "C"
+  ],
+  "result": {
+    "id": "omnispell:amulet",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_core": "netherite_iron_ingot"
+      },
+      "minecraft:item_name": "{\"text\": \"Netherite-Iron Amulet\"}",
+      "omnispell:tints": [
+        6974062
+      ]
+    }
+  }
+}

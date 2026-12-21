@@ -35,8 +35,9 @@ public final class Cast {
 
 	/** Wand bonus to damage for a spell of this element. */
 	public double damageBonus(String element) {
-		double percent = wood.damage + core.damage + com.omnispell.player.Mana.armorDamage(player);
+		double percent = wood.damage + core.damage + com.omnispell.player.Mana.armorDamage(player) + com.omnispell.item.Amulets.damage(player);
 		if (ofElement(element, wood.element) || ofElement(element, core.element)) percent += 20;
+		if (ofElement(element, com.omnispell.item.Amulets.element(player))) percent += 10; // an amulet's core, at half
 		return 1.0 + percent / 100.0;
 	}
 
@@ -52,7 +53,7 @@ public final class Cast {
 
 	/** Wand bonus to healing and shields. */
 	public double mendingBonus() {
-		return 1.0 + (core.mending + com.omnispell.player.Mana.armorMending(player)) / 100.0;
+		return 1.0 + (core.mending + com.omnispell.player.Mana.armorMending(player) + com.omnispell.item.Amulets.mending(player)) / 100.0;
 	}
 
 	public int turns(double turns) {

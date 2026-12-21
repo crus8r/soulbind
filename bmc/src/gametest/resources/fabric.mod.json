@@ -11,7 +11,8 @@
 		"fabric-client-gametest": [
 			"com.omnispell.test.OmnispellClientTest",
 			"com.omnispell.test.WorldgenTest",
-			"com.omnispell.test.CostumeTest"
+			"com.omnispell.test.CostumeTest",
+			"com.omnispell.test.AmuletTest"
 		]
 	},
 	"depends": {

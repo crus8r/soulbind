@@ -1,0 +1,39 @@
+{
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:all_mods_loaded",
+      "values": [
+        "betterend"
+      ]
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "W": {
+      "item": "minecraft:crimson_planks"
+    },
+    "C": {
+      "item": "betterend:aeternium_ingot"
+    }
+  },
+  "pattern": [
+    "W",
+    "C",
+    "W"
+  ],
+  "result": {
+    "id": "omnispell:wand",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_wood": "crimson",
+        "omni_core": "aeternium_ingot"
+      },
+      "minecraft:item_name": "{\"text\": \"Crimson Wand\"}",
+      "omnispell:tints": [
+        8272470,
+        4161392
+      ]
+    }
+  }
+}

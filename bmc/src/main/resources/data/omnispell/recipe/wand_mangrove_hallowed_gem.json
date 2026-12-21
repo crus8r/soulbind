@@ -1,0 +1,39 @@
+{
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:all_mods_loaded",
+      "values": [
+        "illagerinvasion"
+      ]
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "W": {
+      "item": "minecraft:mangrove_planks"
+    },
+    "C": {
+      "item": "illagerinvasion:hallowed_gem"
+    }
+  },
+  "pattern": [
+    "W",
+    "C",
+    "W"
+  ],
+  "result": {
+    "id": "omnispell:wand",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_wood": "mangrove",
+        "omni_core": "hallowed_gem"
+      },
+      "minecraft:item_name": "{\"text\": \"Mangrove Wand\"}",
+      "omnispell:tints": [
+        8074806,
+        15919264
+      ]
+    }
+  }
+}

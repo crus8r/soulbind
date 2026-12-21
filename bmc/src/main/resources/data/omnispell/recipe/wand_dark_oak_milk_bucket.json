@@ -1,0 +1,31 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "W": {
+      "item": "minecraft:dark_oak_planks"
+    },
+    "C": {
+      "item": "minecraft:milk_bucket"
+    }
+  },
+  "pattern": [
+    "W",
+    "C",
+    "W"
+  ],
+  "result": {
+    "id": "omnispell:wand",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_wood": "dark_oak",
+        "omni_core": "milk_bucket"
+      },
+      "minecraft:item_name": "{\"text\": \"Dark Oak Wand\"}",
+      "omnispell:tints": [
+        5190168,
+        16119280
+      ]
+    }
+  }
+}

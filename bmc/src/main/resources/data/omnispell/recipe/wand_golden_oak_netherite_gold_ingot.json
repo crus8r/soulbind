@@ -1,0 +1,45 @@
+{
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:all_mods_loaded",
+      "values": [
+        "aether",
+        "advancednetherite"
+      ]
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "W": [
+      {
+        "item": "aether:golden_oak_log"
+      },
+      {
+        "item": "aether:golden_oak_wood"
+      }
+    ],
+    "C": {
+      "item": "advancednetherite:netherite_gold_ingot"
+    }
+  },
+  "pattern": [
+    "W",
+    "C",
+    "W"
+  ],
+  "result": {
+    "id": "omnispell:wand",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_wood": "golden_oak",
+        "omni_core": "netherite_gold_ingot"
+      },
+      "minecraft:item_name": "{\"text\": \"Golden Oak Wand\"}",
+      "omnispell:tints": [
+        15320133,
+        9075258
+      ]
+    }
+  }
+}

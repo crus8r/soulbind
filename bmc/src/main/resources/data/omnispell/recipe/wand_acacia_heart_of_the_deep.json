@@ -1,0 +1,39 @@
+{
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:all_mods_loaded",
+      "values": [
+        "deeperdarker"
+      ]
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "W": {
+      "item": "minecraft:acacia_planks"
+    },
+    "C": {
+      "item": "deeperdarker:heart_of_the_deep"
+    }
+  },
+  "pattern": [
+    "W",
+    "C",
+    "W"
+  ],
+  "result": {
+    "id": "omnispell:wand",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_wood": "acacia",
+        "omni_core": "heart_of_the_deep"
+      },
+      "minecraft:item_name": "{\"text\": \"Acacia Wand\"}",
+      "omnispell:tints": [
+        12215095,
+        1688265
+      ]
+    }
+  }
+}

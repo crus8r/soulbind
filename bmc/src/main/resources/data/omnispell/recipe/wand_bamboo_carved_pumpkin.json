@@ -1,0 +1,31 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "W": {
+      "item": "minecraft:bamboo_planks"
+    },
+    "C": {
+      "item": "minecraft:carved_pumpkin"
+    }
+  },
+  "pattern": [
+    "W",
+    "C",
+    "W"
+  ],
+  "result": {
+    "id": "omnispell:wand",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_wood": "bamboo",
+        "omni_core": "carved_pumpkin"
+      },
+      "minecraft:item_name": "{\"text\": \"Bamboo Wand\"}",
+      "omnispell:tints": [
+        13876570,
+        14189098
+      ]
+    }
+  }
+}

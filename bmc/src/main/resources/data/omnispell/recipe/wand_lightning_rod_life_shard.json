@@ -1,0 +1,39 @@
+{
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:all_mods_loaded",
+      "values": [
+        "aether"
+      ]
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "W": {
+      "item": "minecraft:lightning_rod"
+    },
+    "C": {
+      "item": "aether:life_shard"
+    }
+  },
+  "pattern": [
+    "W",
+    "C",
+    "W"
+  ],
+  "result": {
+    "id": "omnispell:wand",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_wood": "lightning_rod",
+        "omni_core": "life_shard"
+      },
+      "minecraft:item_name": "{\"text\": \"Lightning Rod Wand\"}",
+      "omnispell:tints": [
+        13203023,
+        15222106
+      ]
+    }
+  }
+}

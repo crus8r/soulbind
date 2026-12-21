@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": {
+      "item": "minecraft:string"
+    },
+    "C": {
+      "item": "minecraft:turtle_scute"
+    }
+  },
+  "pattern": [
+    "S",
+    "S",
+    "C"
+  ],
+  "result": {
+    "id": "omnispell:amulet",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_core": "turtle_scute"
+      },
+      "minecraft:item_name": "{\"text\": \"Turtle Scute Amulet\"}",
+      "omnispell:tints": [
+        4702026
+      ]
+    }
+  }
+}

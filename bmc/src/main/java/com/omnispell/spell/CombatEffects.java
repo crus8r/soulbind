@@ -190,7 +190,7 @@ public final class CombatEffects {
 			damage += sacrifice / cast.scale;
 		}
 
-		double critChance = Modifiers.value(player, "critical_strike") + cast.core.crit + com.omnispell.player.Mana.armorCrit(player);
+		double critChance = Modifiers.value(player, "critical_strike") + cast.core.crit + com.omnispell.player.Mana.armorCrit(player) + com.omnispell.item.Amulets.crit(player);
 		boolean crit = critChance > 0 && player.getRandom().nextDouble() * 100 < critChance;
 		if (crit) damage *= 2.0;
 

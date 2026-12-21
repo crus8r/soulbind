@@ -1,5 +1,6 @@
 package com.omnispell.player;
 
+import java.util.Map;
 import com.omnispell.Omnispell;
 import com.omnispell.item.WandItem;
 import com.omnispell.item.WandParts;
@@ -28,29 +29,105 @@ public final class Mana {
 	 * Percent each worn piece adds to every reserve. Soft, short-lived armor holds
 	 * more magic; the toughest armor holds none.
 	 */
+	/** What one worn piece of a material gives: a share of every mana reserve, and up to two other things, all in percent. */
+	public record Gear(String label, int mana, Map<String, Double> gives) {
+	}
+
+	/**
+	 * Every armour material that does something for a caster, by the start of its pieces' names ("nether_ruby" for
+	 * nether_ruby_helmet). The longest name that fits wins, so netherite_iron is its own thing and not plain netherite.
+	 * The rule of thumb: soft armour holds mana, hard armour sharpens spells, and the better the armour the less mana it holds.
+	 */
+	public static final Map<String, Gear> GEAR = new java.util.LinkedHashMap<>();
+
+	private static void gear(String prefix, String label, int mana, Object... gives) {
+		Map<String, Double> map = new java.util.LinkedHashMap<>();
+		for (int i = 0; i + 1 < gives.length; i += 2) map.put((String) gives[i], ((Number) gives[i + 1]).doubleValue());
+		GEAR.put(prefix, new Gear(label, mana, map));
+	}
+
+	static {
+		// The game's own. A turtle shell counts with chainmail for mana, without its quickness.
+		gear("golden", "Gold", 15, "regen", 8);
+		gear("leather", "Leather", 12);
+		gear("chainmail", "Chainmail", 8, "cooldown", 3);
+		gear("turtle", "Turtle shell", 8);
+		gear("copper", "Copper", 6, "regen", 10);
+		gear("iron", "Iron", 3, "mending", 5);
+		gear("diamond", "Diamond", 0, "crit", 4);
+		gear("netherite", "Netherite", 0, "damage", 5);
+		// Other mods' armour, placed by how strong it is. Each entry only ever matters while its mod's armour is worn.
+		gear("fur", "Fur", 12);
+		gear("azurite", "Azurite", 10, "regen", 6);
+		gear("magmatic_gel", "Magmatic gel", 10, "mending", 4);
+		gear("thallasium", "Thallasium", 8, "regen", 5);
+		gear("fur_padded_chainmail", "Fur-padded chainmail", 8, "cooldown", 3);
+		gear("zanite", "Zanite", 3, "cooldown", 2);
+		gear("ruby", "Ruby", 3, "crit", 2);
+		gear("sentry", "Sentry", 3, "mending", 5);
+		gear("mutant_skeleton", "Mutant skeleton", 3, "crit", 3);
+		gear("neptune", "Neptune", 5, "mending", 4);
+		gear("cincinnasite", "Cincinnasite", 6, "regen", 6);
+		gear("resonarium", "Resonarium", 4, "cooldown", 3);
+		gear("terminite", "Terminite", 0, "damage", 3);
+		gear("shadow", "Shadow", 0, "crit", 3);
+		gear("crystalite", "Crystalite", 8, "regen", 6);
+		gear("nether_ruby", "Nether ruby", 0, "crit", 4);
+		gear("lunatic", "Lunar", 0, "regen", 8);
+		gear("gravitite", "Gravitite", 0, "cooldown", 4);
+		gear("phoenix", "Phoenix", 0, "damage", 4);
+		gear("valkyrie", "Valkyrie", 0, "mending", 6);
+		gear("obsidian", "Obsidian", 0, "mending", 5);
+		gear("flaming_ruby", "Flaming ruby", 0, "damage", 5, "crit", 2);
+		gear("volucite", "Volucite", 0, "cooldown", 4);
+		gear("gilded_netherite", "Gilded netherite", 0, "damage", 5, "regen", 6);
+		gear("netherite_iron", "Netherite-iron", 0, "damage", 6, "mending", 3);
+		gear("netherite_gold", "Netherite-gold", 0, "damage", 6, "regen", 6);
+		gear("netherite_emerald", "Netherite-emerald", 0, "damage", 6, "mending", 5);
+		gear("netherite_diamond", "Netherite-diamond", 0, "damage", 6, "crit", 3);
+		gear("arsonist", "Arsonist", 0, "damage", 6);
+		gear("aeternium", "Aeternium", 0, "damage", 6, "mending", 4);
+		gear("warden", "Warden", 0, "damage", 6, "crit", 3);
+		gear("dragon", "Dragon", 0, "damage", 8, "crit", 4);
+		gear("upgraded_dragon", "Dragon", 0, "damage", 8, "crit", 4);
+	}
+
+	private static final Gear NO_GEAR = new Gear("", 0, Map.of());
+	private static final Map<net.minecraft.world.item.Item, Gear> GEAR_OF = new java.util.IdentityHashMap<>();
+
+	/** What a worn piece's material gives, or nothing: armour only, so a dragon's head on your own is not dragon armour. */
+	public static Gear gear(ItemStack stack) {
+		if (stack.isEmpty() || !(stack.getItem() instanceof net.minecraft.world.item.ArmorItem)) return NO_GEAR;
+		return GEAR_OF.computeIfAbsent(stack.getItem(), item -> {
+			String path = BuiltInRegistries.ITEM.getKey(item).getPath();
+			Gear best = NO_GEAR;
+			int length = -1;
+			for (Map.Entry<String, Gear> e : GEAR.entrySet()) {
+				if (e.getKey().length() > length && path.startsWith(e.getKey() + "_")) {
+					best = e.getValue();
+					length = e.getKey().length();
+				}
+			}
+			return best;
+		});
+	}
+
 	private static int armorPercent(ItemStack stack) {
 		if (stack.isEmpty()) return 0;
 		String path = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
 		if (path.equals("wizard_hat") || path.equals("wizard_robe") || path.equals("wizard_boots")) return 20; // it guards nothing, but it holds a great deal of magic
-		if (path.startsWith("golden_")) return 15;
-		if (path.startsWith("leather_")) return 12;
-		if (path.startsWith("chainmail_") || path.equals("turtle_helmet")) return 8;
-		if (path.startsWith("copper_")) return 6;
-		if (path.startsWith("iron_")) return 3;
-		return 0;
+		return gear(stack).mana();
 	}
 
-	/** What a worn piece's material does besides holding mana, in percent: regen, mending, crit, damage; plus its trim's. */
+	/** What a worn piece's material does besides holding mana, in percent: regen, mending, crit, damage, cooldown; plus its trim's. */
 	private static double materialBonus(ItemStack stack, String kind) {
 		if (stack.isEmpty()) return 0;
-		String path = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
-		String material = path.startsWith("golden_") ? "gold" : path.contains("_") ? path.substring(0, path.indexOf('_')) : path;
-		return MATERIAL.getOrDefault(material + ":" + kind, 0.0) + trimBonus(stack, kind);
+		return gear(stack).gives().getOrDefault(kind, 0.0) + trimBonus(stack, kind);
 	}
 
 	/**
-	 * What each material gives a worn piece, besides the mana its armour holds: gold restores, copper conducts, iron
-	 * steadies, diamond is precision, netherite is force. The materials that make no armour are only ever trims.
+	 * What each trim material gives, were it armour (a trim gives half): gold restores, copper conducts, iron steadies,
+	 * diamond is precision, netherite is force. Worn armour itself is in GEAR above.
 	 */
 	private static final java.util.Map<String, Double> MATERIAL = java.util.Map.ofEntries(
 			java.util.Map.entry("gold:regen", 8.0), java.util.Map.entry("copper:regen", 10.0), java.util.Map.entry("iron:mending", 5.0),
@@ -109,6 +186,7 @@ public final class Mana {
 			Integer coreBonus = WandItem.effectiveCore(wand).mana.get(pool);
 			if (coreBonus != null) percent += coreBonus;
 		}
+		percent += com.omnispell.item.Amulets.mana(player, pool); // an amulet's core, at half
 		for (EquipmentSlot slot : ARMOR) {
 			ItemStack piece = player.getItemBySlot(slot);
 			percent += armorPercent(piece) + trimMana(piece);
@@ -126,6 +204,7 @@ public final class Mana {
 		double percent = 0;
 		ItemStack wand = WandItem.heldWand(player);
 		if (!wand.isEmpty()) percent += WandItem.effectiveCore(wand).regen;
+		percent += com.omnispell.item.Amulets.regen(player);
 		for (EquipmentSlot slot : ARMOR) {
 			percent += 15 * SoulBind.enchantmentLevel(player.getItemBySlot(slot), WELLSPRING);
 		}
@@ -140,8 +219,7 @@ public final class Mana {
 		for (EquipmentSlot slot : ARMOR) {
 			ItemStack piece = player.getItemBySlot(slot);
 			percent += 4 * SoulBind.enchantmentLevel(piece, ALACRITY);
-			if (!piece.isEmpty() && BuiltInRegistries.ITEM.getKey(piece.getItem()).getPath().startsWith("chainmail_")) percent += 3;
-			percent += trimBonus(piece, "cooldown"); // a lapis trim
+			percent += materialBonus(piece, "cooldown"); // chainmail and its like, and a lapis trim
 		}
 		percent += 4 * onWand(player, ALACRITY);
 		return percent;

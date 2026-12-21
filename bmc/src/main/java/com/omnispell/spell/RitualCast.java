@@ -388,7 +388,7 @@ public final class RitualCast {
 
 	private static long cooldownTicks(ServerPlayer player, Channel ch, double factor) {
 		double seconds = Ritual.cooldownSeconds(ch.spell) * factor;
-		seconds *= 1.0 - Math.min(40.0, new Cast(player, ch.wand, ch.spell).core.haste + Mana.alacrityPercent(player)) / 100.0;
+		seconds *= 1.0 - Math.min(40.0, new Cast(player, ch.wand, ch.spell).core.haste + com.omnispell.item.Amulets.haste(player) + Mana.alacrityPercent(player)) / 100.0;
 		if (Casting.infinity(ch.spell)) seconds *= 0.15;
 		return Math.max(20, Math.round(seconds * 20));
 	}

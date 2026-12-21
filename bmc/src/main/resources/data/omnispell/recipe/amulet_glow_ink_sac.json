@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": {
+      "item": "minecraft:string"
+    },
+    "C": {
+      "item": "minecraft:glow_ink_sac"
+    }
+  },
+  "pattern": [
+    "S",
+    "S",
+    "C"
+  ],
+  "result": {
+    "id": "omnispell:amulet",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_core": "glow_ink_sac"
+      },
+      "minecraft:item_name": "{\"text\": \"Glow Ink Amulet\"}",
+      "omnispell:tints": [
+        4184514
+      ]
+    }
+  }
+}

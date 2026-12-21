@@ -1,0 +1,39 @@
+{
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:all_mods_loaded",
+      "values": [
+        "betternether"
+      ]
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "W": {
+      "item": "minecraft:bamboo_planks"
+    },
+    "C": {
+      "item": "betternether:cincinnasite_ingot"
+    }
+  },
+  "pattern": [
+    "W",
+    "C",
+    "W"
+  ],
+  "result": {
+    "id": "omnispell:wand",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_wood": "bamboo",
+        "omni_core": "cincinnasite_ingot"
+      },
+      "minecraft:item_name": "{\"text\": \"Bamboo Wand\"}",
+      "omnispell:tints": [
+        13876570,
+        15249978
+      ]
+    }
+  }
+}

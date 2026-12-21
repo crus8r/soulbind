@@ -1,0 +1,37 @@
+{
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:all_mods_loaded",
+      "values": [
+        "bosses_of_mass_destruction"
+      ]
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": {
+      "item": "minecraft:string"
+    },
+    "C": {
+      "item": "bosses_of_mass_destruction:ancient_anima"
+    }
+  },
+  "pattern": [
+    "S",
+    "S",
+    "C"
+  ],
+  "result": {
+    "id": "omnispell:amulet",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_core": "ancient_anima"
+      },
+      "minecraft:item_name": "{\"text\": \"Ancient Anima Amulet\"}",
+      "omnispell:tints": [
+        8042728
+      ]
+    }
+  }
+}

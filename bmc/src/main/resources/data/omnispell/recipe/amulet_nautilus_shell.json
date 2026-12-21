@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": {
+      "item": "minecraft:string"
+    },
+    "C": {
+      "item": "minecraft:nautilus_shell"
+    }
+  },
+  "pattern": [
+    "S",
+    "S",
+    "C"
+  ],
+  "result": {
+    "id": "omnispell:amulet",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_core": "nautilus_shell"
+      },
+      "minecraft:item_name": "{\"text\": \"Nautilus Shell Amulet\"}",
+      "omnispell:tints": [
+        14205608
+      ]
+    }
+  }
+}

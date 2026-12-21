@@ -1,0 +1,39 @@
+{
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:all_mods_loaded",
+      "values": [
+        "bosses_of_mass_destruction"
+      ]
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "W": {
+      "item": "minecraft:oak_planks"
+    },
+    "C": {
+      "item": "bosses_of_mass_destruction:blazing_eye"
+    }
+  },
+  "pattern": [
+    "W",
+    "C",
+    "W"
+  ],
+  "result": {
+    "id": "omnispell:wand",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_wood": "oak",
+        "omni_core": "blazing_eye"
+      },
+      "minecraft:item_name": "{\"text\": \"Oak Wand\"}",
+      "omnispell:tints": [
+        12096607,
+        15237674
+      ]
+    }
+  }
+}

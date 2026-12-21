@@ -355,7 +355,7 @@ public final class Casting {
 			if (spell.type.equals("conjuration") && spell.hasCharge("Sparsus")) seconds *= spell.hasCharge("Maxima") ? 2.0 : 1.5; // a crowd takes longer to call again
 			if (spell.type.equals("attack")) seconds *= 0.7; // attack spells are paid for in Force mana now, so they come back sooner
 		}
-		seconds *= 1.0 - Math.min(60.0, cast.core.haste + com.omnispell.player.Mana.alacrityPercent(player)) / 100.0;
+		seconds *= 1.0 - Math.min(60.0, cast.core.haste + com.omnispell.item.Amulets.haste(player) + com.omnispell.player.Mana.alacrityPercent(player)) / 100.0;
 		seconds *= factor;
 		if (infinity(spell)) seconds *= 0.15;
 		seconds = Math.max(Omnispell.CONFIG.minimumCooldownSeconds, seconds);

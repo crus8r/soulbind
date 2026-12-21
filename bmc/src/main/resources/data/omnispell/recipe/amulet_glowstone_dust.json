@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": {
+      "item": "minecraft:string"
+    },
+    "C": {
+      "item": "minecraft:glowstone_dust"
+    }
+  },
+  "pattern": [
+    "S",
+    "S",
+    "C"
+  ],
+  "result": {
+    "id": "omnispell:amulet",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_core": "glowstone_dust"
+      },
+      "minecraft:item_name": "{\"text\": \"Glowstone Amulet\"}",
+      "omnispell:tints": [
+        16241258
+      ]
+    }
+  }
+}

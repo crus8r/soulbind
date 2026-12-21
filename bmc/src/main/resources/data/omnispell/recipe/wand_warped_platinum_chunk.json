@@ -1,0 +1,39 @@
+{
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:all_mods_loaded",
+      "values": [
+        "illagerinvasion"
+      ]
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "W": {
+      "item": "minecraft:warped_planks"
+    },
+    "C": {
+      "item": "illagerinvasion:platinum_chunk"
+    }
+  },
+  "pattern": [
+    "W",
+    "C",
+    "W"
+  ],
+  "result": {
+    "id": "omnispell:wand",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_wood": "warped",
+        "omni_core": "platinum_chunk"
+      },
+      "minecraft:item_name": "{\"text\": \"Warped Wand\"}",
+      "omnispell:tints": [
+        3769218,
+        13160664
+      ]
+    }
+  }
+}

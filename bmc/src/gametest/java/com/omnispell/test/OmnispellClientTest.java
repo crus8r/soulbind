@@ -972,6 +972,32 @@ public class OmnispellClientTest implements FabricClientGameTest {
 	}
 
 	/** The creative ledger writes down creative mode, what the creative menu hands out and operator commands; Wayfinder trails lead to a map's mark. */
+	/** Writes what every armor and pickaxe in the game is worth (OMNISPELL_GEAR names the file): the numbers behind the tier list. */
+	private static void gearDump(TestServerContext server) {
+		server.runOnServer(s -> {
+			StringBuilder out = new StringBuilder();
+			for (net.minecraft.world.item.Item item : net.minecraft.core.registries.BuiltInRegistries.ITEM) {
+				String id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).toString();
+				if (item instanceof net.minecraft.world.item.ArmorItem armor) {
+					var m = armor.getMaterial().value();
+					int total = 0;
+					for (var type : net.minecraft.world.item.ArmorItem.Type.values()) if (type != net.minecraft.world.item.ArmorItem.Type.BODY) total += m.getDefense(type);
+					out.append("ARMOR\t").append(id).append('\t').append(armor.getType().getName()).append('\t').append(armor.getDefense()).append('\t').append(total).append('\t')
+							.append(m.toughness()).append('\t').append(m.knockbackResistance()).append('\t').append(m.enchantmentValue()).append('\t').append(new ItemStack(item).getMaxDamage()).append('\n');
+				} else if (item instanceof net.minecraft.world.item.TieredItem tool) {
+					var t = tool.getTier();
+					out.append("TOOL\t").append(id).append('\t').append(t.getUses()).append('\t').append(t.getSpeed()).append('\t').append(t.getAttackDamageBonus()).append('\t').append(t.getEnchantmentValue()).append('\n');
+				}
+			}
+			try {
+				java.nio.file.Files.writeString(java.nio.file.Path.of(System.getenv("OMNISPELL_GEAR")), out.toString());
+				System.out.println("[omnispell-gear] wrote " + out.length());
+			} catch (java.io.IOException e) {
+				throw new RuntimeException(e);
+			}
+		});
+	}
+
 	/** Word scrolls turn up in found chests, the game's own and other mods' however they are filed, and not in pots, dispensers or fishing. */
 	private static void chestLoot(ClientGameTestContext context, TestServerContext server) {
 		check(com.omnispell.OmniLoot.chestLoot("chests/simple_dungeon", false) && com.omnispell.OmniLoot.chestLoot("skeleton_dungeon/chests/common", false)
@@ -1638,6 +1664,10 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			server.runCommand("gamerule doMobSpawning false");
 			context.waitTicks(40);
 
+			if (System.getenv("OMNISPELL_GEAR") != null) { // only: write the gear numbers
+				gearDump(server);
+				return;
+			}
 			if (System.getenv("OMNISPELL_LOOT") != null) { // the chests alone
 				server.runCommand("gamemode survival @a");
 				context.waitTicks(10);
@@ -6740,6 +6770,10 @@ public class OmnispellClientTest implements FabricClientGameTest {
 					chest.setItem(0, stored);
 				}
 			});
+			// A Totem amulet at the neck (its save still recharging from the checks above) must come through the death too.
+			String[] amuletAt = {""};
+			server.runOnServer(s -> amuletAt[0] = CostumeTest.wear(player(s), com.omnispell.item.Amulets.of("totem_of_undying")));
+			context.waitTicks(3);
 			server.runCommand("kill @a");
 			context.waitForScreen(net.minecraft.client.gui.screens.DeathScreen.class);
 			context.waitTicks(30);
@@ -6747,6 +6781,8 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			context.waitTicks(40);
 			server.runOnServer(s -> {
 				ServerPlayer p = player(s);
+				check("totem_of_undying".equals(com.omnispell.item.Amulets.coreId(com.omnispell.item.Amulets.worn(p))), "a Totem amulet worn in the " + amuletAt[0] + " is still worn after death");
+				CostumeTest.wear(p, ItemStack.EMPTY);
 				int carriedBack = 0, storedBack = 0;
 				for (int i = 0; i < p.getInventory().getContainerSize(); i++) {
 					String name = p.getInventory().getItem(i).getHoverName().getString();

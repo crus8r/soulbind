@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": {
+      "item": "minecraft:string"
+    },
+    "C": {
+      "item": "minecraft:wind_charge"
+    }
+  },
+  "pattern": [
+    "S",
+    "S",
+    "C"
+  ],
+  "result": {
+    "id": "omnispell:amulet",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_core": "wind_charge"
+      },
+      "minecraft:item_name": "{\"text\": \"Wind Charge Amulet\"}",
+      "omnispell:tints": [
+        12573170
+      ]
+    }
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:all_mods_loaded",
+      "values": [
+        "advancednetherite"
+      ]
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "W": {
+      "item": "minecraft:dark_oak_planks"
+    },
+    "C": {
+      "item": "advancednetherite:netherite_gold_ingot"
+    }
+  },
+  "pattern": [
+    "W",
+    "C",
+    "W"
+  ],
+  "result": {
+    "id": "omnispell:wand",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_wood": "dark_oak",
+        "omni_core": "netherite_gold_ingot"
+      },
+      "minecraft:item_name": "{\"text\": \"Dark Oak Wand\"}",
+      "omnispell:tints": [
+        5190168,
+        9075258
+      ]
+    }
+  }
+}

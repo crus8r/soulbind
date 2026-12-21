@@ -1,0 +1,31 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "W": {
+      "item": "minecraft:spruce_planks"
+    },
+    "C": {
+      "item": "minecraft:blue_ice"
+    }
+  },
+  "pattern": [
+    "W",
+    "C",
+    "W"
+  ],
+  "result": {
+    "id": "omnispell:wand",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_wood": "spruce",
+        "omni_core": "blue_ice"
+      },
+      "minecraft:item_name": "{\"text\": \"Spruce Wand\"}",
+      "omnispell:tints": [
+        8018483,
+        7645437
+      ]
+    }
+  }
+}

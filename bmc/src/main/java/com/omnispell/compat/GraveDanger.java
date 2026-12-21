@@ -37,7 +37,7 @@ public final class GraveDanger {
 		/** A look without paying anything, for when the mod only asks. */
 		private static boolean wouldKeep(net.minecraft.world.item.ItemStack stack) {
 			return stack.is(com.omnispell.item.OmniItems.GRIMOIRE) || com.omnispell.item.Attire.isAttire(stack)
-					|| com.omnispell.item.WandItem.keptOnDeath(stack) || com.soulbind.SoulBind.soulBindLevel(stack) > 0;
+					|| com.omnispell.item.WandItem.keptOnDeath(stack) || com.omnispell.item.Amulets.keptOnDeath(stack) || com.soulbind.SoulBind.soulBindLevel(stack) > 0;
 		}
 	}
 }

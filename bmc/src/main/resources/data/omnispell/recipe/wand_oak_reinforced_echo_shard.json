@@ -1,0 +1,39 @@
+{
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:all_mods_loaded",
+      "values": [
+        "deeperdarker"
+      ]
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "W": {
+      "item": "minecraft:oak_planks"
+    },
+    "C": {
+      "item": "deeperdarker:reinforced_echo_shard"
+    }
+  },
+  "pattern": [
+    "W",
+    "C",
+    "W"
+  ],
+  "result": {
+    "id": "omnispell:wand",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_wood": "oak",
+        "omni_core": "reinforced_echo_shard"
+      },
+      "minecraft:item_name": "{\"text\": \"Oak Wand\"}",
+      "omnispell:tints": [
+        12096607,
+        943224
+      ]
+    }
+  }
+}

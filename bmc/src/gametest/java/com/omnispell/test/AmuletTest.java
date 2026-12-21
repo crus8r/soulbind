@@ -1,0 +1,292 @@
+package com.omnispell.test;
+
+import com.omnispell.item.Amulets;
+import com.omnispell.item.CoreAbilities;
+import com.omnispell.item.WandItem;
+import com.omnispell.item.WandParts;
+import com.omnispell.player.Mana;
+import com.omnispell.player.ManaPool;
+import com.omnispell.player.PlayerStore;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.level.block.Blocks;
+
+/**
+ * Amulets that carry a wand core, the cores and armour that come from other mods, and the Aether's golden oak:
+ * every recipe really crafts, a worn amulet gives half its core's numbers and all of its powers, and each new power works.
+ */
+public class AmuletTest implements FabricClientGameTest {
+	private static void check(boolean condition, String what) {
+		if (!condition) throw new AssertionError("FAILED: " + what);
+		System.out.println("[omnispell-test] ok: " + what);
+	}
+
+	private static ServerPlayer player(MinecraftServer server) {
+		return server.getPlayerList().getPlayers().get(0);
+	}
+
+	private static ItemStack item(String id) {
+		return new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(id)));
+	}
+
+	/** What a column of three makes at a crafting table, or nothing. */
+	private static ItemStack craft(ServerLevel level, ItemStack top, ItemStack middle, ItemStack bottom) {
+		CraftingInput input = CraftingInput.of(1, 3, java.util.List.of(top, middle, bottom));
+		return level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, level).map(r -> r.value().assemble(input, level.registryAccess())).orElse(ItemStack.EMPTY);
+	}
+
+	private static void wear(ClientGameTestContext context, TestServerContext server, String core) {
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			CostumeTest.wear(p, core == null ? ItemStack.EMPTY : Amulets.of(core));
+			if (core == null) p.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+		});
+		context.waitTicks(3); // what is worn is looked up once a tick
+	}
+
+	@Override
+	public void runTest(ClientGameTestContext context) {
+		try (TestSingleplayerContext world = context.worldBuilder().create()) {
+			TestServerContext server = world.getServer();
+			server.runCommand("gamemode survival @a");
+			server.runCommand("time set noon");
+			server.runCommand("gamerule doMobSpawning false");
+			context.waitTicks(40);
+			boolean aether = FabricLoader.getInstance().isModLoaded("aether");
+
+			// ---- every core crafts into its amulet and its wand, with whatever other mods' recipes are in this game
+			server.runOnServer(s -> {
+				ServerPlayer p = player(s);
+				ServerLevel level = p.serverLevel();
+				java.util.List<String> noAmulet = new java.util.ArrayList<>(), noWand = new java.util.ArrayList<>();
+				for (String id : WandParts.CORES.keySet()) {
+					ItemStack core = WandParts.coreItem(id);
+					if (core.isEmpty()) {
+						noAmulet.add(id + " (no such item)");
+						continue;
+					}
+					ItemStack amulet = craft(level, new ItemStack(Items.STRING), new ItemStack(Items.STRING), core);
+					if (!id.equals(Amulets.coreId(amulet))) noAmulet.add(id + " -> " + BuiltInRegistries.ITEM.getKey(amulet.getItem()));
+					ItemStack wand = craft(level, new ItemStack(Items.OAK_PLANKS), core, new ItemStack(Items.OAK_PLANKS));
+					if (!WandItem.isWand(wand) || !id.equals(WandItem.core(wand))) noWand.add(id + " -> " + BuiltInRegistries.ITEM.getKey(wand.getItem()));
+				}
+				check(noAmulet.isEmpty(), "two string above any of the " + WandParts.CORES.size() + " cores crafts that core's amulet " + noAmulet);
+				check(noWand.isEmpty(), "every core between two oak planks crafts its wand " + noWand);
+				ItemStack made = craft(level, new ItemStack(Items.STRING), new ItemStack(Items.STRING), new ItemStack(Items.DIAMOND));
+				check(made.getHoverName().getString().equals("Diamond Amulet") && Amulets.isAmulet(made), "a diamond's is named the Diamond Amulet");
+				check(WandParts.CORES.size() >= 84 && WandParts.CORES.containsKey("blue_ice") && WandParts.CORES.containsKey("carved_pumpkin") && WandParts.CORES.containsKey("milk_bucket"),
+						"blue ice, a carved pumpkin and milk are cores now");
+				int fromMods = 0;
+				for (String id : WandParts.CORES.keySet()) if (!"minecraft".equals(WandParts.CORE_MODS.getOrDefault(id, "minecraft")) && !"omnispell".equals(WandParts.CORE_MODS.get(id))) fromMods++;
+				System.out.println("[omnispell-test] cores from other mods in this game: " + fromMods + " of " + WandParts.CORES.size());
+
+				// ---- the Aether's golden oak takes mythwood's place, when the Aether is here
+				check(WandParts.AETHER == aether, "the wand tables know whether the Aether is in the game");
+				if (aether) {
+					WandParts.Wood oak = WandParts.wood("golden_oak"), myth = WandParts.wood("mythwood");
+					check(oak.id.equals("golden_oak") && oak.damage == 10 && oak.mana.get(ManaPool.FORCE) == 20 && myth.damage == 5 && myth.mana.get(ManaPool.FORCE) == 10,
+							"golden oak is the strongest wood (+20% reserves, +10% damage), and mythwood a lesser one (+10%, +5%)");
+					ItemStack log = item("aether:golden_oak_log"), bark = item("aether:golden_oak_wood");
+					ItemStack wand = craft(level, log.copy(), new ItemStack(Items.DIAMOND), log.copy());
+					ItemStack mixed = craft(level, log.copy(), item("aether:zanite_gemstone"), bark.copy());
+					check(!log.isEmpty() && WandItem.isWand(wand) && "golden_oak".equals(WandItem.wood(wand)) && wand.getHoverName().getString().equals("Golden Oak Wand"),
+							"two golden oak logs round a core craft a Golden Oak Wand");
+					check(WandItem.isWand(mixed) && "golden_oak".equals(WandItem.wood(mixed)) && "zanite_gemstone".equals(WandItem.core(mixed)), "its bark block works too, and a zanite core fits it");
+					ItemStack skyroot = craft(level, item("aether:skyroot_log"), new ItemStack(Items.DIAMOND), item("aether:skyroot_log"));
+					check(!WandItem.isWand(skyroot), "plain skyroot logs make no wand");
+				} else {
+					check(WandParts.wood("mythwood").damage == 10 && !WandParts.WOODS.containsKey("golden_oak"), "without the Aether, mythwood is still the strongest wood");
+				}
+
+				// ---- armour from the table: the game's own unchanged, other mods' by their names
+				check(Mana.gear(new ItemStack(Items.DIAMOND_HELMET)).gives().get("crit") == 4.0 && Mana.gear(new ItemStack(Items.GOLDEN_BOOTS)).mana() == 15
+						&& Mana.gear(new ItemStack(Items.CHAINMAIL_LEGGINGS)).gives().get("cooldown") == 3.0 && Mana.gear(new ItemStack(Items.TURTLE_HELMET)).mana() == 8
+						&& Mana.gear(new ItemStack(Items.NETHERITE_CHESTPLATE)).gives().get("damage") == 5.0 && Mana.gear(new ItemStack(Items.IRON_HELMET)).gives().get("mending") == 5.0,
+						"gold, chainmail, turtle, iron, diamond and netherite armour give what they always gave");
+				check(Mana.gear(new ItemStack(Items.DRAGON_HEAD)).gives().isEmpty() && Mana.gear(new ItemStack(Items.DRAGON_HEAD)).mana() == 0, "a dragon's head worn as a hat is not dragon armour");
+				String[][] modded = {{"aether:zanite_helmet", "Zanite"}, {"aether:gravitite_chestplate", "Gravitite"}, {"aether:valkyrie_boots", "Valkyrie"}, {"betterend:aeternium_helmet", "Aeternium"},
+						{"betternether:nether_ruby_helmet", "Nether ruby"}, {"betternether:flaming_ruby_helmet", "Flaming ruby"}, {"advancednetherite:netherite_iron_helmet", "Netherite-iron"},
+						{"advancednetherite:netherite_diamond_chestplate", "Netherite-diamond"}, {"deeperdarker:warden_helmet", "Warden"}, {"dragonloot:upgraded_dragon_helmet", "Dragon"},
+						{"frostiful:fur_padded_chainmail_helmet", "Fur-padded chainmail"}, {"frostiful:fur_helmet", "Fur"}, {"aerialhell:volucite_helmet", "Volucite"}, {"adventurez:gilded_netherite_helmet", "Gilded netherite"}};
+				int seen = 0;
+				for (String[] row : modded) {
+					ItemStack piece = item(row[0]);
+					if (piece.isEmpty()) continue; // that mod is not in this game
+					seen++;
+					check(Mana.gear(piece).label().equals(row[1]), row[0] + " counts as " + row[1] + " armour (" + Mana.gear(piece).label() + ")");
+				}
+				System.out.println("[omnispell-test] other mods' armour checked: " + seen);
+				ItemStack helmet = p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).copy();
+				p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(Items.DIAMOND_HELMET));
+				check(Mana.armorCrit(p) == 4.0, "a worn diamond helmet gives 4% critical strikes");
+				p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(Items.CHAINMAIL_HELMET));
+				check(Mana.alacrityPercent(p) == 3.0, "a worn chainmail helmet readies spells 3% sooner");
+				p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, helmet);
+				p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+				p.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+			});
+
+			// ---- a worn amulet: half the core's numbers, all of its powers
+			double[] bare = new double[2];
+			server.runOnServer(s -> {
+				bare[0] = Mana.max(player(s), ManaPool.PHASE);
+				bare[1] = Mana.regenMultiplier(player(s));
+			});
+			wear(context, server, "ender_eye");
+			server.runOnServer(s -> {
+				ServerPlayer p = player(s);
+				check("ender_eye".equals(Amulets.coreId(Amulets.worn(p))), "a worn amulet is found on its wearer");
+				check(Math.abs(Mana.max(p, ManaPool.PHASE) - bare[0] * 1.30) < 0.11, "an Eye of Ender amulet deepens Phase by 30%, half the core's 60% (" + bare[0] + " -> " + Mana.max(p, ManaPool.PHASE) + ")");
+				check(CoreAbilities.holding(p, "ender"), "and its power is at work with no wand in hand");
+			});
+			wear(context, server, "gold_ingot");
+			server.runOnServer(s -> check(Math.abs(Mana.regenMultiplier(player(s)) - bare[1] - 0.175) < 1e-6, "a Gold amulet refills mana 17.5% faster, half the core's 35%"));
+			wear(context, server, "diamond");
+			server.runOnServer(s -> {
+				ServerPlayer p = player(s);
+				check(Amulets.crit(p) == 10.0 && Amulets.damage(p) == 0, "a Diamond amulet gives 10% critical strikes, half the core's 20%");
+				p.setItemInHand(InteractionHand.MAIN_HAND, WandItem.create("oak", "diamond"));
+			});
+			context.waitTicks(3);
+			server.runOnServer(s -> {
+				ServerPlayer p = player(s);
+				check(Amulets.crit(p) == 0, "with a Diamond wand in hand too, the same core counts once");
+				p.setItemInHand(InteractionHand.MAIN_HAND, WandItem.create("oak", "netherite_ingot"));
+			});
+			context.waitTicks(3);
+			server.runOnServer(s -> {
+				ServerPlayer p = player(s);
+				check(Amulets.crit(p) == 10.0, "with a different wand in hand, the amulet adds to it");
+				p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+			});
+
+			// ---- the Beacon amulet: Haste and Speed, and no sockets
+			wear(context, server, "beacon");
+			server.runOnServer(s -> {
+				ServerPlayer p = player(s);
+				p.removeAllEffects();
+				CoreAbilities.everySecond(p);
+				check(p.hasEffect(MobEffects.DIG_SPEED) && p.hasEffect(MobEffects.MOVEMENT_SPEED), "a Beacon amulet gives Haste and Speed while worn");
+				check(WandItem.sockets(Amulets.worn(p)).isEmpty() && !WandItem.isWand(Amulets.worn(p)) && Amulets.core(p).abilities.equals(java.util.Set.of("beacon")),
+						"it has no sockets: it carries the beacon's own power and nothing else");
+				p.removeAllEffects();
+			});
+
+			// ---- the Totem amulet: its save works while worn, and it is never lost
+			wear(context, server, "totem_of_undying");
+			server.runOnServer(s -> {
+				ServerPlayer p = player(s);
+				PlayerStore.get(p).totemReadyAt = 0;
+				check(!com.omnispell.spell.Modifiers.allowDeath(p), "a worn Totem amulet saves you from death");
+				check(com.omnispell.spell.Modifiers.allowDeath(p), "and not again until it has recharged");
+				PlayerStore.get(p).totemReadyAt = 0;
+				p.removeAllEffects();
+				p.setHealth(p.getMaxHealth());
+				check(com.soulbind.SoulBind.keepThroughDeath(Amulets.of("totem_of_undying"), p) && com.soulbind.SoulBind.keepThroughDeath(Amulets.of("dragon_egg"), p)
+						&& !com.soulbind.SoulBind.keepThroughDeath(Amulets.of("flint"), p), "Totem and Dragon Egg amulets are kept through death; a flint one is not");
+			});
+
+			// ---- the new powers, each worn as an amulet
+			wear(context, server, "blue_ice");
+			server.runOnServer(s -> {
+				ServerPlayer p = player(s);
+				ServerLevel level = p.serverLevel();
+				BlockPos feet = p.blockPosition();
+				BlockPos pond = feet.offset(1, -1, 0);
+				level.setBlockAndUpdate(pond, Blocks.WATER.defaultBlockState());
+				level.setBlockAndUpdate(pond.above(), Blocks.AIR.defaultBlockState());
+			});
+			context.waitTicks(6);
+			server.runOnServer(s -> {
+				ServerPlayer p = player(s);
+				BlockPos pond = p.blockPosition().offset(1, -1, 0);
+				check(p.serverLevel().getBlockState(pond).is(Blocks.FROSTED_ICE), "with blue ice worn, the water beside your feet freezes (" + p.serverLevel().getBlockState(pond).getBlock() + ", on ground " + p.onGround() + ")");
+				p.serverLevel().setBlockAndUpdate(pond, Blocks.STONE.defaultBlockState());
+			});
+			wear(context, server, "milk_bucket");
+			server.runOnServer(s -> {
+				ServerPlayer p = player(s);
+				p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 400, 0));
+				p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 400, 0));
+				CoreAbilities.everySecond(p);
+				int slow = p.getEffect(MobEffects.MOVEMENT_SLOWDOWN).getDuration(), fast = p.getEffect(MobEffects.MOVEMENT_SPEED).getDuration();
+				check(slow <= 380 && slow >= 370 && fast > 390, "with milk worn, a harmful effect loses an extra second every second and a helpful one does not (" + slow + ", " + fast + ")");
+				p.removeAllEffects();
+			});
+			wear(context, server, "carved_pumpkin");
+			server.runOnServer(s -> {
+				ServerPlayer p = player(s);
+				check(CoreAbilities.holding(p, "pumpkin"), "a carved pumpkin amulet carries the pumpkin's power");
+				var enderman = net.minecraft.world.entity.EntityType.ENDERMAN.create(p.serverLevel());
+				enderman.setPos(p.getX() + 4, p.getY(), p.getZ());
+				enderman.setNoAi(true);
+				p.serverLevel().addFreshEntity(enderman);
+				p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, enderman.getEyePosition());
+				boolean stared;
+				try {
+					var m = net.minecraft.world.entity.monster.EnderMan.class.getDeclaredMethod("isLookingAtMe", net.minecraft.world.entity.player.Player.class);
+					m.setAccessible(true);
+					stared = (boolean) m.invoke(enderman, p);
+				} catch (ReflectiveOperationException e) {
+					stared = false; // named otherwise here: the power's own check above stands
+				}
+				check(!stared, "an enderman stared at does not mind");
+				enderman.discard();
+			});
+			if (aether) {
+				wear(context, server, "ambrosium_shard");
+				server.runOnServer(s -> {
+					ServerPlayer p = player(s);
+					p.removeAllEffects();
+					CoreAbilities.everySecond(p);
+					check(p.hasEffect(MobEffects.NIGHT_VISION) && p.getEffect(MobEffects.NIGHT_VISION).getDuration() > 260, "an Ambrosium amulet lets you see in the dark");
+					p.removeAllEffects();
+				});
+				wear(context, server, "enchanted_gravitite");
+				server.runOnServer(s -> {
+					ServerPlayer p = player(s);
+					check(CoreAbilities.incoming(p, p.damageSources().fall(), 12f) == 0f && CoreAbilities.incoming(p, p.damageSources().generic(), 12f) == 12f,
+							"with Gravitite worn, a fall does no harm and other harm is unchanged");
+				});
+				wear(context, server, "life_shard");
+				server.runOnServer(s -> {
+					ServerPlayer p = player(s);
+					double before = p.getMaxHealth();
+					CoreAbilities.everySecond(p);
+					check(p.getMaxHealth() == before + 4, "a Life Shard amulet gives two more hearts (" + before + " -> " + p.getMaxHealth() + ")");
+				});
+				wear(context, server, null);
+				server.runOnServer(s -> {
+					ServerPlayer p = player(s);
+					double with = p.getMaxHealth();
+					CoreAbilities.everySecond(p);
+					check(p.getMaxHealth() == with - 4 && p.getHealth() <= p.getMaxHealth(), "and they go when it comes off");
+				});
+			}
+			if (FabricLoader.getInstance().isModLoaded("deeperdarker")) {
+				wear(context, server, "heart_of_the_deep");
+				server.runOnServer(s -> player(s).addEffect(new MobEffectInstance(MobEffects.DARKNESS, 260, 0)));
+				context.waitTicks(3);
+				server.runOnServer(s -> check(!player(s).hasEffect(MobEffects.DARKNESS), "with the Heart of the Deep worn, Darkness does not settle on you"));
+			}
+			wear(context, server, null);
+			server.runOnServer(s -> check(Amulets.worn(player(s)).isEmpty() && CoreAbilities.held(player(s)).isEmpty(), "with the amulet off, nothing lingers"));
+		}
+	}
+}

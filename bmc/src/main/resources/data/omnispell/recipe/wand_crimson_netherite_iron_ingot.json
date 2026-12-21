@@ -1,0 +1,39 @@
+{
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:all_mods_loaded",
+      "values": [
+        "advancednetherite"
+      ]
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "W": {
+      "item": "minecraft:crimson_planks"
+    },
+    "C": {
+      "item": "advancednetherite:netherite_iron_ingot"
+    }
+  },
+  "pattern": [
+    "W",
+    "C",
+    "W"
+  ],
+  "result": {
+    "id": "omnispell:wand",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_wood": "crimson",
+        "omni_core": "netherite_iron_ingot"
+      },
+      "minecraft:item_name": "{\"text\": \"Crimson Wand\"}",
+      "omnispell:tints": [
+        8272470,
+        6974062
+      ]
+    }
+  }
+}

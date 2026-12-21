@@ -1,0 +1,39 @@
+{
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:all_mods_loaded",
+      "values": [
+        "the_bumblezone"
+      ]
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "W": {
+      "item": "minecraft:bone"
+    },
+    "C": {
+      "item": "the_bumblezone:honey_crystal_shards"
+    }
+  },
+  "pattern": [
+    "W",
+    "C",
+    "W"
+  ],
+  "result": {
+    "id": "omnispell:wand",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_wood": "bone",
+        "omni_core": "honey_crystal_shards"
+      },
+      "minecraft:item_name": "{\"text\": \"Bone Wand\"}",
+      "omnispell:tints": [
+        14933963,
+        15909450
+      ]
+    }
+  }
+}

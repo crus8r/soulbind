@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": {
+      "item": "minecraft:string"
+    },
+    "C": {
+      "item": "minecraft:carved_pumpkin"
+    }
+  },
+  "pattern": [
+    "S",
+    "S",
+    "C"
+  ],
+  "result": {
+    "id": "omnispell:amulet",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_core": "carved_pumpkin"
+      },
+      "minecraft:item_name": "{\"text\": \"Carved Pumpkin Amulet\"}",
+      "omnispell:tints": [
+        14189098
+      ]
+    }
+  }
+}

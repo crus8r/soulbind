@@ -1,0 +1,39 @@
+{
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:all_mods_loaded",
+      "values": [
+        "bosses_of_mass_destruction"
+      ]
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "W": {
+      "item": "minecraft:cherry_planks"
+    },
+    "C": {
+      "item": "bosses_of_mass_destruction:ancient_anima"
+    }
+  },
+  "pattern": [
+    "W",
+    "C",
+    "W"
+  ],
+  "result": {
+    "id": "omnispell:wand",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_wood": "cherry",
+        "omni_core": "ancient_anima"
+      },
+      "minecraft:item_name": "{\"text\": \"Cherry Wand\"}",
+      "omnispell:tints": [
+        15188667,
+        8042728
+      ]
+    }
+  }
+}

@@ -158,9 +158,32 @@ carry:
 - Bundles are still experimental in vanilla 1.21.1; the port makes them an ordinary item
   (crafted from string and rabbit hide), since Soul Bind's starter kit comes in one.
 
+### Other mods' ores, armor and the Aether's wood (Better MC edition)
+
+- **Golden Oak** is the strongest wand wood when the Aether is installed (every reserve +20%,
+  spell damage +10%): two `aether:golden_oak_log` round a core. The logs only drop as
+  themselves with Silk Touch. Mythwood becomes a lesser wood (+10%, +5%) in that case.
+- **Cores from other mods** (44 with the full pack): the Aether's ambrosium, zanite,
+  gravitite, golden amber and life shard; the End's thallasium, terminite and aeternium; the
+  Nether's cincinnasite and nether ruby; the Deep Dark's resonarium and Heart of the Deep;
+  Advanced Netherite's four alloys; Aerial Hell's gems; boss trophies. Each is listed in the
+  book only while its mod is loaded. The table is in `WandParts.java` (`mod(...)` lines).
+- **New powers:** Blue Ice (water freezes where you walk), Carved Pumpkin (endermen ignore
+  your gaze), Milk (harmful effects fade twice as fast), Ambrosium (night vision), Gravitite
+  (no fall damage), Life Shard (+2 hearts), Heart of the Deep (no Darkness).
+- **Armor from other mods** gives a caster something per piece, by the same rule as the
+  game's own (soft armor holds mana, hard armor sharpens spells). The table is `Mana.GEAR`.
+- Wand and amulet recipes are generated: `python3 tools/gen_recipes.py` (run in `bmc/`).
+
 ### Costumes (Better MC edition)
 
-An **Amulet** (string, five gold nuggets, an amethyst shard) renamed at an anvil to
+An **Amulet** is a wand core on a string: two string above any wand core, in a column.
+Worn in the Accessories necklace slot it gives half of the core's numbers and all of its
+powers (never extra words, and no sockets: a Beacon amulet gives Haste and Speed only).
+The same core in wand and amulet counts once. Totem and Dragon Egg amulets stay with you
+when you die.
+
+Any amulet renamed at an anvil to
 **Savior**, **Dauntless** (Savior with his hood up over his helmet) or **Ava** and worn in the Accessories necklace slot dresses
 you as that character for everyone who sees you: the costume's skin on the slim model, 3D
 hair, crown, plates and scarf that follow the body as it moves, and a cape that swings like

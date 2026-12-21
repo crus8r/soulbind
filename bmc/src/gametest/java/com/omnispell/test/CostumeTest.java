@@ -42,7 +42,7 @@ public class CostumeTest implements FabricClientGameTest {
 	}
 
 	/** Puts the amulet in the necklace slot with Accessories, or in the off hand without it. Returns where. */
-	private static String wear(ServerPlayer p, ItemStack stack) {
+	static String wear(ServerPlayer p, ItemStack stack) {
 		p.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
 		if (FabricLoader.getInstance().isModLoaded("accessories")) {
 			try {

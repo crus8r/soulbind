@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": {
+      "item": "minecraft:string"
+    },
+    "C": {
+      "item": "minecraft:dragon_egg"
+    }
+  },
+  "pattern": [
+    "S",
+    "S",
+    "C"
+  ],
+  "result": {
+    "id": "omnispell:amulet",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_core": "dragon_egg"
+      },
+      "minecraft:item_name": "{\"text\": \"Dragon Egg Amulet\"}",
+      "omnispell:tints": [
+        2757176
+      ]
+    }
+  }
+}

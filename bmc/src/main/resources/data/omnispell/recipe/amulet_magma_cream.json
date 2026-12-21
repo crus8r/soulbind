@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": {
+      "item": "minecraft:string"
+    },
+    "C": {
+      "item": "minecraft:magma_cream"
+    }
+  },
+  "pattern": [
+    "S",
+    "S",
+    "C"
+  ],
+  "result": {
+    "id": "omnispell:amulet",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_core": "magma_cream"
+      },
+      "minecraft:item_name": "{\"text\": \"Magma Cream Amulet\"}",
+      "omnispell:tints": [
+        15246139
+      ]
+    }
+  }
+}

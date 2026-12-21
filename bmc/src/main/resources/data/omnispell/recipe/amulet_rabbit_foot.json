@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": {
+      "item": "minecraft:string"
+    },
+    "C": {
+      "item": "minecraft:rabbit_foot"
+    }
+  },
+  "pattern": [
+    "S",
+    "S",
+    "C"
+  ],
+  "result": {
+    "id": "omnispell:amulet",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_core": "rabbit_foot"
+      },
+      "minecraft:item_name": "{\"text\": \"Rabbit's Foot Amulet\"}",
+      "omnispell:tints": [
+        13148282
+      ]
+    }
+  }
+}

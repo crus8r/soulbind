@@ -1,0 +1,39 @@
+{
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:all_mods_loaded",
+      "values": [
+        "betterend"
+      ]
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "W": {
+      "item": "omnispell:mythwood_planks"
+    },
+    "C": {
+      "item": "betterend:eternal_crystal"
+    }
+  },
+  "pattern": [
+    "W",
+    "C",
+    "W"
+  ],
+  "result": {
+    "id": "omnispell:wand",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_wood": "mythwood",
+        "omni_core": "eternal_crystal"
+      },
+      "minecraft:item_name": "{\"text\": \"Mythwood Wand\"}",
+      "omnispell:tints": [
+        6963120,
+        10152178
+      ]
+    }
+  }
+}

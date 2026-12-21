@@ -17,6 +17,7 @@
     "LivingEntityDamageMixin",
     "ShroudSightMixin",
     "PiglinCoreMixin",
+    "PumpkinCoreMixin",
     "DeathCaptureMixin",
     "CaptureDropsMixin",
     "GraveDeathMixin",

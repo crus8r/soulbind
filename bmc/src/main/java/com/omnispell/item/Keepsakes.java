@@ -25,6 +25,8 @@ public final class Keepsakes {
 			for (String socket : WandItem.sockets(stack)) if (WandBenchBlock.PRECIOUS.contains(socket)) return true;
 			return false;
 		}
+		String worn = Amulets.coreId(stack);
+		if (worn != null) return WandBenchBlock.PRECIOUS.contains(worn); // an amulet set with one of them
 		String core = WandParts.coreIdOf(stack);
 		return core != null && LOOSE.contains(core);
 	}

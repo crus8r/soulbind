@@ -1,0 +1,39 @@
+{
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:all_mods_loaded",
+      "values": [
+        "advancednetherite"
+      ]
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "W": {
+      "item": "minecraft:jungle_planks"
+    },
+    "C": {
+      "item": "advancednetherite:netherite_emerald_ingot"
+    }
+  },
+  "pattern": [
+    "W",
+    "C",
+    "W"
+  ],
+  "result": {
+    "id": "omnispell:wand",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_wood": "jungle",
+        "omni_core": "netherite_emerald_ingot"
+      },
+      "minecraft:item_name": "{\"text\": \"Jungle Wand\"}",
+      "omnispell:tints": [
+        12093284,
+        3832402
+      ]
+    }
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": {
+      "item": "minecraft:string"
+    },
+    "C": {
+      "item": "minecraft:piglin_head"
+    }
+  },
+  "pattern": [
+    "S",
+    "S",
+    "C"
+  ],
+  "result": {
+    "id": "omnispell:amulet",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_core": "piglin_head"
+      },
+      "minecraft:item_name": "{\"text\": \"Piglin Head Amulet\"}",
+      "omnispell:tints": [
+        15184797
+      ]
+    }
+  }
+}

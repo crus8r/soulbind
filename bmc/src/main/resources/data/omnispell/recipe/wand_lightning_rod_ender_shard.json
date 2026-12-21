@@ -1,0 +1,39 @@
+{
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:all_mods_loaded",
+      "values": [
+        "betterend"
+      ]
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "W": {
+      "item": "minecraft:lightning_rod"
+    },
+    "C": {
+      "item": "betterend:ender_shard"
+    }
+  },
+  "pattern": [
+    "W",
+    "C",
+    "W"
+  ],
+  "result": {
+    "id": "omnispell:wand",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_wood": "lightning_rod",
+        "omni_core": "ender_shard"
+      },
+      "minecraft:item_name": "{\"text\": \"Lightning Rod Wand\"}",
+      "omnispell:tints": [
+        13203023,
+        4169872
+      ]
+    }
+  }
+}

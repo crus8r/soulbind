@@ -1,0 +1,39 @@
+{
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:all_mods_loaded",
+      "values": [
+        "aerialhell"
+      ]
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "W": {
+      "item": "omnispell:mythwood_planks"
+    },
+    "C": {
+      "item": "aerialhell:arsonist_ingot"
+    }
+  },
+  "pattern": [
+    "W",
+    "C",
+    "W"
+  ],
+  "result": {
+    "id": "omnispell:wand",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_wood": "mythwood",
+        "omni_core": "arsonist_ingot"
+      },
+      "minecraft:item_name": "{\"text\": \"Mythwood Wand\"}",
+      "omnispell:tints": [
+        6963120,
+        15229994
+      ]
+    }
+  }
+}

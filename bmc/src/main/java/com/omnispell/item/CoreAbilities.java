@@ -25,6 +25,7 @@ import net.minecraft.world.phys.Vec3;
 /** The powers of wand cores that do more than add numbers. */
 public final class CoreAbilities {
 	private static final ResourceLocation HEAVY_ID = com.omnispell.Omnispell.id("heavy_core");
+	private static final ResourceLocation LIFE_ID = com.omnispell.Omnispell.id("life_shard");
 
 	private CoreAbilities() {
 	}
@@ -35,18 +36,24 @@ public final class CoreAbilities {
 		return wand.isEmpty() ? null : WandItem.effectiveCore(wand);
 	}
 
-	/** Every power of the wand in hand (none with no wand). */
+	/** Every power at work for a player: the wand's in hand, and the amulet's at the neck (none with neither). */
 	public static java.util.Set<String> held(Player player) {
 		WandParts.Core core = heldCore(player);
-		return core == null ? java.util.Set.of() : core.abilities;
+		java.util.Set<String> worn = Amulets.powers(player);
+		if (worn.isEmpty()) return core == null ? java.util.Set.of() : core.abilities;
+		if (core == null || core.abilities.isEmpty()) return worn;
+		java.util.Set<String> both = new java.util.LinkedHashSet<>(core.abilities);
+		both.addAll(worn); // a power in both counts once
+		return both;
 	}
 
 	public static boolean holding(Player player, String ability) {
 		return held(player).contains(ability);
 	}
 
-	/** True if a wand with this ability is in either hand or on the hotbar. */
+	/** True if a wand with this ability is in either hand or on the hotbar, or an amulet with it is worn. */
 	public static boolean carrying(Player player, String ability) {
+		if (Amulets.wearing(player, ability)) return true;
 		if (has(player.getOffhandItem(), ability)) return true;
 		for (int i = 0; i < 9; i++) if (has(player.getInventory().getItem(i), ability)) return true;
 		return false;
@@ -65,13 +72,61 @@ public final class CoreAbilities {
 	/** Every tick: the falling check has to be quick. */
 	public static void tick(ServerPlayer player) {
 		if (player.fallDistance > 2.5 && !player.onGround() && holding(player, "phantom")) keep(player, MobEffects.SLOW_FALLING, 0);
+		// The Heart of the Deep: Darkness never settles on you.
+		if (player.hasEffect(MobEffects.DARKNESS) && holding(player, "deep")) player.removeEffect(MobEffects.DARKNESS);
+		// Blue ice: water freezes where you walk, as Frost Walker does.
+		if (player.onGround() && !player.isSpectator() && player.tickCount % 2 == 0 && holding(player, "frost")) frostWalk(player);
 		// The Warden's heart: in the air, hold its ward up or sneak, and you drift down.
 		if (!player.onGround() && player.getDeltaMovement().y < -0.1 && (WandItem.warding(player) || player.isShiftKeyDown()) && holding(player, "warden")) keep(player, MobEffects.SLOW_FALLING, 0);
+	}
+
+	/** Blue ice: the still water within two blocks of your feet turns to frosted ice, which melts again on its own. */
+	private static void frostWalk(ServerPlayer player) {
+		var level = player.level();
+		var feet = player.blockPosition();
+		var frosted = net.minecraft.world.level.block.Blocks.FROSTED_ICE.defaultBlockState();
+		var at = new net.minecraft.core.BlockPos.MutableBlockPos();
+		for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) {
+			if (dx * dx + dz * dz > 5) continue;
+			at.set(feet.getX() + dx, feet.getY() - 1, feet.getZ() + dz);
+			var state = level.getBlockState(at);
+			if (!state.is(net.minecraft.world.level.block.Blocks.WATER) || !state.getFluidState().isSource()) continue;
+			if (!level.getBlockState(at.above()).isAir() || !level.mayInteract(player, at)) continue;
+			if (!frosted.canSurvive(level, at) || !level.isUnobstructed(frosted, at, net.minecraft.world.phys.shapes.CollisionContext.empty())) continue;
+			level.setBlockAndUpdate(at, frosted);
+			level.scheduleTick(at.immutable(), net.minecraft.world.level.block.Blocks.FROSTED_ICE, net.minecraft.util.Mth.nextInt(player.getRandom(), 60, 120));
+		}
+	}
+
+	/** An effect that must not flicker as it runs out (night vision dims in its last ten seconds): kept topped up well above that. */
+	private static void keepLong(ServerPlayer player, Holder<MobEffect> effect) {
+		MobEffectInstance now = player.getEffect(effect);
+		if (now != null && (now.isInfiniteDuration() || now.getDuration() > 260)) return;
+		player.addEffect(new MobEffectInstance(effect, 400, 0, true, false, true));
+	}
+
+	/** Milk: each harmful effect of the game's own loses a second more, every second, so it lasts half as long. */
+	private static void curdle(ServerPlayer player) {
+		for (MobEffectInstance now : java.util.List.copyOf(player.getActiveEffects())) {
+			Holder<MobEffect> effect = now.getEffect();
+			if (effect.value().getCategory() != net.minecraft.world.effect.MobEffectCategory.HARMFUL || now.isInfiniteDuration() || now.getDuration() <= 40) continue;
+			if (!effect.unwrapKey().map(k -> k.location().getNamespace().equals("minecraft")).orElse(false)) continue;
+			player.removeEffect(effect);
+			player.addEffect(new MobEffectInstance(effect, now.getDuration() - 20, now.getAmplifier(), now.isAmbient(), now.isVisible(), now.showIcon()));
+		}
 	}
 
 	/** Once a second: the steady powers of a held core. */
 	public static void everySecond(ServerPlayer player) {
 		java.util.Set<String> powers = held(player);
+		AttributeInstance life = player.getAttribute(Attributes.MAX_HEALTH);
+		if (life != null) {
+			if (powers.contains("life")) life.addOrUpdateTransientModifier(new AttributeModifier(LIFE_ID, 4.0, AttributeModifier.Operation.ADD_VALUE));
+			else if (life.getModifier(LIFE_ID) != null) {
+				life.removeModifier(LIFE_ID);
+				if (player.getHealth() > player.getMaxHealth()) player.setHealth(player.getMaxHealth());
+			}
+		}
 		AttributeInstance kb = player.getAttribute(Attributes.KNOCKBACK_RESISTANCE);
 		if (kb != null) {
 			if (powers.contains("heavy")) kb.addOrUpdateTransientModifier(new AttributeModifier(HEAVY_ID, 0.8, AttributeModifier.Operation.ADD_VALUE));
@@ -109,6 +164,8 @@ public final class CoreAbilities {
 				}
 			}
 			case "wither_rose" -> player.removeEffect(MobEffects.WITHER);
+			case "ambrosium" -> keepLong(player, MobEffects.NIGHT_VISION);
+			case "milk" -> curdle(player);
 			default -> {
 			}
 		}
@@ -276,6 +333,7 @@ public final class CoreAbilities {
 			}
 			if (powers.contains("skeleton")) amount *= 0.75f;
 		}
+		if (source.is(DamageTypeTags.IS_FALL) && powers.contains("gravitite")) return 0;
 		if (source.is(DamageTypeTags.IS_FALL) && powers.contains("feather")) amount *= 0.67f;
 		// The armadillo's scute: a blow from something's own body (not an arrow, not magic) lands softer.
 		if (powers.contains("armadillo") && !projectile(source) && source.getDirectEntity() instanceof LivingEntity && source.getDirectEntity() == source.getEntity()

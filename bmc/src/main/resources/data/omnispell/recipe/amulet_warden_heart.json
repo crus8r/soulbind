@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": {
+      "item": "minecraft:string"
+    },
+    "C": {
+      "item": "omnispell:warden_heart"
+    }
+  },
+  "pattern": [
+    "S",
+    "S",
+    "C"
+  ],
+  "result": {
+    "id": "omnispell:amulet",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_core": "warden_heart"
+      },
+      "minecraft:item_name": "{\"text\": \"Warden's Heart Amulet\"}",
+      "omnispell:tints": [
+        999504
+      ]
+    }
+  }
+}

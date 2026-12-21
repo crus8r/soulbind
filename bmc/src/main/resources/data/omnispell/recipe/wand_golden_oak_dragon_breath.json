@@ -1,0 +1,44 @@
+{
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:all_mods_loaded",
+      "values": [
+        "aether"
+      ]
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "W": [
+      {
+        "item": "aether:golden_oak_log"
+      },
+      {
+        "item": "aether:golden_oak_wood"
+      }
+    ],
+    "C": {
+      "item": "minecraft:dragon_breath"
+    }
+  },
+  "pattern": [
+    "W",
+    "C",
+    "W"
+  ],
+  "result": {
+    "id": "omnispell:wand",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_wood": "golden_oak",
+        "omni_core": "dragon_breath"
+      },
+      "minecraft:item_name": "{\"text\": \"Golden Oak Wand\"}",
+      "omnispell:tints": [
+        15320133,
+        13134536
+      ]
+    }
+  }
+}

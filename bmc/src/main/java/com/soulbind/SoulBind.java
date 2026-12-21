@@ -370,7 +370,7 @@ public class SoulBind implements ModInitializer {
 		if (stack.isEmpty()) return false;
 		boolean attire = com.omnispell.item.Attire.isAttire(stack);
 		if (attire) com.omnispell.item.Attire.onDeath(stack, player, player.getRandom());
-		return stack.is(com.omnispell.item.OmniItems.GRIMOIRE) || attire || com.omnispell.item.WandItem.keptOnDeath(stack) || payDeathCost(stack);
+		return stack.is(com.omnispell.item.OmniItems.GRIMOIRE) || attire || com.omnispell.item.WandItem.keptOnDeath(stack) || com.omnispell.item.Amulets.keptOnDeath(stack) || payDeathCost(stack);
 	}
 
 	/** Something held on the cursor in a screen is in no slot: a soul-bound one goes into a free slot, so it is kept like the rest. */

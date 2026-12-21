@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": {
+      "item": "minecraft:string"
+    },
+    "C": {
+      "item": "minecraft:creeper_head"
+    }
+  },
+  "pattern": [
+    "S",
+    "S",
+    "C"
+  ],
+  "result": {
+    "id": "omnispell:amulet",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_core": "creeper_head"
+      },
+      "minecraft:item_name": "{\"text\": \"Creeper Head Amulet\"}",
+      "omnispell:tints": [
+        6142538
+      ]
+    }
+  }
+}

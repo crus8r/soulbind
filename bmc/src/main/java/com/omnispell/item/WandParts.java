@@ -122,6 +122,20 @@ public final class WandParts {
 
 	public static final Map<String, Wood> WOODS = new LinkedHashMap<>();
 	public static final Map<String, Core> CORES = new LinkedHashMap<>();
+	/** Cores that are not the game's own items, and the mod each comes from: Omnispell's own, and other mods' while they are loaded. */
+	public static final Map<String, String> CORE_MODS = new java.util.HashMap<>(Map.of("warden_heart", com.omnispell.Omnispell.MOD_ID, "ravager_horn", "takesapillage"));
+	/** What players call each of those mods, for the book. */
+	public static final Map<String, String> MOD_NAMES = Map.ofEntries(Map.entry("aether", "the Aether"), Map.entry("betterend", "the End"), Map.entry("betternether", "the Nether"),
+			Map.entry("deeperdarker", "the Deep Dark"), Map.entry("aerialhell", "Aerial Hell"), Map.entry("advancednetherite", "Advanced Netherite"), Map.entry("adventurez", "AdventureZ"),
+			Map.entry("dragonloot", "the dragon"), Map.entry("bosses_of_mass_destruction", "a great foe"), Map.entry("illagerinvasion", "the illagers"), Map.entry("mutantmonsters", "a mutant"),
+			Map.entry("the_bumblezone", "the Bumblezone"), Map.entry("takesapillage", "the pillagers"));
+
+	private static boolean loaded(String mod) {
+		return net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded(mod);
+	}
+
+	/** True when the Aether is in the game: then the greatest wand wood is its golden oak, and mythwood is a lesser wood. */
+	public static final boolean AETHER = loaded("aether");
 
 	static {
 		wood(new Wood("oak", "Oak", 0xB8945F, "Sturdy and loyal.").mana(ManaPool.BARRIER, 30).mana(ManaPool.FORCE, 10));
@@ -135,7 +149,13 @@ public final class WandParts {
 		wood(new Wood("bamboo", "Bamboo", 0xD3BD5A, "Rare and temperamental.").all(10));
 		wood(new Wood("crimson", "Crimson", 0x7E3A56, "Grown in fire. Fire spells burn hotter.").element("fire").damage(5));
 		wood(new Wood("warped", "Warped", 0x398382, "Grown in shadow. Shadow spells strike deeper.").element("shadow").mana(ManaPool.PHASE, 15));
-		wood(new Wood("mythwood", "Mythwood", 0x6A3FB0, "Grown where Razza was bound. Every reserve runs a fifth deeper, and every spell strikes harder.").all(20).damage(10).of("omnispell:mythwood_planks"));
+		if (AETHER) {
+			// With the Aether, the last piece of the greatest wand grows there, and Razza's wood is a good wood among others.
+			wood(new Wood("mythwood", "Mythwood", 0x6A3FB0, "Grown where Razza was bound. Every reserve runs a tenth deeper, and every spell strikes a little harder.").all(10).damage(5).of("omnispell:mythwood_planks"));
+			wood(new Wood("golden_oak", "Golden Oak", 0xE9C445, "The Aether's golden oak: two of its logs, cut with Silk Touch so the gold stays in them. Every reserve runs a fifth deeper, and every spell strikes harder.").all(20).damage(10).of("aether:golden_oak_log"));
+		} else {
+			wood(new Wood("mythwood", "Mythwood", 0x6A3FB0, "Grown where Razza was bound. Every reserve runs a fifth deeper, and every spell strikes harder.").all(20).damage(10).of("omnispell:mythwood_planks"));
+		}
 		wood(new Wood("faewood", "Faewood", 0x9A7EC8, "Grown in the Enchanted Forest. Nature spells grow stronger, and Restoration and Spirit run deeper.").element("nature").mana(ManaPool.RESTORATION, 20).mana(ManaPool.SPIRIT, 10).of("omnispell:faewood_planks"));
 		// Not every wand is wood: two of anything rod-like, bound round a core.
 		wood(new Wood("bone", "Bone", 0xE3DFCB, "Two bones bound round the core. Death answers it: blood spells cut deeper, and Spirit runs deep.").element("blood").mana(ManaPool.SPIRIT, 25).of("minecraft:bone"));
@@ -231,6 +251,55 @@ public final class WandParts {
 		core("beacon", "Beacon", 0x8FF5EA, 7, "A beacon's light in your hand: Haste and Speed while you hold it, every reserve runs deeper, and light spells gain power. It holds two more cores, set at a Wandwright's Bench, and carries all their powers.").element("light").mana(B, 15).mana(R, 15).mana(S, 15).mana(P, 15).mana(F, 15).ability("beacon");
 		core("dragon_egg", "Dragon Egg", 0x2A1238, 7, "The dragon's egg. Never lost when you die. Every reserve runs a tenth deeper. Every attack leaves a small cloud of dragon's breath that burns the creatures in it (never a player). Sneak + right-click a block summons a waypoint: tie it to a colour, or open a portal to another realm. Right-click to blink where you look; sneak and double-click to bite through the plain blocks there. Both can be switched off in the spellbook.").mana(B, 10).mana(R, 10).mana(S, 10).mana(P, 10).mana(F, 10).ability("egg");
 		core("warden_heart", "Warden's Heart", 0x0F4050, 7, "The Warden's heart. Its ward does not break: held up, it stops every blow outright for almost nothing (a boss's power, a blast or a sonic boom still gets a quarter through), and in the air you drift down while you hold it up or sneak. Its bolt is a sonic blast twice as strong, for a third of the Force. Every hit throws its target back hard, and three times in ten leaves it blind for a moment. A high chance to strike twice as hard.").crit(20).ability("warden");
+		// A few more with a power of their own, each for one job.
+		core("blue_ice", "Blue Ice", 0x74A8FD, 4, "Winter underfoot. Water freezes where you walk while it is in hand, and ice spells gain power.").element("ice").ability("frost");
+		core("carved_pumpkin", "Carved Pumpkin", 0xD8822A, 4, "A borrowed face. Endermen do not mind your gaze while it is in hand, and Spirit runs deeper.").mana(S, 15).ability("pumpkin");
+		core("milk_bucket", "Milk", 0xF5F5F0, 4, "A cure, slowly. Poison, wither, slowness and the like wear off twice as fast while it is in hand, and healing is stronger.").mending(8).ability("milk");
+
+		// Other mods' ores, metals and trophies, each only while its mod is in the game.
+		mod("aether", "ambrosium_shard", "Ambrosium", 0xF5E75A, 4, "The Aether's glowing ore. You see in the dark while it is in hand, and mana refills faster.").regen(15).ability("ambrosium");
+		mod("aether", "zanite_gemstone", "Zanite", 0x8A5CD6, 5, "It quickens with use. Spells are ready sooner, and a better chance to strike twice as hard.").crit(8).haste = 12;
+		mod("aether", "enchanted_gravitite", "Gravitite", 0xD45FB3, 6, "Weightless. Falls never hurt you while it is in hand, and Phase runs deeper.").mana(P, 30).ability("gravitite");
+		mod("aether", "golden_amber", "Golden Amber", 0xF2B52A, 5, "The golden oak's sap. Stronger healing and shields, and mana refills faster.").mending(15).regen(15);
+		mod("aether", "life_shard", "Life Shard", 0xE8455A, 6, "A sliver of life itself. Two more hearts while it is in hand, and stronger healing.").mending(10).ability("life");
+		mod("betterend", "thallasium_ingot", "Thallasium", 0x5FB8B0, 4, "The End's first metal. Mana refills a little faster, and Phase runs deeper.").regen(10).mana(P, 15);
+		mod("betterend", "terminite_ingot", "Terminite", 0x4FD9B0, 5, "Tempered in the End. Spells hit harder and are ready sooner.").damage(8).haste = 8;
+		mod("betterend", "aeternium_ingot", "Aeternium", 0x3F7F70, 6, "The End's lasting metal. Spells hit much harder, and healing and shields are stronger.").damage(18).mending(12);
+		mod("betterend", "ender_shard", "Ender Shard", 0x3FA090, 4, "Void spells gain power.").element("void");
+		mod("betterend", "amber_gem", "Amber", 0xE89A2A, 4, "Stronger healing and shields, and Restoration runs deeper.").mending(12).mana(R, 15);
+		mod("betterend", "crystal_shards", "Aurora Crystal", 0xC98AE8, 5, "Light spells gain power, and mana refills faster.").element("light").regen(15);
+		mod("betterend", "eternal_crystal", "Eternal Crystal", 0x9AE8F2, 6, "It never dims. Mana refills much faster, and spells are ready sooner.").regen(30).haste = 10;
+		mod("betternether", "cincinnasite_ingot", "Cincinnasite", 0xE8B23A, 4, "The Nether's gold. Fire spells gain power, and mana refills faster.").element("fire").regen(15);
+		mod("betternether", "nether_ruby", "Nether Ruby", 0xC2203A, 5, "Fire spells gain power, and a better chance to strike twice as hard.").element("fire").crit(12);
+		mod("deeperdarker", "resonarium", "Resonarium", 0x1F8FA0, 5, "The Otherside's metal. Shadow spells gain power, and Spirit runs deeper.").element("shadow").mana(S, 20);
+		mod("deeperdarker", "soul_crystal", "Soul Crystal", 0x5FD4E8, 6, "Spirit runs much deeper, and mana refills faster.").mana(S, 30).regen(15);
+		mod("deeperdarker", "warden_carapace", "Warden Carapace", 0x123A46, 6, "A Warden's shell. Barrier runs much deeper, and shields and healing are stronger.").mana(B, 30).mending(15);
+		mod("deeperdarker", "reinforced_echo_shard", "Reinforced Echo", 0x0E6478, 6, "Shadow spells gain power, hit harder and return sooner.").element("shadow").damage(8).haste = 15;
+		mod("deeperdarker", "heart_of_the_deep", "Heart of the Deep", 0x19C2C9, 6, "It beats in the dark. Darkness cannot blind you while it is in hand, shadow spells gain power and hit harder, and Spirit runs deeper.").element("shadow").damage(10).mana(S, 25).ability("deep");
+		mod("advancednetherite", "netherite_iron_ingot", "Netherite-Iron", 0x6A6A6E, 6, "Overwhelming force, steadied. Stronger shields and healing.").damage(25).mending(8);
+		mod("advancednetherite", "netherite_gold_ingot", "Netherite-Gold", 0x8A7A3A, 6, "Overwhelming force, and mana refills faster.").damage(25).regen(20);
+		mod("advancednetherite", "netherite_emerald_ingot", "Netherite-Emerald", 0x3A7A52, 6, "Overwhelming force, and much stronger shields and healing.").damage(25).mending(18);
+		mod("advancednetherite", "netherite_diamond_ingot", "Netherite-Diamond", 0x4A8A92, 6, "Overwhelming force with a diamond's edge: a better chance to strike twice as hard.").damage(28).crit(12);
+		mod("adventurez", "gilded_netherite_fragment", "Gilded Netherite", 0xB89A4A, 5, "Spells hit harder, and mana refills faster.").damage(12).regen(15);
+		mod("dragonloot", "dragon_scale", "Dragon Scale", 0x3A2A4A, 6, "The dragon's hide. Barrier runs deeper, and spells hit harder.").mana(B, 25).damage(10);
+		mod("aerialhell", "fluorite", "Fluorite", 0xB8E8D0, 3, "Light spells gain power.").element("light");
+		mod("aerialhell", "ruby", "Ruby", 0xD8304A, 4, "Spells hit a little harder, and a better chance to strike twice as hard.").damage(4).crit(8);
+		mod("aerialhell", "azurite_crystal", "Azurite", 0x3A6AE8, 4, "Mana refills faster, and Phase runs deeper.").regen(15).mana(P, 10);
+		mod("aerialhell", "magmatic_gel", "Magmatic Gel", 0xE8742A, 4, "Fire spells gain power, and Barrier runs deeper.").element("fire").mana(B, 15);
+		mod("aerialhell", "obsidian_shard", "Obsidian Shard", 0x2A1F3A, 4, "Barrier runs deeper.").mana(B, 20);
+		mod("aerialhell", "shadow_crystal", "Shadow Crystal", 0x4A2A6A, 5, "Shadow spells gain power, and a better chance to strike twice as hard.").element("shadow").crit(8);
+		mod("aerialhell", "volucite_vibrant", "Volucite", 0x7AD8E8, 6, "Sky-stone. You drift instead of fall while it is in hand, and Phase runs deeper.").mana(P, 30).ability("phantom");
+		mod("aerialhell", "lunatic_crystal", "Lunar Crystal", 0xE8E0B0, 6, "Light spells gain power and hit harder, and mana refills faster.").element("light").damage(10).regen(15);
+		mod("aerialhell", "arsonist_ingot", "Arsonist", 0xE8642A, 6, "Fire spells gain power, and every spell hits harder.").element("fire").damage(15);
+		mod("bosses_of_mass_destruction", "ancient_anima", "Ancient Anima", 0x7AB8E8, 6, "A lich's long memory. Spirit runs much deeper, and mana refills faster.").mana(S, 30).regen(20);
+		mod("bosses_of_mass_destruction", "blazing_eye", "Blazing Eye", 0xE8822A, 6, "Fire spells gain power and hit harder, and Force runs deeper.").element("fire").damage(15).mana(F, 20);
+		mod("bosses_of_mass_destruction", "obsidian_heart", "Obsidian Heart", 0x3A1F5A, 6, "Barrier runs very deep, and shields and healing are stronger.").mana(B, 40).mending(12);
+		mod("bosses_of_mass_destruction", "void_thorn", "Void Thorn", 0x5A2A8A, 6, "Void spells gain power and hit harder, with a better chance to strike twice as hard.").element("void").damage(12).crit(8);
+		mod("illagerinvasion", "hallowed_gem", "Hallowed Gem", 0xF2E8A0, 5, "Light spells gain power, and healing and shields are stronger.").element("light").mending(15);
+		mod("illagerinvasion", "platinum_chunk", "Platinum", 0xC8D0D8, 4, "Mana refills faster, and luck turns a few spells into critical strikes.").regen(12).crit(6);
+		mod("mutantmonsters", "creeper_shard", "Creeper Shard", 0x4AC24A, 5, "Critical strikes burst outward, hurting everything near the target. Spells hit harder.").damage(8).crit(8).ability("creeper");
+		mod("the_bumblezone", "honey_crystal_shards", "Honey Crystal", 0xF2C24A, 4, "Stronger healing and shields, and Barrier runs deeper.").mending(12).mana(B, 15);
+		mod("the_bumblezone", "essence_of_the_bees", "Essence of the Bees", 0xF7D85A, 6, "The hive's whole care. Much stronger healing and shields, and mana refills much faster.").mending(20).regen(25);
 	}
 
 	private WandParts() {
@@ -246,6 +315,13 @@ public final class WandParts {
 		return core;
 	}
 
+	/** A core made from another mod's item: listed only while that mod is loaded (the numbers still chain either way). */
+	private static Core mod(String mod, String id, String label, int color, int words, String blurb) {
+		if (!loaded(mod)) return new Core(id, label, color, words, blurb);
+		CORE_MODS.put(id, mod);
+		return core(id, label, color, words, blurb);
+	}
+
 	public static Wood wood(String id) {
 		return WOODS.getOrDefault(id, WOODS.get("oak"));
 	}
@@ -253,9 +329,6 @@ public final class WandParts {
 	public static Core core(String id) {
 		return CORES.getOrDefault(id, CORES.get("flint"));
 	}
-
-	/** Cores that are not the game's own items: Omnispell's, and It Takes a Pillage's ravager horn. */
-	public static final java.util.Map<String, String> CORE_MODS = java.util.Map.of("warden_heart", com.omnispell.Omnispell.MOD_ID, "ravager_horn", "takesapillage");
 
 	/** The core an item makes, or null: its own path for the game's items, and Omnispell's own cores by name. */
 	public static String coreIdOf(net.minecraft.world.item.ItemStack stack) {

@@ -155,7 +155,7 @@ public final class Guide {
 				"The base word's tier is the spell's reach: a tier 1 tunnel is 5 blocks long, a tier 5 tunnel 22. Maxima adds a tier, Minima takes one away. Breaking spells leave ores standing and drop nothing; harder rock needs a higher tier, and obsidian only yields to tier 5.",
 				"How many words a spell may hold depends on the best wand core you carry."));
 		List<String> wands = new ArrayList<>();
-		wands.add("Recipe: a core between two of the wand's base, in a vertical line in a crafting grid: two planks of the same wood, or two bones, two end rods or two lightning rods.");
+		wands.add("Recipe: a core between two of the wand's base, in a vertical line in a crafting grid: two planks of the same wood, or two bones, two end rods or two lightning rods." + (WandParts.AETHER ? " A Golden Oak wand takes two golden oak logs from the Aether." : ""));
 		wands.add("A wand holds five spells. The spells stay on the wand, so a second wand is a second loadout. Your mana does not reset when you switch.");
 		wands.add("Five slots not enough? Carry more wands. Keep one for fighting, one for building, one for getting around, each with the wood and core that suit its spells: a Heavy Core wand for brawls, a Phantom Membrane wand for climbing, an Enchanted Apple wand for the Nether. Swap with the hotbar keys.");
 		wands.add("Name a wand on an anvil, like any other item, so you can tell your loadouts apart. The name shows in the Spellbook tab.");
@@ -169,10 +169,12 @@ public final class Guide {
 		wands.add("CORES");
 		for (WandParts.Core core : WandParts.CORES.values()) {
 			if (core.id.equals("nether_star") || core.id.equals("warden_heart")) continue; // boss cores are for you to discover
-			StringBuilder sb = new StringBuilder(core.label + " (" + core.words + " words): " + core.blurb);
+			String from = WandParts.MOD_NAMES.get(WandParts.CORE_MODS.getOrDefault(core.id, "")); // where another mod's core comes from
+			StringBuilder sb = new StringBuilder(core.label + " (" + (from == null ? "" : "from " + from + ", ") + core.words + " words): " + core.blurb);
 			for (Map.Entry<ManaPool, Integer> e : core.mana.entrySet()) sb.append(" +").append(e.getValue()).append("% ").append(e.getKey().label).append('.');
 			wands.add(sb.toString());
 		}
+		wands.add("Any core also makes an amulet (two string above it), which gives half its numbers and all its powers while worn. See Amulets and costumes.");
 		wands.add("Some cores come only from great foes. Those are not written here.");
 		wands.add("THE WANDWRIGHT'S BENCH");
 		wands.add("Recipe: three amethyst shards along the top; obsidian, a smithing table, obsidian in the middle; three obsidian along the bottom.");
@@ -190,6 +192,34 @@ public final class Guide {
 		materials.add("Iron: +3% to every reserve, and shields and healing are 5% stronger.");
 		materials.add("Diamond: no mana, but a 4% better chance for a spell to strike twice as hard.");
 		materials.add("Netherite: no mana, but spells hit 5% harder.");
+		// Other mods' armour that is in this game, in the order of the table: weakest armour first.
+		java.util.Set<com.omnispell.player.Mana.Gear> modded = new java.util.HashSet<>();
+		for (net.minecraft.world.item.Item item : net.minecraft.core.registries.BuiltInRegistries.ITEM) {
+			if (!(item instanceof net.minecraft.world.item.ArmorItem) || net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).getNamespace().equals("minecraft")) continue;
+			modded.add(com.omnispell.player.Mana.gear(new net.minecraft.world.item.ItemStack(item)));
+		}
+		boolean heading = false;
+		java.util.Set<String> told = new java.util.HashSet<>();
+		java.util.Set<String> own = java.util.Set.of("golden", "leather", "chainmail", "turtle", "copper", "iron", "diamond", "netherite");
+		for (Map.Entry<String, com.omnispell.player.Mana.Gear> entry : com.omnispell.player.Mana.GEAR.entrySet()) {
+			com.omnispell.player.Mana.Gear gear = entry.getValue();
+			if (own.contains(entry.getKey()) || !modded.contains(gear) || !told.add(gear.label())) continue;
+			if (!heading) materials.add("ARMOR FROM OTHER REALMS, PER PIECE WORN (weakest armor first)");
+			heading = true;
+			List<String> parts = new ArrayList<>();
+			if (gear.mana() > 0) parts.add("+" + gear.mana() + "% to every reserve");
+			for (Map.Entry<String, Double> e : gear.gives().entrySet()) {
+				int n = (int) Math.round(e.getValue());
+				parts.add(switch (e.getKey()) {
+					case "regen" -> "mana refills " + n + "% faster";
+					case "mending" -> "shields and healing are " + n + "% stronger";
+					case "crit" -> "a " + n + "% better chance for a spell to strike twice as hard";
+					case "damage" -> "spells hit " + n + "% harder";
+					default -> "spells are ready again " + n + "% sooner";
+				});
+			}
+			materials.add(gear.label() + ": " + String.join(", and ", parts) + ".");
+		}
 		materials.add("TRIMS (on any armour, the wizard's hat, robe and boots too): a trimmed piece also gives half of what its trim's material gives as armour. Gold trim: +7.5% to every reserve and mana refills 4% faster. Copper: +3% and 5% faster. Iron: +1.5% and shields and healing 2.5% stronger. Diamond: a 2% better chance to strike twice as hard. Netherite: spells hit 2.5% harder. Emerald: shields and healing 3% stronger. Lapis: spells ready 2% sooner. Redstone: mana refills 4% faster. Amethyst: +5% to every reserve. Quartz: spells hit 2% harder. Resin: +3% to every reserve.");
 		materials.add("WAND BASES (planks of a wood, or bones, end rods or lightning rods)");
 		for (WandParts.Wood wood : WandParts.WOODS.values()) {
@@ -330,8 +360,13 @@ public final class Guide {
 				"A small diamond on your experience bar points to it. From another realm it points to the nearest portal that leads there (a nether portal, the stronghold for the End, a Forest Gate); with no portal near, it waits until you are in the same realm. Its coordinates are also told to you when you die.",
 				"It holds six deaths. Mend it with a bundle on an anvil, one use per bundle."));
 		s.put("Amulets and costumes", List.of(
-				"An amulet is made from string, five gold nuggets and an amethyst shard: nuggets either side of the string across the top, a nugget down each side, the shard at the bottom.",
-				"Rename it at an anvil to Savior, Dauntless (Savior with his hood up over his helmet) or Ava, and wear it in your necklace slot (the Accessories menu). You are dressed as that character, cape and all, for everyone who sees you. Without the Accessories mod, hold it in your off hand instead.",
+				"An amulet is a wand core on a string: two string above any wand core, in a vertical line in a crafting grid. A flint will do for a plain one.",
+				"Wear it in your necklace slot (the Accessories menu). Without the Accessories mod, hold it in your off hand instead.",
+				"A worn amulet gives half of its core's numbers (spell damage, critical strikes, healing, quicker spells, mana refill, deeper reserves, its element) and all of its powers, with your wand put away or out. A power that says 'while it is in hand' works while the amulet is worn.",
+				"It never adds words to a spell, and it has no sockets: a Beacon amulet gives Haste and Speed and its share of the beacon's numbers, and nothing more. The same core in your wand and at your neck counts once; two different cores add together.",
+				"A Totem amulet stays with you when you die, and its save (a killing blow leaves you standing, once every ten minutes) works while worn. A totem wand shares that one save. A Dragon Egg amulet stays with you too.",
+				"COSTUMES",
+				"Rename any amulet at an anvil to Savior, Dauntless (Savior with his hood up over his helmet) or Ava and wear it. You are dressed as that character, cape and all, for everyone who sees you. The name sets the look and the core sets what it gives, so the two never get in each other's way.",
 				"Armor worn under a costume still protects you, it just isn't drawn. Take the amulet off to look like yourself again.",
 				"A character brings their blade. Any sword, axe, pickaxe, shovel, hoe or mace you hold is drawn as the Aegis Blade (Savior, Dauntless) or the Nightborn Blade (Ava). In your inventory, and in everything it does, it is still the item it is.",
 				"A character's spells take their colours: the dust of Savior's spells is green, Ava's black and white. Shapes, flames, snow and sparks stay as the spell made them.",
@@ -452,7 +487,8 @@ public final class Guide {
 				"The first dragon leaves the only egg the game gives. Call a dragon back with four end crystals on the exit portal and slay it again, and it leaves another egg: the only way to have more than one.",
 				"RAZZA'S PRISON",
 				"Opened by a Dragon Egg wand's summoned waypoint, once you have slain the Ender Dragon. A floor of black stone hangs in the dark there, and Razza waits at its centre whenever he is not already loose. The crying obsidian block past where you arrive leads back out to where you came in.",
-				"Mythwood grows there, and only there: the strongest wood for a wand (every reserve +20%, every spell +10% damage). The trees grow back whenever someone arrives.",
+				WandParts.AETHER ? "Mythwood grows there, and only there: a fine wood for a wand (every reserve +10%, every spell +5% damage). The trees grow back whenever someone arrives. The strongest wood of all is not here: it is the Aether's Golden Oak (every reserve +20%, every spell +10% damage). Golden oaks stand here and there among the Aether's skyroot trees, about one tree in a hundred, and the Valkyrie Queen keeps saplings in her hall. Cut the logs with Silk Touch or they fall as plain skyroot; two logs make the wand."
+						: "Mythwood grows there, and only there: the strongest wood for a wand (every reserve +20%, every spell +10% damage). The trees grow back whenever someone arrives.",
 				"Razza leaves a scroll of his own word, Mythicus, for each of you who does not know it. Mythicus is not dark magic, and a spell made with it costs what a middling spell costs, however strong it is."));
 		s.put("The world", List.of(
 				"Razza did not kill the wizards who came before. He unmade them, word by word, and scattered the words so no one could speak against him again.",

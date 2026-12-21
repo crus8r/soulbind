@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": {
+      "item": "minecraft:string"
+    },
+    "C": {
+      "item": "minecraft:pointed_dripstone"
+    }
+  },
+  "pattern": [
+    "S",
+    "S",
+    "C"
+  ],
+  "result": {
+    "id": "omnispell:amulet",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_core": "pointed_dripstone"
+      },
+      "minecraft:item_name": "{\"text\": \"Dripstone Amulet\"}",
+      "omnispell:tints": [
+        10254946
+      ]
+    }
+  }
+}

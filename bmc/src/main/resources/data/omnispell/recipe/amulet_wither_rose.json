@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": {
+      "item": "minecraft:string"
+    },
+    "C": {
+      "item": "minecraft:wither_rose"
+    }
+  },
+  "pattern": [
+    "S",
+    "S",
+    "C"
+  ],
+  "result": {
+    "id": "omnispell:amulet",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_core": "wither_rose"
+      },
+      "minecraft:item_name": "{\"text\": \"Wither Rose Amulet\"}",
+      "omnispell:tints": [
+        2763306
+      ]
+    }
+  }
+}

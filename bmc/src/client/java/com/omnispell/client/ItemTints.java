@@ -7,7 +7,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.DyedItemColor;
 
 /**
- * Colours for the items whose layers are tinted: the wand's wood and core, a waypoint's gem,
+ * Colours for the items whose layers are tinted: the wand's wood and core, a waypoint's gem, an amulet's gem,
  * a brew's liquid, a familiar's orb and an egg's shell and trim, and dyed attire.
  * The colours come from the tint component (index 0, 1 as the newer version's model data).
  */
@@ -34,6 +34,7 @@ public final class ItemTints {
 	public static void register() {
 		tints(OmniItems.WAND, new int[]{0, 1}, new int[]{12096607, 5658198});
 		tints(OmniItems.WAYPOINT_ITEM, new int[]{-1, 0}, new int[]{-1, 11579576});
+		tints(OmniItems.AMULET, new int[]{-1, 0}, new int[]{-1, 0x9650D2}); // the gem takes its core's colour
 		tints(OmniItems.BREW, new int[]{-1, 0}, new int[]{-1, 11562994});
 		tints(OmniItems.FAMILIAR, new int[]{0, -1}, new int[]{13213951, -1});
 		tints(OmniItems.FAMILIAR_EGG, new int[]{0, 1}, new int[]{15525594, 10130570});

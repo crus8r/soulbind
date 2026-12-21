@@ -1,0 +1,45 @@
+{
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:all_mods_loaded",
+      "values": [
+        "aether",
+        "deeperdarker"
+      ]
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "W": [
+      {
+        "item": "aether:golden_oak_log"
+      },
+      {
+        "item": "aether:golden_oak_wood"
+      }
+    ],
+    "C": {
+      "item": "deeperdarker:heart_of_the_deep"
+    }
+  },
+  "pattern": [
+    "W",
+    "C",
+    "W"
+  ],
+  "result": {
+    "id": "omnispell:wand",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_wood": "golden_oak",
+        "omni_core": "heart_of_the_deep"
+      },
+      "minecraft:item_name": "{\"text\": \"Golden Oak Wand\"}",
+      "omnispell:tints": [
+        15320133,
+        1688265
+      ]
+    }
+  }
+}

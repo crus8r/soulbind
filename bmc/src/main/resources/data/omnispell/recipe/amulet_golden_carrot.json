@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": {
+      "item": "minecraft:string"
+    },
+    "C": {
+      "item": "minecraft:golden_carrot"
+    }
+  },
+  "pattern": [
+    "S",
+    "S",
+    "C"
+  ],
+  "result": {
+    "id": "omnispell:amulet",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_core": "golden_carrot"
+      },
+      "minecraft:item_name": "{\"text\": \"Golden Carrot Amulet\"}",
+      "omnispell:tints": [
+        15909434
+      ]
+    }
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": {
+      "item": "minecraft:string"
+    },
+    "C": {
+      "item": "minecraft:honeycomb"
+    }
+  },
+  "pattern": [
+    "S",
+    "S",
+    "C"
+  ],
+  "result": {
+    "id": "omnispell:amulet",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_core": "honeycomb"
+      },
+      "minecraft:item_name": "{\"text\": \"Honeycomb Amulet\"}",
+      "omnispell:tints": [
+        15905597
+      ]
+    }
+  }
+}

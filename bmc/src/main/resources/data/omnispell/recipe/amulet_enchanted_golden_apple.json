@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": {
+      "item": "minecraft:string"
+    },
+    "C": {
+      "item": "minecraft:enchanted_golden_apple"
+    }
+  },
+  "pattern": [
+    "S",
+    "S",
+    "C"
+  ],
+  "result": {
+    "id": "omnispell:amulet",
+    "components": {
+      "minecraft:custom_data": {
+        "omni_core": "enchanted_golden_apple"
+      },
+      "minecraft:item_name": "{\"text\": \"Enchanted Apple Amulet\"}",
+      "omnispell:tints": [
+        16245339
+      ]
+    }
+  }
+}

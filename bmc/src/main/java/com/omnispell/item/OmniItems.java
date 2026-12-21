@@ -167,7 +167,7 @@ public final class OmniItems {
 					output.accept(new net.minecraft.world.item.ItemStack(ARCANE_POTION));
 					output.accept(new net.minecraft.world.item.ItemStack(ARCANE_FOCUS));
 					output.accept(new net.minecraft.world.item.ItemStack(RELIQUARY));
-					output.accept(new net.minecraft.world.item.ItemStack(AMULET));
+					for (WandParts.Core core : WandParts.CORES.values()) output.accept(Amulets.of(core.id));
 					output.accept(new net.minecraft.world.item.ItemStack(PET_SHELL));
 					output.accept(new net.minecraft.world.item.ItemStack(WIZARD_HAT));
 					output.accept(new net.minecraft.world.item.ItemStack(WIZARD_ROBE));

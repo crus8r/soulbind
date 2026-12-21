@@ -82,6 +82,7 @@ public class Omnispell implements ModInitializer {
 		com.omnispell.compat.Tints.register();
 		com.omnispell.compat.LootDrops.register();
 		com.omnispell.compat.GraveDanger.register();
+		com.omnispell.item.Amulets.register();
 		OmniLoot.register();
 		OmniCommands.register();
 		registerMessages();
