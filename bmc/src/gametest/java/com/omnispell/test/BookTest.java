@@ -51,6 +51,38 @@ public class BookTest implements FabricClientGameTest {
 		context.takeScreenshot("book-" + name);
 	}
 
+	/** The map key: with Xaero's Minimap in the pack the minimap starts hidden, and the key shows it, enlarges it and hides it. */
+	private static void mapKey(ClientGameTestContext context) {
+		if (!com.omnispell.client.MapKey.XAERO) {
+			System.out.println("[omnispell-test] Xaero's Minimap is not installed: the map key is not tried");
+			return;
+		}
+		var key = com.omnispell.client.OmnispellClient.MAP;
+		check(key != null && key.saveString().equals("key.keyboard.m"), "the map key is on M (" + (key == null ? "none" : key.saveString()) + ")");
+		context.runOnClient(c -> {
+			for (var other : c.options.keyMappings) {
+				if (other != key && other.saveString().equals("key.keyboard.m")) throw new AssertionError("FAILED: " + other.getName() + " is still on M");
+			}
+		});
+		String worldMap = context.computeOnClient(c -> {
+			for (var other : c.options.keyMappings) if (other.getName().equals("gui.xaero_open_map")) return other.saveString();
+			return "none";
+		});
+		check(worldMap.equals("key.keyboard.comma") || worldMap.equals("none"), "nothing else is left on M: Xaero's world map has moved to the comma key (" + worldMap + ")");
+		int first = context.computeOnClient(c -> com.omnispell.client.MapKey.state());
+		check(first == 0, "the minimap is hidden to begin with (" + first + ")");
+		context.takeScreenshot("map-0-hidden");
+		int[] want = {1, 2, 0};
+		String[] names = {"shows the minimap", "makes it large", "hides it again"};
+		for (int i = 0; i < want.length; i++) {
+			context.getInput().pressKey(key);
+			context.waitTicks(10);
+			int now = context.computeOnClient(c -> com.omnispell.client.MapKey.state());
+			check(now == want[i], "press " + (i + 1) + " of the map key " + names[i] + " (" + now + ")");
+			context.takeScreenshot("map-" + (i + 1));
+		}
+	}
+
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		var realTransport = SpellGenerator.transport;
@@ -64,6 +96,7 @@ public class BookTest implements FabricClientGameTest {
 			context.waitTicks(40);
 			server.runOnServer(s -> player(s).getInventory().setItem(1, WandItem.create("oak", "diamond")));
 			context.getInput().pressKey(options -> options.keyHotbarSlots[1]);
+			mapKey(context);
 			server.runCommand("execute as @a run omnispell words all");
 			server.runCommand("execute as @a run omnispell types");
 			server.runCommand("execute as @a run omnispell essence 100");

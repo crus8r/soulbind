@@ -121,6 +121,7 @@ public final class OmniItems {
 	/** What a character's held weapon or tool is drawn as. Never held for real: they are in no menu and no recipe. */
 	public static final Item AEGIS_BLADE = register("aegis_blade", Item::new, new Item.Properties().stacksTo(1));
 	public static final Item NIGHTBORN_BLADE = register("nightborn_blade", Item::new, new Item.Properties().stacksTo(1));
+	public static final Item SPRAY_CAN = register("spray_can", Item::new, new Item.Properties().stacksTo(1));
 	public static final Item RELIQUARY = register("reliquary", ReliquaryItem::new, new Item.Properties().durability(com.omnispell.player.Reliquary.USES).fireResistant().rarity(net.minecraft.world.item.Rarity.RARE));
 	public static final Item ARCANE_FOCUS = register("arcane_focus", Item::new, new Item.Properties().stacksTo(1));
 	public static final Item FAMILIAR_EGG = register("familiar_egg", com.omnispell.familiar.FamiliarEggItem::new, new Item.Properties().stacksTo(1));

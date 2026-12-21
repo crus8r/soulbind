@@ -396,6 +396,7 @@ public class Omnispell implements ModInitializer {
 			com.omnispell.costume.Tint.clear();
 			for (ServerPlayer player : server.getPlayerList().getPlayers()) com.omnispell.item.CoreAbilities.tick(player);
 			for (ServerPlayer player : List.copyOf(server.getPlayerList().getPlayers())) com.omnispell.costume.OwlForm.tick(player);
+			for (ServerPlayer player : server.getPlayerList().getPlayers()) com.omnispell.costume.Speed.tick(player);
 			if (tick % 10 == 0) {
 				MobControl.tick();
 				com.omnispell.boss.Bosses.tick();

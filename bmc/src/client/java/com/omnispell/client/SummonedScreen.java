@@ -23,6 +23,7 @@ public class SummonedScreen extends Screen {
 	private final int[] counts = new int[Waypoints.COLORS.length];
 	private final String[] names = new String[Waypoints.COLORS.length];
 	private final String[] realmNames, realmWhy;
+	private final int[] realmIndex;
 	private final boolean[] realmOk;
 	private int px, py, ph;
 	private String hover = "";
@@ -42,9 +43,11 @@ public class SummonedScreen extends Screen {
 		realmNames = new String[realms.size()];
 		realmWhy = new String[realms.size()];
 		realmOk = new boolean[realms.size()];
+		realmIndex = new int[realms.size()];
 		for (int i = 0; i < realms.size(); i++) {
 			JsonObject r = realms.get(i).getAsJsonObject();
 			realmNames[i] = r.get("name").getAsString();
+			realmIndex[i] = r.get("index").getAsInt();
 			realmOk[i] = r.get("ok").getAsBoolean();
 			realmWhy[i] = r.get("why").getAsString();
 		}
@@ -64,7 +67,7 @@ public class SummonedScreen extends Screen {
 		px = (width - PW) / 2;
 		py = Math.max(4, (height - ph) / 2);
 		for (int i = 0; i < realmNames.length; i++) {
-			int realm = i + 1;
+			int realm = realmIndex[i];
 			int bx = px + 10 + (i % 2) * 110, by = realmTop() + (i / 2) * 20;
 			Button b = Button.builder(Component.literal(realmNames[i]), x -> choose("r", realm)).bounds(bx, by, 106, 18).build();
 			b.active = realmOk[i];

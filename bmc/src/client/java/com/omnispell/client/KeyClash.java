@@ -14,13 +14,16 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Another mod's key that lands on a spell key out of the box (Field Guide opens on B, the fifth spell's key) would
- * swallow that spell. Once, and only while it is still on its own default, such a key is moved to a free one. A key
+ * Another mod's key that lands on one of Omnispell's out of the box (Field Guide opens on B, the fifth spell's key)
+ * would swallow it. Once, and only while it is still on its own default, such a key is moved to a free one. A key
  * the player has set themselves is never touched, and one moved once is never moved again.
  */
 public final class KeyClash {
 	private static final int[] FREE = {InputConstants.KEY_J, InputConstants.KEY_K, InputConstants.KEY_U, InputConstants.KEY_Y,
 			InputConstants.KEY_N, InputConstants.KEY_M, InputConstants.KEY_O, InputConstants.KEY_I, InputConstants.KEY_P};
+
+	/** Where a key goes when it has to move, if that key is free: Xaero's world map gives M to the minimap. */
+	private static final java.util.Map<String, Integer> PREFERRED = java.util.Map.of("gui.xaero_open_map", InputConstants.KEY_COMMA);
 
 	private KeyClash() {
 	}
@@ -35,6 +38,7 @@ public final class KeyClash {
 		List<KeyMapping> ours = new ArrayList<>(List.of(OmnispellClient.CAST));
 		ours.add(OmnispellClient.HUD);
 		ours.add(OmnispellClient.BOOK);
+		if (OmnispellClient.MAP != null) ours.add(OmnispellClient.MAP); // Xaero's world map opens on M out of the box
 		boolean changed = false;
 		for (KeyMapping other : client.options.keyMappings) {
 			if (ours.contains(other) || other.isUnbound() || !other.isDefault() || moved.contains(other.getName())) continue;
@@ -42,7 +46,9 @@ public final class KeyClash {
 			KeyMapping clash = null;
 			for (KeyMapping mine : ours) if (!mine.isUnbound() && other.same(mine)) clash = mine;
 			if (clash == null) continue;
-			InputConstants.Key free = freeKey(client);
+			Integer wanted = PREFERRED.get(other.getName());
+			InputConstants.Key free = wanted == null ? null : freeKey(client, new int[]{wanted});
+			if (free == null) free = freeKey(client, FREE);
 			if (free == null) continue;
 			other.setKey(free);
 			moved.add(other.getName());
@@ -59,9 +65,9 @@ public final class KeyClash {
 		}
 	}
 
-	private static InputConstants.Key freeKey(Minecraft client) {
+	private static InputConstants.Key freeKey(Minecraft client, int[] codes) {
 		outer:
-		for (int code : FREE) {
+		for (int code : codes) {
 			InputConstants.Key key = InputConstants.Type.KEYSYM.getOrCreate(code);
 			for (KeyMapping m : client.options.keyMappings) if (key.getName().equals(m.saveString())) continue outer;
 			return key;

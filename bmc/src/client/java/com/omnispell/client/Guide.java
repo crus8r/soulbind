@@ -287,7 +287,7 @@ public final class Guide {
 				"SUMMONED WAYPOINTS",
 				"A wand with a Dragon Egg core (its own, or set into a beacon) can summon a waypoint: sneak and use the wand on a block. It costs 3 Phase mana, and the egg needs twenty seconds before it can do it again. Not in the End. Sneak and use it again on the summoned waypoint to take it back, and the Phase comes back to you. Egg waypoint on the Wand page switches this on and off.",
 				"Use the summoned waypoint to choose where it goes. Your waypoints' colours are shown as boxes with their names above them; pick one and you are taken to a waypoint of that colour (one of them at random, if there are several) and the summoned one is spent. If you land at the wrong one, use the waypoint you arrived at.",
-				"Below the colours are the realms: the Overworld, the Nether, the Aerial Hell, the Enchanted Forest and Razza's Prison. Pick one and the summoned waypoint becomes a way there for twenty seconds. Anyone may step onto it or use it before it closes."));
+				"Below the colours are the realms of this world, other than the one you stand in. Pick one and the summoned waypoint becomes a way there for twenty seconds. Anyone may step onto it or use it before it closes."));
 		s.put("Potions", List.of(
 				"Brewing uses an Alchemy Cauldron, not a brewing stand: a cauldron, a blaze rod and an amethyst shard.",
 				"1. Charge it with blaze powder. Each powder is good for four brews.",
@@ -378,11 +378,12 @@ public final class Guide {
 				"It never adds words to a spell and has no sockets: a Beacon amulet gives Haste, Speed and half the beacon's numbers. The same core in your wand and at your neck counts once; two different cores add together.",
 				"A Totem amulet stays with you when you die, and its save (a killing blow leaves you standing, once every ten minutes) works while worn. A totem wand shares that one save. A Dragon Egg amulet stays with you too.",
 				"COSTUMES",
-				"Rename any amulet at an anvil to Savior, Dauntless (Savior with his hood up over his helmet) or Ava and wear it. You are dressed as that character, cape and all, for everyone who sees you. The name sets the look; the core sets what it gives.",
+				"Rename any amulet at an anvil to Savior, Dauntless (Savior with his hood up over his helmet), Ava, Snapshot or Exodus and wear it. You are dressed as that character, cape and all, for everyone who sees you. The name sets the look; the core sets what it gives.",
 				"Armor worn under a costume still protects you but is not drawn. Each part of the costume (hair or hood, head, chest and arms, legs, blade) can be switched off on the Wand page. That part of the outfit then lies flat, and the armor you wear there shows over it.",
-				"Any sword, axe, pickaxe, shovel, hoe or mace you hold is drawn as the Aegis Blade (Savior, Dauntless) or the Nightborn Blade (Ava). Only its look in your hand changes.",
-				"A character's spells take their colours: the dust of Savior's spells is green, Ava's black and white. Shapes, flames, snow and sparks stay as the spell made them.",
-				"Whatever Savior or Dauntless hurts, by hand, weapon, arrow or spell, is thrown back much further.",
+				"Any sword, axe, pickaxe, shovel, hoe or mace you hold is drawn as the Aegis Blade (Savior, Dauntless), the Nightborn Blade (Ava) or a spray can (Snapshot). Only its look in your hand changes. Exodus holds things as they are.",
+				"A character's spells take their colours: the dust of Savior's spells is green, Ava's black and white, Snapshot's pink and baby blue, Exodus's green and turquoise. Shapes, flames, snow and sparks stay as the spell made them.",
+				"Whatever Savior or Dauntless hurts, by hand, weapon, arrow or spell, is thrown back much further. Any sword in his hand hits for at least 8, as a plain netherite sword does; a stronger sword keeps its own.",
+				"Snapshot and Exodus sprint four times as fast, tire from it far more slowly, and jump a little higher.",
 				"Ava has the owl totem while the amulet is worn. Hold it in your main hand and use it to become an owl: half your height, able to fly (double-tap jump), unable to fight, mine or cast. Use it again, or hold anything else, to turn back; in the air you are let down gently."));
 		s.put("Soul Bind", List.of(
 				"Soul-bound items stay with you when you die, at a cost. Your starter bundle is soul-bound, and so is everything inside it.",
@@ -473,7 +474,7 @@ public final class Guide {
 				"All three can be dyed in a crafting grid. When you die, each piece has a one-in-four chance to lose one of its charms.",
 				"WANDS",
 				"A wand holds up to three charms; they work while it is in your hand. A wand with a totem core is never lost when you die."));
-		s.put("Realms and gates", List.of(
+		List<String> realms = new java.util.ArrayList<>(List.of(
 				"Each realm unlocks part of the craft, and the further out you go, the rarer the scrolls.",
 				"THE NETHER",
 				"Gate: a frame of obsidian, four wide and five tall, lit with flint and steel.",
@@ -488,11 +489,13 @@ public final class Guide {
 				"A RUINED GATE",
 				"Old woods sometimes hold a ruin: mossy stones with honey pooled in the floor, a chest, and a Withered Forest Gate. Use an emerald, an ender pearl and glow berries on the withered block, in any order, and it wakes as a Forest Gate: a single block you use with an empty hand to cross.",
 				"A Forest Gate block can also be made at a crafting table (moss block, emerald, moss block / amethyst shard, ender pearl, amethyst shard / moss block, glow berries, moss block), but the portal is cheaper.",
-				"Opens charms and familiars: faewood for the Runic Bookshelf, familiar eggs in the blossom, fae dust from what you slay. Everything hostile there is half again as strong. Scrolls are two steps rarer.",
+				"Opens charms and familiars: faewood for the Runic Bookshelf, familiar eggs in the blossom, fae dust from what you slay. Everything hostile there is half again as strong. Scrolls are two steps rarer."));
+		if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("aerialhell")) realms.addAll(List.of(
 				"THE AERIAL HELL",
 				"Gate: look for a ruined sky portal in the overworld; its chest often holds a Stellar Lighter. Or mine Stellar Debris, smelt it into Stellar Portal Bricks, craft four into a Stellar Portal Frame, build a frame like a nether portal, and light the inside with a Stellar Lighter (fluorite and ruby).",
 				"Rarely, in snowy or high country, a ruined Stellar portal stands in drifts of powder snow and ice. Its frame is broken, and some of it is raw Stellar Debris that must be mined, smelted into bricks and crafted back into frame before the portal can be finished. Its chest may hold fluorite or a ruby toward a Stellar Lighter. Aerial Hell's own abandoned portals also float on clouds high in the sky.",
-				"A realm of floating islands, dungeons and bosses of its own. Scrolls are two steps rarer.",
+				"A realm of floating islands, dungeons and bosses of its own. Scrolls are two steps rarer."));
+		realms.addAll(List.of(
 				"THE END",
 				"Gate: find a stronghold with eyes of ender (blaze powder and an ender pearl) and fill the portal's frame with them.",
 				"The Ender Dragon guards a word, and its egg is how Razza is called. End cities hold the rarest scrolls, and dragon's breath is the strongest liquid to brew with.",
@@ -502,6 +505,7 @@ public final class Guide {
 				WandParts.AETHER ? "Mythwood grows there, and only there: a fine wood for a wand (every reserve +10%, every spell +5% damage). The trees grow back whenever someone arrives. The strongest wood of all is not here: it is the Aether's Golden Oak (every reserve +20%, every spell +10% damage). Golden oaks stand here and there among the Aether's skyroot trees, about one tree in a hundred, and the Valkyrie Queen keeps saplings in her hall. Cut the logs with Silk Touch or they fall as plain skyroot; two logs make the wand."
 						: "Mythwood grows there, and only there: the strongest wood for a wand (every reserve +20%, every spell +10% damage). The trees grow back whenever someone arrives.",
 				"Razza leaves a scroll of his own word, Mythicus, for each of you who does not know it. Mythicus is not dark magic, and a spell made with it costs what a middling spell costs, however strong it is."));
+		s.put("Realms and gates", realms);
 		s.put("The world", List.of(
 				"Razza erased the wizards who came before you. He took their magic apart word by word and scattered the words, so that no one could use them against him.",
 				"The words ended up in chests and on monsters. The wizards' shrines still stand, with their wells of essence. Razza's strongest servants are sealed in domes of ice, and the door of each dome shows how dangerous the one inside is.",

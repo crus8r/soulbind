@@ -5633,6 +5633,27 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				check(lv.getBlockState(sw).is(OmniItems.SUMMONED_WAYPOINT) && lv.getBlockState(sw).getValue(com.omnispell.waypoint.SummonedWaypointBlock.REALM) == 2, "and it stands open for the others");
 				BlockPos landed = p.blockPosition();
 				check(p.level().getBlockState(landed).getCollisionShape(p.level(), landed).isEmpty() && !p.level().getBlockState(landed.below()).isAir(), "you land somewhere you can stand (" + landed + ")");
+				// The other realms of the pack: each one this world has is a choice, and you land where you can stand.
+				for (int realm = 6; realm < com.omnispell.waypoint.Summoning.REALMS.length; realm++) {
+					ServerLevel there = s.getLevel(com.omnispell.waypoint.Summoning.realmKey(realm));
+					String realmName = com.omnispell.waypoint.Summoning.REALM_NAMES[realm];
+					if (there == null) {
+						System.out.println("[omnispell-test] the " + realmName + " is not in this world: not tried");
+						continue;
+					}
+					p.omni$teleportTo(lv, sw.getX() + 0.5, sw.getY(), sw.getZ() - 2.5, java.util.Set.of(), 0f, 0f, true);
+					lv.removeBlock(sw, false);
+					data.summoned = null;
+					data.summonReady = 0;
+					data.mana[com.omnispell.player.ManaPool.PHASE.ordinal()] = full;
+					com.omnispell.waypoint.Summoning.summon(p, lv, sw);
+					com.omnispell.waypoint.Summoning.choose(p, sw.getX() + " " + sw.getY() + " " + sw.getZ() + "|r|" + realm);
+					check(p.level() == there, "the " + realmName + " is a choice: you go through (" + p.level().dimension().location() + ")");
+					BlockPos stood = p.blockPosition();
+					check(there.getBlockState(stood).getCollisionShape(there, stood).isEmpty() && !there.getBlockState(stood.below()).getCollisionShape(there, stood.below()).isEmpty(),
+							"in the " + realmName + " you land somewhere you can stand (" + stood + ")");
+				}
+				p.omni$teleportTo(lv.getServer().getLevel(net.minecraft.world.level.Level.NETHER), landed.getX() + 0.5, landed.getY(), landed.getZ() + 0.5, java.util.Set.of(), 0f, 0f, true);
 				// Razza's prison: raised on arrival, with mythwood and a way out.
 				data.bosses.add("ender_dragon");
 				com.omnispell.realm.RazzaRealm.enter(p, ((ServerLevel) p.level()), landed);

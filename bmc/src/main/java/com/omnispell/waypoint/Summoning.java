@@ -47,8 +47,10 @@ public final class Summoning {
 	private Summoning() {
 	}
 
-	public static final String[] REALMS = {"", "overworld", "nether", "aerial_hell", "forest", "razza"};
-	public static final String[] REALM_NAMES = {"", "Overworld", "Nether", "Aerial Hell", "Enchanted Forest", "Razza's Prison"};
+	// New realms go on the end: a summoned waypoint's block remembers its realm by its place in this list.
+	public static final String[] REALMS = {"", "overworld", "nether", "aerial_hell", "forest", "razza", "aether", "otherside", "bumblezone", "void"};
+	public static final String[] REALM_NAMES = {"", "Overworld", "Nether", "Aerial Hell", "Enchanted Forest", "Razza's Prison", "Aether", "Otherside", "Bumblezone", "Void"};
+	private static final int RAZZA = 5;
 	public static final double COST = 3;
 	public static final int COOLDOWN_TICKS = 400;
 	public static final int PORTAL_TICKS = 400;
@@ -60,6 +62,10 @@ public final class Summoning {
 			case "aerial_hell" -> ResourceKey.create(Registries.DIMENSION, ResourceLocation.fromNamespaceAndPath("aerialhell", "aerial_hell"));
 			case "forest" -> Realms.FOREST;
 			case "razza" -> RazzaRealm.KEY;
+			case "aether" -> ResourceKey.create(Registries.DIMENSION, ResourceLocation.fromNamespaceAndPath("aether", "the_aether"));
+			case "otherside" -> ResourceKey.create(Registries.DIMENSION, ResourceLocation.fromNamespaceAndPath("deeperdarker", "otherside"));
+			case "bumblezone" -> ResourceKey.create(Registries.DIMENSION, ResourceLocation.fromNamespaceAndPath("the_bumblezone", "the_bumblezone"));
+			case "void" -> ResourceKey.create(Registries.DIMENSION, ResourceLocation.fromNamespaceAndPath("voidz", "void"));
 			default -> null;
 		};
 	}
@@ -207,7 +213,11 @@ public final class Summoning {
 		json.add("colours", colours);
 		JsonArray realms = new JsonArray();
 		for (int r = 1; r < REALMS.length; r++) {
+			// only the realms this world has, and not the one you are standing in
+			ResourceKey<Level> key = realmKey(r);
+			if (key == null || level.getServer().getLevel(key) == null || level.dimension() == key) continue;
 			JsonObject o = new JsonObject();
+			o.addProperty("index", r);
 			o.addProperty("name", REALM_NAMES[r]);
 			String why = realmRefusal(player, level, r);
 			o.addProperty("ok", why == null);
@@ -222,7 +232,7 @@ public final class Summoning {
 		ResourceKey<Level> key = realmKey(realm);
 		if (key == null || level.getServer().getLevel(key) == null) return "That realm is not in this world.";
 		if (level.dimension() == key) return "You are already here.";
-		if (realm == 5 && !PlayerStore.get(player).bosses.contains("ender_dragon")) return "Razza's prison opens only for those who have slain the Ender Dragon.";
+		if (realm == RAZZA && !PlayerStore.get(player).bosses.contains("ender_dragon")) return "Razza's prison opens only for those who have slain the Ender Dragon.";
 		return null;
 	}
 
@@ -279,7 +289,7 @@ public final class Summoning {
 			level.scheduleTick(pos, OmniItems.SUMMONED_WAYPOINT, PORTAL_TICKS);
 			level.playSound(null, pos, SoundEvents.END_PORTAL_SPAWN, SoundSource.BLOCKS, 0.5f, 1.4f);
 			for (ServerPlayer near : level.players()) {
-				if (near.blockPosition().closerThan(pos, 24)) near.sendSystemMessage(Component.literal("A way to the " + REALM_NAMES[index] + " stands open for twenty seconds.").withStyle(ChatFormatting.LIGHT_PURPLE));
+				if (near.blockPosition().closerThan(pos, 24)) near.sendSystemMessage(Component.literal("A way to " + (index == RAZZA ? "" : "the ") + REALM_NAMES[index] + " stands open for twenty seconds.").withStyle(ChatFormatting.LIGHT_PURPLE));
 			}
 			through(player, level, pos, index);
 		}
@@ -296,7 +306,7 @@ public final class Summoning {
 	/** Through an open portal to its realm, at the matching place there (Razza's prison has one place only). */
 	public static void through(ServerPlayer player, ServerLevel from, BlockPos pos, int realm) {
 		player.setPortalCooldown();
-		if (realm == 5) {
+		if (realm == RAZZA) {
 			if (!PlayerStore.get(player).bosses.contains("ender_dragon")) {
 				player.omni$sendOverlayMessage(Component.literal("Razza's prison opens only for those who have slain the Ender Dragon.").withStyle(ChatFormatting.GRAY));
 				return;

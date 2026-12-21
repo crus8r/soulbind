@@ -1,6 +1,7 @@
 """The characters' items, drawn here: python3 bmc/tools/costumes/items.py [preview.png]
 
   - aegis_blade, nightborn_blade (32x32): what Savior's and Ava's held weapons and tools are drawn as,
+  - spray_can (16x16): what Snapshot's are drawn as,
   - owl_totem (16x16): Ava's totem.
 
 A blade is described along its length (0 at the pommel) by its half width and a colour for each step across it, then
@@ -96,6 +97,31 @@ TOTEM_ROWS = [
 ]
 
 
+# Snapshot's can: a pink body with a white flash, a steel shoulder and foot, a black nozzle.
+CAN = {
+    'k': '#17161b', 'K': '#2b2a33', 'S': '#c2c2ca', 's': '#84848f', 'd': '#55555f',
+    'R': '#ee3f8b', 'r': '#b12a66', 'P': '#f777ad', 'W': '#fbf6f8',
+}
+CAN_ROWS = [
+    '................',
+    '.......kK.......',
+    '......kkKK......',
+    '.....sSSSSs.....',
+    '....sSSSSSSd....',
+    '....kkkkkkkk....',
+    '....PRRRRRRr....',
+    '....PRRRWWRr....',
+    '....PRRWWRRr....',
+    '....PRWWWWRr....',
+    '....PRRRWWRr....',
+    '....PRRWWRRr....',
+    '....PRRRRRRr....',
+    '....kkkkkkkk....',
+    '....sSSSSSSd....',
+    '................',
+]
+
+
 def rows(art, pal):
     img = Image.new('RGBA', (len(art[0]), len(art)), (0, 0, 0, 0))
     px = img.load()
@@ -115,6 +141,7 @@ def build():
     PAL.update(NIGHT)
     out['nightborn_blade'] = blade(NIGHT_SECTIONS)
     out['owl_totem'] = rows(TOTEM_ROWS, TOTEM)
+    out['spray_can'] = rows(CAN_ROWS, CAN)
     return out
 
 

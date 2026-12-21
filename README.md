@@ -151,20 +151,25 @@ pack: a boss or familiar whose mod is missing takes a vanilla body.
 3. To play with friends, open your world to LAN: Better MC's Luna includes e4mc, which
    gives you a public address to send them. Everyone needs the same build.
 
-It adds the mods Omnispell builds on (Mutant Monsters, Naturalist, Useless Reptile, Aerial
-Hell, Undead Nights, Enhanced Celestials and a few libraries). The changes to Better MC itself,
-each one needed to make the two run together:
+It adds the mods Omnispell builds on (Mutant Monsters, Naturalist, Useless Reptile, Undead
+Nights, Enhanced Celestials and a few libraries). Aerial Hell is no longer added: Omnispell
+still uses it when it is installed (boss bodies, nine cores, a familiar's look, portal ruins,
+a waypoint realm) and falls back to other bodies without it. The changes to Better MC itself:
 
 - A newer Fabric Loader and Fabric API (Naturalist needs them).
 - ModernFix's "dynamic resources" is off: with Aerial Hell it crashed resource loading and the
-  game never finished starting.
+  game never finished starting. It stays off, so adding Aerial Hell back is safe.
+- Xaero's minimap is hidden to begin with. Omnispell adds one key for it (M): show, large,
+  hide. Xaero's world map moves from M to the comma key.
 - Lithium's collision shortcut is off, so petrified mobs stay solid to stand on.
 - Enhanced Celestials' advert screen no longer opens on every world join.
 - You're in Grave Danger graves keep what Soul Bind keeps (bound items, the book, attire, a
   totem wand) with you, and a Reliquary you carry catches your things instead of a grave.
 
 Everything Omnispell has is in it, alongside Better MC's content: the bosses and Razza,
-the enchanted forest, Aerial Hell, rituals, familiars and Soul Bind. What 1.21.1 cannot
+the enchanted forest, rituals, familiars and Soul Bind. A Dragon Egg wand's summoned
+waypoint reaches every realm the world has: the Overworld, the Nether, the Enchanted Forest,
+Razza's Prison, the Aether, the Otherside, the Bumblezone and the Void. What 1.21.1 cannot
 carry:
 
 - Pale Oak wands and the Resin and Creaking Heart cores (those items came after 1.21.1).
@@ -180,7 +185,7 @@ carry:
 - **Cores from other mods** (44 with the full pack): the Aether's ambrosium, zanite,
   gravitite, golden amber and life shard; the End's thallasium, terminite and aeternium; the
   Nether's cincinnasite and nether ruby; the Deep Dark's resonarium and Heart of the Deep;
-  Advanced Netherite's four alloys; Aerial Hell's gems; boss trophies. Each is listed in the
+  Advanced Netherite's four alloys; Aerial Hell's gems, if it is added; boss trophies. Each is listed in the
   book only while its mod is loaded. The table is in `WandParts.java` (`mod(...)` lines).
 - **New powers:** Blue Ice (water freezes where you walk), Carved Pumpkin (endermen ignore
   your gaze), Milk (harmful effects fade twice as fast), Ambrosium (night vision), Gravitite
@@ -198,10 +203,10 @@ The same core in wand and amulet counts once. Totem and Dragon Egg amulets stay 
 when you die.
 
 Any amulet renamed at an anvil to
-**Savior**, **Dauntless** (Savior with his hood up over his helmet) or **Ava** and worn in the Accessories necklace slot dresses
+**Savior**, **Dauntless** (Savior with his hood up over his helmet), **Ava**, **Snapshot** or **Exodus** and worn in the Accessories necklace slot dresses
 you as that character for everyone who sees you: the costume's skin on the slim model, 3D
 hair, crown, plates and scarf that follow the body as it moves, and a cape that swings like
-a vanilla cape. Armor under a costume still works but isn't drawn. Without Accessories,
+a vanilla cape (Snapshot and Exodus wear none). Armor under a costume still works but isn't drawn. Without Accessories,
 hold the amulet in your off hand.
 
 Each part of a costume (hair or hood, head, chest and arms, legs, blade) can be switched off
@@ -211,25 +216,33 @@ blade off, what you hold looks like itself. The switches are kept on the amulet.
 
 A character is more than a look:
 
-- **Their blade.** Any sword, axe, pickaxe, shovel, hoe or mace held by someone in costume is
-  drawn as the character's blade: the Aegis Blade for Savior and Dauntless, the Nightborn
-  Blade for Ava. Only the drawing in the hand changes; in the inventory and in every other
-  way it is the same item.
+- **What they hold.** Any sword, axe, pickaxe, shovel, hoe or mace held by someone in costume
+  is drawn as the character's own: the Aegis Blade for Savior and Dauntless, the Nightborn
+  Blade for Ava, a spray can for Snapshot. Exodus has none, so his are drawn as they are.
+  Only the drawing in the hand changes; in the inventory and in every other way it is the
+  same item.
 - **Their colours.** The coloured dust of their spells takes the character's colours (green
-  for Savior and Dauntless, black and white for Ava). Shapes and every other particle
+  for Savior and Dauntless, black and white for Ava, pink and baby blue for Snapshot, green
+  and turquoise for Exodus). Shapes and every other particle
   (flames, snow, sparks) are untouched.
-- **Savior's strength.** Whatever Savior or Dauntless hurts is thrown back much further.
+- **Savior's strength.** Whatever Savior or Dauntless hurts is thrown back much further, and
+  any sword in his hand hits for at least 8 (a plain netherite sword), its enchantments
+  counted; a sword that already hits harder keeps its own.
+- **Snapshot's and Exodus's speed.** They sprint four times as fast, the sprint costs an
+  eighth of the hunger, and they jump a little higher (+0.1 jump strength). Their sprint
+  leaves a thin trail of dust in their colours.
 - **Ava's owl.** While her amulet is worn she has the Owl Totem (it is gone when the amulet
   comes off). Used in the main hand it turns her into an owl: half her height, able to fly,
   unable to fight, mine or cast. Using it again, or holding anything else, turns her back.
 
 Characters are listed in one table, `Costumes.ALL` (`bmc/src/main/java/com/omnispell/costume/Costumes.java`):
-the costume's id, the names an amulet may carry, the blade, the spell colours, the extra
-knockback and whether they carry the owl totem. Adding a character is a costume drawn in
-`bmc/tools/costumes`, a blade sprite in `items.py` if they have one, and one line there.
+the costume's id, the names an amulet may carry, what they hold, the spell colours, the extra
+knockback, the sword floor, the sprint, the jump and whether they carry the owl totem. Adding
+a character is a costume drawn in `bmc/tools/costumes` and listed in `build.py`, a sprite in
+`items.py` if they hold something of their own, and one line there.
 
-The costumes are drawn in `bmc/tools/costumes` (`savior.py`, `ava.py`; the owl in `owl.py`,
-the blades and the totem in `items.py`) from the reference
+The costumes are drawn in `bmc/tools/costumes` (`savior.py`, `ava.py`, `snapshot.py`,
+`exodus.py`; the owl in `owl.py`, the held items and the totem in `items.py`) from the reference
 sheets in `bmc/tools/costumes/ref/`, in the sheets' own style: whole-pixel cubes in flat
 colours, stepped in depth. Hair is written as small maps of digits, one per pixel, saying how
 far each cube stands out from the head; its shade follows from that. Faces, the bodice and the

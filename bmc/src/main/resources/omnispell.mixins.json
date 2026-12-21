@@ -41,7 +41,9 @@
     "ConjuredPassMixin",
     "LedgerSlotMixin",
     "LedgerCommandMixin",
-    "GemEnchantMixin"
+    "GemEnchantMixin",
+    "SwordFloorMixin",
+    "SprintHungerMixin"
   ],
   "client": [
     "SharedKeyMixin",
@@ -57,7 +59,8 @@
     "CostumePartsMixin",
     "CostumeArmorMixin",
     "CostumeHandMixin",
-    "OwlRenderMixin"
+    "OwlRenderMixin",
+    "SprintViewMixin"
   ],
   "injectors": {
     "defaultRequire": 1

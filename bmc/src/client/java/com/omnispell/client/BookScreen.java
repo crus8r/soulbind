@@ -1463,8 +1463,10 @@ public class BookScreen extends Screen {
 		oy += 5;
 		g.omni$text(font(), "COSTUME", rx0, oy, DIM, false);
 		oy += 11;
-		String[] names = {costume.equals("savior_hooded") ? "Hood" : "Hair", "Head", "Chest and arms", "Legs", "Blade"};
-		for (int i = 0; i < names.length; i++) {
+		var character = com.omnispell.costume.Costumes.character(costume);
+		boolean holds = character != null && character.blade() != null; // Exodus holds things as they are: nothing to switch
+		String[] names = {costume.equals("savior_hooded") ? "Hood" : "Hair", "Head", "Chest and arms", "Legs", costume.equals("snapshot") ? "Spray can" : "Blade"};
+		for (int i = 0; i < (holds ? names.length : names.length - 1); i++) {
 			String part = com.omnispell.costume.Costumes.PARTS[i];
 			boolean on = (off & 1 << i) == 0;
 			oy = option(g, oy, names[i], onOff(on), on, () -> send("costume_part", part),

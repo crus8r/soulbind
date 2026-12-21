@@ -156,7 +156,7 @@ public class CostumeTest implements FabricClientGameTest {
 				&& CostumeState.armorShows(c.player, EquipmentSlot.LEGS) && CostumeState.armorShows(c.player, EquipmentSlot.FEET)), "with its parts off, the armor worn there shows");
 		PlayerSkin skin = context.computeOnClient(c -> c.player.getSkin());
 		check(skin.texture().equals(CostumeState.skin("savior_hooded")) && skin.model() == PlayerSkin.Model.SLIM, "with parts off the skin is still the costume's");
-		for (String costume : new String[]{"savior", "savior_hooded", "ava"}) {
+		for (String costume : new String[]{"savior", "savior_hooded", "ava", "snapshot", "exodus"}) {
 			check(context.computeOnClient(c -> c.getResourceManager().getResource(CostumeState.flat(costume, true)).isPresent()
 					&& c.getResourceManager().getResource(CostumeState.flat(costume, false)).isPresent()), costume + " has its flat outfit, with and without hair");
 		}
@@ -204,6 +204,60 @@ public class CostumeTest implements FabricClientGameTest {
 	}
 
 	/** A character's blade, colours and powers: the Aegis and Nightborn blades, spell dust, Savior's strength, Ava's owl. */
+	/** Snapshot and Exodus: a sprint four times as fast that tires them far less, a higher jump, and a view that does not turn inside out. */
+	private static void speed(ClientGameTestContext context, TestServerContext server) {
+		String[] who = {null, "Snapshot", "Exodus"};
+		double[] ran = new double[who.length];
+		float[] view = new float[who.length];
+		for (int i = 0; i < who.length; i++) {
+			String name = who[i];
+			server.runOnServer(s -> {
+				ServerPlayer p = player(s);
+				wear(p, amulet(name));
+				p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+				p.getFoodData().setFoodLevel(20);
+				var level = p.serverLevel();
+				net.minecraft.core.BlockPos at = new net.minecraft.core.BlockPos(p.getBlockX(), 180, p.getBlockZ());
+				for (int x = -2; x <= 2; x++) for (int z = -3; z <= 60; z++)
+					level.setBlockAndUpdate(at.offset(x, -1, z), net.minecraft.world.level.block.Blocks.SMOOTH_STONE.defaultBlockState());
+				p.teleportTo(level, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0f, 0f);
+			});
+			context.waitTicks(20);
+			double from = server.computeOnServer(s -> player(s).getZ());
+			context.getInput().holdKey(o -> o.keySprint);
+			context.getInput().holdKey(o -> o.keyUp);
+			context.waitTicks(30);
+			view[i] = context.computeOnClient(c -> c.player.getFieldOfViewModifier());
+			ran[i] = server.computeOnServer(s -> player(s).getZ()) - from;
+			context.getInput().releaseKey(o -> o.keyUp);
+			context.getInput().releaseKey(o -> o.keySprint);
+			context.waitTicks(15);
+		}
+		check(ran[0] > 3, "anyone sprints a little way in a second and a half (" + String.format("%.1f", ran[0]) + " blocks)");
+		for (int i = 1; i < who.length; i++) {
+			check(ran[i] > ran[0] * 3.2 && ran[i] < ran[0] * 4.6, who[i] + " sprints about four times as far in the same time (" + String.format("%.1f", ran[i]) + " blocks)");
+			check(view[i] <= 1.36f && view[i] > 1.0f, who[i] + "'s view widens no further than a strong sprint's (" + view[i] + ")");
+		}
+		double[] numbers = server.computeOnServer(s -> {
+			ServerPlayer p = player(s);
+			double jumping = p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.JUMP_STRENGTH);
+			double standing = p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+			p.setSprinting(true);
+			float tiring = com.omnispell.costume.Speed.tiring(p, 1f);
+			p.setSprinting(false);
+			float atRest = com.omnispell.costume.Speed.tiring(p, 1f);
+			return new double[]{jumping, standing, tiring, atRest};
+		});
+		check(Math.abs(numbers[0] - 0.52) < 1.0e-6, "Exodus jumps a little higher (" + numbers[0] + ")");
+		check(Math.abs(numbers[1] - 0.1) < 1.0e-6, "standing still his speed is anyone's (" + numbers[1] + ")");
+		check(Math.abs(numbers[2] - 0.125) < 1.0e-6 && numbers[3] == 1.0, "his sprint costs an eighth of the hunger; nothing else is cheaper (" + numbers[2] + ", " + numbers[3] + ")");
+		server.runOnServer(s -> wear(player(s), amulet(null)));
+		context.waitTicks(5);
+		double[] plain = server.computeOnServer(s -> new double[]{player(s).getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.JUMP_STRENGTH),
+				player(s).getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED)});
+		check(Math.abs(plain[0] - 0.42) < 1.0e-6 && Math.abs(plain[1] - 0.1) < 1.0e-6, "with the amulet off, jump and speed are anyone's again (" + plain[0] + ", " + plain[1] + ")");
+	}
+
 	private static void powers(ClientGameTestContext context, TestServerContext server) {
 		server.runOnServer(s -> {
 			ServerPlayer p = player(s);
@@ -217,7 +271,7 @@ public class CostumeTest implements FabricClientGameTest {
 		ItemStack sword = new ItemStack(Items.DIAMOND_SWORD), pick = new ItemStack(Items.IRON_PICKAXE), stick = new ItemStack(Items.STICK), bow = new ItemStack(Items.BOW);
 		var hand = net.minecraft.world.item.ItemDisplayContext.THIRD_PERSON_RIGHT_HAND;
 		check(context.computeOnClient(c -> com.omnispell.client.costume.HeldBlade.shown(c.player, sword, hand) == sword), "with no costume a sword is drawn as itself");
-		String[][] blades = {{"Savior", "aegis_blade"}, {"Dauntless", "aegis_blade"}, {"Ava", "nightborn_blade"}};
+		String[][] blades = {{"Savior", "aegis_blade"}, {"Dauntless", "aegis_blade"}, {"Ava", "nightborn_blade"}, {"Snapshot", "spray_can"}};
 		for (String[] b : blades) {
 			server.runOnServer(s -> {
 				wear(player(s), amulet(b[0]));
@@ -249,6 +303,10 @@ public class CostumeTest implements FabricClientGameTest {
 			context.takeScreenshot("blade-" + b[0].toLowerCase(java.util.Locale.ROOT) + "-first-person");
 			context.runOnClient(c -> c.options.fov().set(40));
 		}
+		// Exodus has nothing of his own to hold: a sword in his hand is the sword it is
+		server.runOnServer(s -> wear(player(s), amulet("Exodus")));
+		context.waitTicks(10);
+		check(context.computeOnClient(c -> com.omnispell.client.costume.HeldBlade.shown(c.player, sword, hand) == sword), "Exodus's held sword is drawn as itself");
 		// ---- spell colours: a character's dust is their colours; nobody else's changes
 		for (String[] c : new String[][] {{"Savior", "green"}, {"Ava", "black and white"}, {null, "its own"}}) {
 			server.runOnServer(s -> wear(player(s), amulet(c[0])));
@@ -275,6 +333,29 @@ public class CostumeTest implements FabricClientGameTest {
 			};
 			check(right, (c[0] == null ? "With no costume" : "As " + c[0]) + ", red spell dust comes out " + c[1] + ", and nothing after the spell is tinted (" + got + ")");
 		}
+		for (String[] c : new String[][] {{"Snapshot", "pink and baby blue"}, {"Exodus", "green and turquoise"}}) {
+			server.runOnServer(s -> wear(player(s), amulet(c[0])));
+			context.waitTicks(3);
+			String got = server.computeOnServer(s -> {
+				com.omnispell.costume.Tint.enter(player(s));
+				StringBuilder seen = new StringBuilder();
+				try {
+					for (int i = 0; i < 12; i++) {
+						org.joml.Vector3f v = com.omnispell.compat.Particles.dust(0xFF0000, 1f).getColor();
+						boolean pink = v.x > 0.85f && v.y < 0.45f && v.z > 0.4f, baby = v.z > 0.9f && v.y > 0.75f && v.x > 0.5f && v.x < 0.7f;
+						boolean green = v.y > 0.45f && v.y < 0.65f && v.x < 0.3f && v.z < 0.45f, turquoise = v.y > 0.75f && v.z > 0.7f && v.x < 0.3f;
+						seen.append(pink ? 'p' : baby ? 'b' : green ? 'g' : turquoise ? 't' : '?');
+					}
+				} finally {
+					com.omnispell.costume.Tint.clear();
+				}
+				return seen.toString();
+			});
+			String want = c[0].equals("Snapshot") ? "pb" : "gt";
+			check(got.chars().allMatch(ch -> want.indexOf(ch) >= 0) && got.indexOf(want.charAt(0)) >= 0 && got.indexOf(want.charAt(1)) >= 0,
+					"As " + c[0] + ", red spell dust comes out " + c[1] + " (" + got + ")");
+		}
+		speed(context, server);
 		// ---- Savior's strength: what he hurts is thrown back much further
 		double[] thrown = new double[2];
 		for (int i = 0; i < 2; i++) {
@@ -297,6 +378,37 @@ public class CostumeTest implements FabricClientGameTest {
 			context.waitTicks(3);
 		}
 		check(thrown[1] > thrown[0] + 0.3, "Savior throws what he hits much further back (" + String.format("%.2f", thrown[0]) + " without, " + String.format("%.2f", thrown[1]) + " as Savior)");
+		// ---- Savior's sword: any sword hits at least as hard as a plain netherite one; a stronger one keeps its own
+		float[][] blows = new float[2][3];
+		for (int i = 0; i < 2; i++) {
+			String name = i == 0 ? null : "Savior";
+			server.runOnServer(s -> wear(player(s), amulet(name)));
+			context.waitTicks(25); // the costume is looked up once a tick, and the swing has recovered
+			net.minecraft.world.item.Item[] held = {Items.WOODEN_SWORD, Items.NETHERITE_AXE, Items.STICK};
+			for (int k = 0; k < held.length; k++) {
+				net.minecraft.world.item.Item weapon = held[k];
+				server.runOnServer(s -> player(s).setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(weapon)));
+				context.waitTicks(25);
+				blows[i][k] = server.computeOnServer(s -> {
+					ServerPlayer p = player(s);
+					var level = p.serverLevel();
+					var golem = net.minecraft.world.entity.EntityType.IRON_GOLEM.create(level);
+					golem.setNoAi(true);
+					golem.setPos(p.getX() + 2, p.getY(), p.getZ());
+					level.addFreshEntity(golem);
+					float before = golem.getHealth();
+					p.attack(golem);
+					float dealt = before - golem.getHealth();
+					golem.discard();
+					return dealt;
+				});
+			}
+		}
+		check(Math.abs(blows[0][0] - 4f) < 0.01f, "without a costume a wooden sword hits for 4 (" + blows[0][0] + ")");
+		check(Math.abs(blows[1][0] - 8f) < 0.01f, "in Savior's hand a wooden sword hits for 8, as a plain netherite sword does (" + blows[1][0] + ")");
+		check(Math.abs(blows[1][1] - blows[0][1]) < 0.01f && blows[1][1] > 8f, "a weapon that already hits harder is left as it is (" + blows[1][1] + ")");
+		check(Math.abs(blows[1][2] - blows[0][2]) < 0.01f, "and what is not a sword is not raised (" + blows[1][2] + ")");
+		server.runOnServer(s -> player(s).setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY));
 		// ---- Ava's owl totem
 		server.runCommand("gamemode survival @a");
 		server.runOnServer(s -> {
@@ -434,7 +546,7 @@ public class CostumeTest implements FabricClientGameTest {
 				p.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
 			});
 			context.waitTicks(40);
-			String[][] costumes = {{"Savior", "savior"}, {"Dauntless", "savior_hooded"}, {"Ava", "ava"}};
+			String[][] costumes = {{"Savior", "savior"}, {"Dauntless", "savior_hooded"}, {"Ava", "ava"}, {"Snapshot", "snapshot"}, {"Exodus", "exodus"}};
 			for (String[] costume : costumes) {
 				String where = server.computeOnServer(s -> wear(player(s), amulet(costume[0])));
 				check(!where.equals("nowhere"), "an amulet named " + costume[0] + " can be worn (" + where + ")");
@@ -447,8 +559,10 @@ public class CostumeTest implements FabricClientGameTest {
 				int faces = context.computeOnClient(c -> {
 					CostumeModels.Model m = CostumeModels.get(costume[1]);
 					int n = 0;
+					boolean caped = !costume[1].equals("snapshot") && !costume[1].equals("exodus"); // those two wear no cape
 					for (String bone : new String[] {"hair", "body", "right_arm", "left_arm", "right_leg", "left_leg", "cape"}) {
 						CostumeModels.Bone b = m.bone(bone);
+						if (bone.equals("cape") && !caped) continue;
 						if (b == null || b.size() == 0) return -1;
 						n += b.size();
 					}

@@ -21,7 +21,8 @@ import net.minecraft.world.item.ItemStack;
  * they can do.
  *
  * <p>To add a character: draw the costume in bmc/tools/costumes (it writes the skin and 3D pieces under the costume's
- * id), draw a blade if they have one (items.py, and an item for it in OmniItems), and add one line to {@link #ALL}.
+ * id, once build.py lists it), draw what they hold if they have something of their own (items.py, and an item for it
+ * in OmniItems), and add one line to {@link #ALL}.
  */
 public final class Costumes {
 	private Costumes() {
@@ -30,21 +31,29 @@ public final class Costumes {
 	/**
 	 * @param costume   the id of the look: its skin and 3D pieces are stored under it
 	 * @param names     what an amulet may be named to call it up, in lower case
-	 * @param blade     the item a held weapon or tool is drawn as, or null
+	 * @param blade     the item a held weapon or tool is drawn as (a blade, Snapshot's spray can), or null
 	 * @param colours   the colours the dust of their spells takes, or null to leave spells their own
 	 * @param knockback how much harder everything they hit is thrown back (0 for none; a Knockback II sword adds 1.0)
+	 * @param swordFloor the least a sword in their hand hits for, enchantments counted (0 for none; a plain netherite sword is 8)
+	 * @param sprint    how many times as fast they sprint (0 for as anyone does); the sprint also tires them far less
+	 * @param jump      how much is added to the strength of their jump (0 for none; a plain jump is 0.42)
 	 * @param owl       whether they carry the owl totem and can take an owl's shape
 	 */
-	public record Character(String costume, List<String> names, Supplier<Item> blade, int[] colours, double knockback, boolean owl) {
+	public record Character(String costume, List<String> names, Supplier<Item> blade, int[] colours, double knockback, double swordFloor, double sprint, double jump,
+			boolean owl) {
 	}
 
 	private static final int[] GREEN = {0x3FA34D, 0x7BD88F, 0x1F6B33};
 	private static final int[] BLACK_AND_WHITE = {0x101014, 0xF4F4FA};
+	private static final int[] PINK_AND_BABY_BLUE = {0xF0478F, 0x9BD8F5};
+	private static final int[] GREEN_AND_TURQUOISE = {0x2E8B57, 0x30D5C8};
 
 	public static final List<Character> ALL = List.of(
-			new Character("savior", List.of("savior"), () -> OmniItems.AEGIS_BLADE, GREEN, 0.9, false),
-			new Character("savior_hooded", List.of("dauntless", "savior hooded", "hooded savior"), () -> OmniItems.AEGIS_BLADE, GREEN, 0.9, false),
-			new Character("ava", List.of("ava"), () -> OmniItems.NIGHTBORN_BLADE, BLACK_AND_WHITE, 0, true));
+			new Character("savior", List.of("savior"), () -> OmniItems.AEGIS_BLADE, GREEN, 0.9, 8, 0, 0, false),
+			new Character("savior_hooded", List.of("dauntless", "savior hooded", "hooded savior"), () -> OmniItems.AEGIS_BLADE, GREEN, 0.9, 8, 0, 0, false),
+			new Character("ava", List.of("ava"), () -> OmniItems.NIGHTBORN_BLADE, BLACK_AND_WHITE, 0, 0, 0, 0, true),
+			new Character("snapshot", List.of("snapshot"), () -> OmniItems.SPRAY_CAN, PINK_AND_BABY_BLUE, 0, 0, 4, 0.1, false),
+			new Character("exodus", List.of("exodus"), null, GREEN_AND_TURQUOISE, 0, 0, 4, 0.1, false));
 
 	/** Every name an amulet answers to, for tooltips and the guide: "Savior, Dauntless or Ava". */
 	public static String namesForText() {

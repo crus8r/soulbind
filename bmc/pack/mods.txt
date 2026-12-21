@@ -7,9 +7,6 @@ mutant-monsters
 naturalist
 useless-reptile
 
-# --- the sky realm: Aerial Hell's islands, its bosses (Omnispell gives them their own bars and loot) and its spirits
-aerial-hell
-
 # --- threats Omnispell scales to how strong the players are
 undead-nights              # zombie horde nights
 enhanced-celestials        # blood moons and other lunar events (Omnispell hooks into this version, not Enhanced Celestials 2)

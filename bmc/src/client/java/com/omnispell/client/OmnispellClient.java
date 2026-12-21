@@ -20,6 +20,8 @@ public class OmnispellClient implements ClientModInitializer {
 	public static final KeyMapping[] CAST = new KeyMapping[WandItem.SLOTS];
 	public static KeyMapping HUD;
 	public static KeyMapping BOOK;
+	/** Xaero's minimap key: null when Xaero's Minimap is not installed. */
+	public static KeyMapping MAP;
 
 	private static boolean sprintWasDown;
 	private static int sprintTicks = 100;
@@ -139,6 +141,7 @@ public class OmnispellClient implements ClientModInitializer {
 		}
 		HUD = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.omnispell.hud", InputConstants.KEY_H, CATEGORY));
 		BOOK = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.omnispell.book", InputConstants.KEY_G, CATEGORY));
+		if (MapKey.XAERO) MAP = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.omnispell.map", InputConstants.KEY_M, CATEGORY));
 		// another mod's key that sits on a spell key out of the box is moved aside, once
 		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STARTED.register(KeyClash::settle);
 
@@ -202,6 +205,9 @@ public class OmnispellClient implements ClientModInitializer {
 			settings.showMana = !settings.showMana;
 			ClientSettings.save();
 			client.player.omni$sendOverlayMessage(Component.literal(settings.showMana ? "Mana shown" : "Mana hidden"));
+		}
+		while (MAP != null && MAP.consumeClick()) {
+			if (client.screen == null) MapKey.press();
 		}
 		while (BOOK.consumeClick()) {
 			if (client.screen != null) continue;
