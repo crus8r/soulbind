@@ -7,9 +7,10 @@ A costume is a set of bones, matching the player model's parts. Each bone holds 
 matters), voxels outside the box are extra 3D geometry. The cape bone has no box: it is all geometry.
 
 From one design this makes:
-  - the 64x64 slim skin (the box surfaces),
-  - the geometry: per bone, voxels greedily merged into boxes of one colour,
-  - preview renders of the whole figure, to compare with the reference sheets.
+  - the slim skin (the box surfaces), 64R pixels square,
+  - the geometry: per bone, the visible faces of the 3D pieces, merged into rectangles of one colour,
+  - preview renders of the whole figure (compare.py sets them beside the reference sheets),
+  - a plain 64x64 skin and cape, for wearing without the mod.
 """
 import json
 import math
@@ -28,8 +29,12 @@ def mix(a, b, t):
     return tuple(round(a[i] + (b[i] - a[i]) * t) for i in range(3))
 
 
-# name: (box min x, y, z), box size (w, h, d), skin uv of the box, offset in the standing preview
-PARTS = {
+# Resolution: voxels per skin pixel. At 2 the skin is 128x128 and the 3D pieces are built from half-pixel voxels.
+# All coordinates below and in the designs are in these voxels.
+R = 2
+
+# name: (box min x, y, z), box size (w, h, d), skin uv of the box, offset in the standing preview (in skin pixels)
+_PARTS_PX = {
     'head': ((-4, -8, -4), (8, 8, 8), (0, 0), (0, 0, 0)),
     'body': ((-4, 0, -2), (8, 12, 4), (16, 16), (0, 0, 0)),
     'right_arm': ((-2, -2, -2), (3, 12, 4), (40, 16), (-5, 2, 0)),
@@ -37,9 +42,10 @@ PARTS = {
     'right_leg': ((-2, 0, -2), (4, 12, 4), (0, 16), (-2, 12, 0)),
     'left_leg': ((-2, 0, -2), (4, 12, 4), (16, 48), (2, 12, 0)),
 }
+PARTS = {k: tuple(tuple(R * v for v in t) for t in val) for k, val in _PARTS_PX.items()}
 BONES = list(PARTS) + ['cape']
 
-CAPE_W = 10  # the cape is drawn as seen from behind: column 0 is the viewer's left
+CAPE_W = 10 * R  # the cape is drawn as seen from behind: column 0 is the viewer's left
 
 
 class Bone:
@@ -137,7 +143,7 @@ class Costume:
 
     # ---- outputs
     def skin(self):
-        img = Image.new('RGBA', (64, 64), (0, 0, 0, 0))
+        img = Image.new('RGBA', (64 * R, 64 * R), (0, 0, 0, 0))
         px = img.load()
         for name in PARTS:
             b = self.bones[name]
@@ -164,10 +170,11 @@ class Costume:
         return img
 
     def geometry(self):
+        """Per bone, the visible faces of its 3D pieces, merged into rectangles of one colour:
+        [direction, x0, y0, z0, x1, y1, z1, rgb] with direction 0..5 = -z, +z, -x, +x, -y, +y (one of the three spans is flat)."""
         out = {}
         for name, b in self.bones.items():
-            boxes = merge(b.extras())
-            out[name] = [[x0, y0, z0, x1, y1, z1, (c[0] << 16) | (c[1] << 8) | c[2]] for (x0, y0, z0, x1, y1, z1, c) in boxes]
+            out[name] = faces(b)
         return out
 
     def count(self):
@@ -185,34 +192,54 @@ class Costume:
         if cape:
             for (x, y, z), c in self.bones['cape'].vox.items():
                 # Like the game: 2 px behind the body's centre, turned half round.
-                vox[(-x - 1, y, -z - 1 + 2)] = c
+                vox[(-x - 1, y, -z - 1 + 2 * R)] = c
         return vox
 
 
-def merge(vox):
-    """Greedy merge of voxels into boxes of one colour: (x0, y0, z0, x1, y1, z1, colour), max exclusive."""
-    left = dict(vox)
-    boxes = []
-    for p in sorted(vox, key=lambda p: (p[1], p[2], p[0])):
-        if p not in left:
-            continue
-        c = left[p]
-        x0, y0, z0 = p
-        x1 = x0 + 1
-        while left.get((x1, y0, z0)) == c:
-            x1 += 1
-        z1 = z0 + 1
-        while all(left.get((x, y0, z1)) == c for x in range(x0, x1)):
-            z1 += 1
-        y1 = y0 + 1
-        while all(left.get((x, y1, z)) == c for x in range(x0, x1) for z in range(z0, z1)):
-            y1 += 1
-        for x in range(x0, x1):
-            for y in range(y0, y1):
-                for z in range(z0, z1):
-                    del left[(x, y, z)]
-        boxes.append((x0, y0, z0, x1, y1, z1, c))
-    return boxes
+DIRS = [(0, 0, -1), (0, 0, 1), (-1, 0, 0), (1, 0, 0), (0, -1, 0), (0, 1, 0)]
+
+
+def faces(b):
+    """The exposed faces of a bone's extra voxels (not against another voxel or the part's own box), greedily merged."""
+    ex = b.extras()
+    planes = {}
+    for (x, y, z), c in ex.items():
+        for d, (nx, ny, nz) in enumerate(DIRS):
+            n = (x + nx, y + ny, z + nz)
+            if n in ex or b.inside(*n):
+                continue
+            # (plane coordinate, u, v) for this direction
+            if d < 2:
+                key, u, v = z + (1 if d == 1 else 0), x, y
+            elif d < 4:
+                key, u, v = x + (1 if d == 3 else 0), z, y
+            else:
+                key, u, v = y + (1 if d == 5 else 0), x, z
+            planes.setdefault((d, key), {})[(u, v)] = c
+    out = []
+    for (d, key), cells in sorted(planes.items()):
+        left = dict(cells)
+        for (u, v) in sorted(cells, key=lambda p: (p[1], p[0])):
+            if (u, v) not in left:
+                continue
+            c = left[(u, v)]
+            u1 = u + 1
+            while left.get((u1, v)) == c:
+                u1 += 1
+            v1 = v + 1
+            while all(left.get((i, v1)) == c for i in range(u, u1)):
+                v1 += 1
+            for i in range(u, u1):
+                for j in range(v, v1):
+                    del left[(i, j)]
+            rgbi = (c[0] << 16) | (c[1] << 8) | c[2]
+            if d < 2:
+                out.append([d, u, v, key, u1, v1, key, rgbi])
+            elif d < 4:
+                out.append([d, key, v, u, key, v1, u1, rgbi])
+            else:
+                out.append([d, u, key, v, u1, key, v1, rgbi])
+    return out
 
 
 # ---------------------------------------------------------------------- preview rendering
@@ -275,9 +302,9 @@ def render(vox, yaw_deg, scale=8, pitch_deg=10, bg=(40, 44, 48)):
 
 def sheet(costume, path, views=((0, 'front'), (90, 'side'), (180, 'back'), (-35, '3/4'), (150, '3/4 back')), scale=9):
     vox = costume.world()
-    imgs = [render(vox, yaw, scale) for yaw, _ in views]
-    head = {p: c for p, c in vox.items() if p[1] < 0 and -9 <= p[0] <= 8 and abs(p[2]) < 10}
-    imgs.append(render(head, -25, 26, pitch_deg=8))
+    imgs = [render(vox, yaw, scale / R) for yaw, _ in views]
+    head = {p: c for p, c in vox.items() if p[1] < 0 and -9 * R <= p[0] <= 8 * R and abs(p[2]) < 10 * R}
+    imgs.append(render(head, -25, 26 / R, pitch_deg=8))
     W = sum(i.width for i in imgs) + 10 * (len(imgs) + 1)
     H = max(i.height for i in imgs) + 20
     out = Image.new('RGB', (W, H), (30, 32, 36))
@@ -297,7 +324,7 @@ def export(costume, res_dir, preview_path=None):
     os.makedirs(geo, exist_ok=True)
     costume.skin().save(os.path.join(tex, costume.name + '.png'))
     with open(os.path.join(geo, costume.name + '.json'), 'w') as f:
-        json.dump({'bones': costume.geometry()}, f, separators=(',', ':'))
+        json.dump({'scale': 1 / R, 'faces': costume.geometry()}, f, separators=(',', ':'))
     if preview_path:
         sheet(costume, preview_path)
 
@@ -307,30 +334,60 @@ def export(costume, res_dir, preview_path=None):
 OVERLAY_UV = {'head': (32, 0), 'body': (16, 32), 'right_arm': (40, 32), 'left_arm': (48, 48), 'right_leg': (0, 32), 'left_leg': (0, 48)}
 
 
+def _mode(cols):
+    cols = [c for c in cols if c is not None]
+    if not cols:
+        return None
+    return max(set(cols), key=cols.count)
+
+
+def _down(px_get, w, h):
+    """Halves (or R-ths) an image by taking the commonest colour of each block; None where most of it is empty."""
+    out = {}
+    for u in range(w):
+        for v in range(h):
+            block = [px_get(u * R + i, v * R + j) for i in range(R) for j in range(R)]
+            if sum(c is not None for c in block) * 2 < len(block):
+                continue
+            out[(u, v)] = _mode(block)
+    return out
+
+
 def plain_skin(costume):
-    """The costume as an ordinary 64x64 slim skin: the 3D pieces lying right against the body become the outer layer."""
-    img = costume.skin()
-    px = img.load()
+    """The costume as an ordinary 64x64 slim skin, for wearing without the mod: the box surfaces at normal resolution,
+    and the 3D pieces lying close against the body as the outer layer."""
+    hi = costume.skin().load()
+    over = {}
     for name, (u0, v0) in OVERLAY_UV.items():
         b = costume.bones[name]
         ex = b.extras()
+        u0, v0 = u0 * R, v0 * R
         w, h, d = b.w, b.h, b.d
 
-        def put(u, v, p):
-            c = ex.get(p)
-            if c is not None:
-                px[u, v] = c + (255,)
+        def near(p, dx, dy, dz):
+            for k in range(1, R + 1):
+                c = ex.get((p[0] + dx * k, p[1] + dy * k, p[2] + dz * k))
+                if c is not None:
+                    return c
+            return None
         for j in range(h):
             y = b.y0 + j
             for i in range(w):
-                put(u0 + d + i, v0 + d + j, (b.x0 + i, y, b.z0 - 1))
-                put(u0 + 2 * d + w + i, v0 + d + j, (b.x1 - i, y, b.z1 + 1))
+                over[(u0 + d + i, v0 + d + j)] = near((b.x0 + i, y, b.z0), 0, 0, -1)
+                over[(u0 + 2 * d + w + i, v0 + d + j)] = near((b.x1 - i, y, b.z1), 0, 0, 1)
             for k in range(d):
-                put(u0 + k, v0 + d + j, (b.x0 - 1, y, b.z1 - k))
-                put(u0 + d + w + k, v0 + d + j, (b.x1 + 1, y, b.z0 + k))
+                over[(u0 + k, v0 + d + j)] = near((b.x0, y, b.z1 - k), -1, 0, 0)
+                over[(u0 + d + w + k, v0 + d + j)] = near((b.x1, y, b.z0 + k), 1, 0, 0)
         for i in range(w):
             for k in range(d):
-                put(u0 + d + i, v0 + k, (b.x0 + i, b.y0 - 1, b.z1 - k))
+                over[(u0 + d + i, v0 + k)] = near((b.x0 + i, b.y0, b.z1 - k), 0, -1, 0)
+    img = Image.new('RGBA', (64, 64), (0, 0, 0, 0))
+    px = img.load()
+    base = _down(lambda u, v: hi[u, v][:3] if hi[u, v][3] else None, 64, 64)
+    for (u, v), c in base.items():
+        px[u, v] = c + (255,)
+    for (u, v), c in _down(lambda u, v: over.get((u, v)), 64, 64).items():
+        px[u, v] = c + (255,)
     return img
 
 
@@ -340,16 +397,23 @@ def plain_cape(costume, lining=None):
     img = Image.new('RGBA', (64, 32), (0, 0, 0, 0))
     px = img.load()
     rows = max(y for (_, y, _) in vox) + 1
+    front = {}
+    inner = {}
+    for (x, y, z), c in vox.items():
+        if (x, y) not in front or z < front[(x, y)][0]:
+            front[(x, y)] = (z, c)
+        if (x, y) not in inner or z > inner[(x, y)][0]:
+            inner[(x, y)] = (z, c)
+    fill = rgb(lining) if lining else None
     for r in range(16):
-        y = min(rows - 1, int(r * rows / 16))
         for i in range(10):
-            x = i - 5
-            outer = vox.get((x, y, -2)) or vox.get((x, y, -1))
-            inner = vox.get((x, y, -1)) or outer
-            fill = rgb(lining) if lining else (inner or (0, 0, 0))
-            px[1 + i, 1 + r] = (outer or fill) + (255,)
-            px[12 + 9 - i, 1 + r] = (inner or fill) + (255,)
-    # edges of the cloth: the two sides, top and bottom take the colours next to them
+            ys = range(int(r * rows / 16), max(int((r + 1) * rows / 16), int(r * rows / 16) + 1))
+            outs = [front.get((i * R + a - CAPE_W // 2, y)) for a in range(R) for y in ys]
+            ins = [inner.get((i * R + a - CAPE_W // 2, y)) for a in range(R) for y in ys]
+            o = _mode([t[1] for t in outs if t]) or fill or (0, 0, 0)
+            n = _mode([t[1] for t in ins if t]) or fill or o
+            px[1 + i, 1 + r] = o + (255,)
+            px[12 + 9 - i, 1 + r] = n + (255,)
     for r in range(16):
         px[0, 1 + r] = px[1 + 9, 1 + r]
         px[11, 1 + r] = px[1, 1 + r]
@@ -357,3 +421,81 @@ def plain_cape(costume, lining=None):
         px[1 + i, 0] = px[1 + i, 1]
         px[11 + i, 0] = px[1 + i, 16]
     return img
+
+
+# ---------------------------------------------------------------------- pixel-art painting
+
+def art(bone, face, rows, key, depth=0, at=(0, 0)):
+    """Paints ASCII art onto one face of a part's box, or onto a layer depth voxels out from it.
+
+    Each character is one voxel: key maps it to a colour; '.' and ' ' leave the voxel alone, '_' clears it. The art is
+    laid out as you look at that face: front (viewer's left is the character's right), back (viewer's left is the
+    character's left), right and left sides (the front is towards the viewer's left on the right side, towards the
+    viewer's right on the left side), top (seen from above, the front at the bottom). at = (column, row) of the art's
+    top-left corner on the face; it may be negative to reach past the box's edges."""
+    b = bone
+    c0, r0 = at
+    for j, line in enumerate(rows):
+        for i, ch in enumerate(line):
+            if ch in '. ':
+                continue
+            col, row = c0 + i, r0 + j
+            if face == 'front':
+                p = (b.x0 + col, b.y0 + row, b.z0 - depth)
+            elif face == 'back':
+                p = (b.x1 - col, b.y0 + row, b.z1 + depth)
+            elif face == 'right':
+                p = (b.x0 - depth, b.y0 + row, b.z0 + col)
+            elif face == 'left':
+                p = (b.x1 + depth, b.y0 + row, b.z1 - col)
+            elif face == 'top':
+                p = (b.x0 + col, b.y0 - depth, b.z1 - row)
+            else:
+                raise ValueError(face)
+            if ch == '_':
+                b.vox.pop(p, None)
+            else:
+                b.set(*p, key[ch])
+
+
+def ring(bone, ys, color, out=1, skip=None):
+    """A band out voxels thick round a part, rows ys (inclusive). skip: (x, y, z) -> bool to leave a voxel out."""
+    b = bone
+    for y in range(ys[0], ys[1] + 1):
+        for x in range(b.x0 - out, b.x1 + out + 1):
+            for z in range(b.z0 - out, b.z1 + out + 1):
+                if b.inside(x, y, z) or (skip and skip(x, y, z)):
+                    continue
+                b.set(x, y, z, color)
+
+
+def hashed(*v):
+    h = 2166136261
+    for a in v:
+        h = ((h ^ (a & 0xffffffff)) * 16777619) & 0xffffffff
+    return h
+
+
+def decal(bone, face, rows, key, at=(0, 0)):
+    """Like art(), but recolours whichever voxel is outermost along that line of sight, so a pattern can run over
+    raised pieces and the surface between them alike."""
+    b = bone
+    c0, r0 = at
+    for j, line in enumerate(rows):
+        for i, ch in enumerate(line):
+            if ch in '. ':
+                continue
+            col, row = c0 + i, r0 + j
+            y = b.y0 + row
+            if face == 'front':
+                x = b.x0 + col
+                pts = [p for p in b.vox if p[0] == x and p[1] == y]
+                best = min(pts, key=lambda p: p[2]) if pts else None
+            elif face == 'back':
+                x = b.x1 - col
+                pts = [p for p in b.vox if p[0] == x and p[1] == y]
+                best = max(pts, key=lambda p: p[2]) if pts else None
+            else:
+                raise ValueError(face)
+            if best:
+                b.vox[best] = rgb(key[ch])

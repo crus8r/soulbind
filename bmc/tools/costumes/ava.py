@@ -1,201 +1,336 @@
-"""Ava: purple, gold and black. Black hair with blonde locks framing the face, a spiked gold crown, square glasses,
-a purple cowl with a gold ring clasp, steel shoulders, a long purple cape. No sword."""
-from voxel import Costume, CAPE_W
+"""Ava, drawn from her reference sheet (ref/ava_sheet.png) as half-pixel pixel art.
 
-BLONDE, BLONDE_H, BLONDE_S = '#efdca6', '#fbf0cc', '#cdb57c'
-DARK, DARK_H, DARK_S = '#1b1920', '#2a2631', '#121016'
-SKIN, SKIN_S, MOUTH = '#eaaa84', '#d8946e', '#c98262'
-EYE, EYE_L, EYE_W = '#8034bd', '#a865e0', '#f2eef7'
-FRAME, FRAME_L = '#231d2b', '#3a3144'
-PURPLE, PURPLE_L, PURPLE_D, PURPLE_S = '#5e1b90', '#8034bd', '#3f1468', '#2a0c48'
-BLACK, BLACK_H = '#1d1b22', '#2b2832'
-STEEL, STEEL_H, STEEL_D = '#5c5967', '#85818f', '#45424e'
-GOLD, GOLD_L, GOLD_D = '#c58f3e', '#f0c470', '#8a5f25'
+Black hair with blonde sweeping down the side of her face, square black glasses over purple eyes, a black crown with a
+gold band, gold corner posts and a gold knot at the front, a thick purple cowl fastened with a gold ring, steel
+pauldrons trimmed in gold, a black bodice with gold filigree, purple and gold panels over the legs, gold-cuffed
+boots, and a long purple cape.
+
+Coordinates are in half-pixel voxels (voxel.R = 2); see savior.py for the boxes."""
+from voxel import Costume, CAPE_W, art, ring, decal, hashed
+
+K = {
+    # hair
+    'k': '#141119', 'h': '#241e2b', 'H': '#352d3f', 'j': '#4a3f55',
+    'b': '#b89668', 'B': '#dcb790', 'N': '#f0d3a9',
+    # face and glasses
+    'F': '#e5a781', 'f': '#cf8f6b', 'n': '#b9775a',
+    'X': '#100d13', 'P': '#8a2fc4', 'p': '#57127f', 'Q': '#b56ee6', 'W': '#f2eef7',
+    # purple cloth
+    'R': '#7a1fa0', 'V': '#5f0b7d', 'v': '#45115d', 'w': '#2e0a40',
+    # black armour and steel
+    'K': '#241d2b', 'D': '#16121b', 'E': '#3c3348', 'S': '#53465c', 's': '#3e3447', 'T': '#71667d',
+    # gold
+    'Z': '#dba65e', 'Y': '#b1763a', 'y': '#80522a',
+}
 
 
 def head(c):
     h = c['head']
-    h.base(SKIN)
-    # glasses: square frames round two-pixel eyes, a bridge between; purple eyes with a white glint
-    for (a, e) in ((-4, -1), (0, 3)):
-        for x in range(a + 1, e):
-            h.set(x, -6, -4, FRAME)
-        for y in (-5, -4):
-            h.set(a, y, -4, FRAME_L if y == -4 else FRAME); h.set(e, y, -4, FRAME_L if y == -4 else FRAME)
-    h.set(-1, -3, -4, SKIN_S); h.set(0, -3, -4, SKIN_S)     # the nose under the bridge
-    for (x0, glint) in ((-3, -3), (1, 1)):
-        h.set(x0, -5, -4, EYE_W if glint == x0 else EYE)
-        h.set(x0 + 1, -5, -4, EYE)
-        h.set(x0, -4, -4, EYE_L)
-        h.set(x0 + 1, -4, -4, EYE)
-    h.set(-1, -1, -4, MOUTH); h.set(0, -1, -4, MOUTH)
-    # hair on the head itself: black on top, the sides above the ears and the back
-    h.paint(lambda x, y, z: y <= -8 or z >= 0 or (z >= -3 and y <= -5 and x in (-4, 3)), DARK)
-    h.paint(lambda x, y, z: x in (-4, 3) and -3 <= z <= -1 and y >= -4, lambda x, y, z: BLONDE if (y + z) % 3 else BLONDE_H)
-    h.paint(lambda x, y, z: z == -4 and y == -7 and x in (-4, -3, 2, 3), DARK)
-    # black chunky hair over the top, sides and back, hanging down behind
-    for x in range(-5, 5):
-        for y in range(-9, 2):
-            for z in range(-5, 6):
-                if h.inside(x, y, z):
-                    continue
-                if z == -5:
-                    continue
-                if y == -9 and (x in (-5, 4) or z == 5):
-                    continue
-                if y > -7 and z < 0:
-                    continue          # the face sides are the blonde locks
-                if y >= 0 and z < 3:
-                    continue
-                strand = (x + (1 if y > -4 else 0)) % 3 == 0
-                shade = DARK_H if strand and (z >= 3 or y <= -8) else DARK_S if (x + 2 * z + y) % 7 == 0 else DARK
-                h.set(x, y, z, shade)
-    # chunky clumps at the back and the crown of the head
-    for (x, y, z) in ((-5, -3, 5), (4, -3, 5), (-2, 1, 6), (1, 1, 6), (-4, -1, 6), (3, -1, 6), (-1, -2, 6), (0, -5, 6)):
-        h.fill((x, x + 1), (y, y + 1), z, DARK)
-    # blonde locks framing the face, standing out at both sides: tapered, with darker roots blending into the black
-    shape = {-7: (-4, -2), -6: (-5, -2), -5: (-5, -1), -4: (-5, -1), -3: (-5, -1), -2: (-5, -1), -1: (-4, -1), 0: (-4, -2)}
-    for side in (-1, 1):
-        xo = -5 if side < 0 else 4
-        for y, (z0, z1) in shape.items():
-            for z in range(z0, z1 + 1):
-                if z == z1 and y <= -4:
-                    shade = DARK_H          # the roots, where the lock meets the black hair
-                elif z == z0:
-                    shade = BLONDE_S
-                elif (z - y) % 4 == 0:
-                    shade = BLONDE_H
-                else:
-                    shade = BLONDE if y < -1 else BLONDE_S
-                h.set(xo, y, z, shade)
-        h.fill(xo + side, (-5, -1), (-4, -3), lambda x, y, z: BLONDE_S if y >= -2 or z == -3 else BLONDE)
-        h.set(xo, 1, -3, BLONDE_S)
-    # black fringe across the forehead
-    h.fill((-4, 3), -8, -5, lambda x, y, z: DARK_H if x in (-2, 1) else DARK)
-    h.fill((-4, -3), -7, -5, DARK); h.fill((2, 3), -7, -5, DARK)
-    # the crown: a black band with a gold rim, tall spikes and a centre ornament at the front
-    for x in range(-5, 5):
-        for z in range(-5, 6):
-            if -4 <= x <= 3 and -4 <= z <= 4:
+    h.base(K['h'])
+    art(h, 'front', [
+        'hhhhhhhhhhhhhhhh',
+        'hhhhhhhhhhhhhhhh',
+        'hhhhhhhhhhhhhhhh',
+        'hhhhhhhhhBBBBBBB',
+        'hhhhhhhhBBBBBNBB',
+        'hhhhhhFFFBBBBBBB',
+        'hhhFFFFFFFFBBBNB',
+        'hhFFFFFFFFFFFBBB',
+        'hXXXXXXXXXXXXXXB',
+        'hXWQPpXFFXpPQWXB',
+        'bXWPPpXFFXpPPWXB',
+        'bXQPppXFFXppPQXB',
+        'bXXXXXXFFXXXXXXB',
+        'bFFFFFFFFFFFFFFb',
+        'bFFFFFFnnFFFFFFF',
+        'FFFFFFFFFFFFFFFF',
+    ], K)
+    # the fringe stands out from the brow
+    art(h, 'front', [
+        'hHhhHhhhhBBNBBBB',
+        'hhhHhhhhBBBBBBNB',
+        'hhhhhhhhBBNBBBBB',
+        'hhhhhhhhhBBBBBBB',
+        'hhhhhhhhBBBBBNBB',
+        'hHhhhh...BBBBBBB',
+        'hhh........BBBNB',
+        'hh...........BBB',
+    ], K, depth=1)
+    # sides: blonde over the front half, black behind; the back and top black
+    for side in ('right', 'left'):
+        art(h, side, ['hhhhhhhhhhhhhhhh'] * 6 + ['BBBBBhhhhhhhhhhh'] * 8 + ['bbbbhhhhhhhhhhhh'] * 2, K)
+    hair(c)
+    crown(c)
+
+
+def hair(c):
+    """Black hair over the top and back, falling to the nape; blonde locks hanging beside the face."""
+    h = c['head']
+
+    def black(x, y, z):
+        n = hashed(x // 2, y // 3, z // 2) % 9
+        return K['H'] if n == 0 else K['k'] if n < 3 else K['h']
+    for x in range(-8, 8):
+        for z in range(-8, 8):
+            h.set(x, -17, z, black(x, -17, z))
+    for z in range(-8, 10):
+        for y in range(-16, 0):
+            low = -9 if z < -2 else -1
+            if y > low:
                 continue
-            if (x in (-5, 4)) and (z in (-5, 5)):
+            for xs, side in ((-9, -1), (8, 1)):
+                h.set(xs, y, z, black(xs, y, z))
+    for x in range(-9, 9):
+        for y in range(-17, 0):
+            t = 2 if y < -4 else 1
+            for k in range(t):
+                h.set(x, y, 8 + k, black(x, y, 8 + k))
+    # chunky locks over the back
+    for (x, y) in ((-7, -10), (-3, -6), (1, -12), (4, -5), (-6, -3), (2, -2)):
+        for dx in (0, 1, 2):
+            for dy in (0, 1, 2):
+                h.set(x + dx, y + dy, 10, black(x + dx, y + dy, 10))
+    # blonde: on her right a lock below the black, beside the glasses; on her left a full fall from the crown to the
+    # jaw, two voxels thick, in long strands
+    def blonde(y, z, edge):
+        if edge:
+            return K['b']
+        return K['N'] if (z + 2 * (y // 3)) % 5 == 0 else K['B']
+    for y in range(-7, -1):
+        for z in range(-9, -3):
+            h.set(-9, y, z, blonde(y, z, y == -2))
+            if y > -6:
+                h.set(-10, y, z, blonde(y, z, z == -9 or y == -2))
+    for y in range(-14, -1):
+        for z in range(-9, 0):
+            if y > -4 and z > -5:
                 continue
-            h.set(x, -9, z, BLACK)
-            h.set(x, -10, z, GOLD)
-    spikes = [(-4, -5, 2), (3, -5, 2), (-2, -5, 1), (1, -5, 1), (-5, -2, 2), (4, -2, 2), (-5, 2, 2), (4, 2, 2), (-2, 5, 2), (1, 5, 2)]
-    for (x, z, tall) in spikes:
-        for k in range(tall):
-            h.set(x, -11 - k, z, GOLD if k < tall - 1 else GOLD_L)
-    # the ornament: a gold diamond with a dark gem, rising above the band
-    h.fill((-1, 0), (-14, -11), -5, GOLD)
-    h.set(-1, -14, -5, GOLD_L); h.set(0, -14, -5, GOLD_L)
-    h.fill((-1, 0), (-12, -12), -6, GOLD_D)
-    h.set(-2, -12, -5, GOLD); h.set(1, -12, -5, GOLD)
-    h.set(-1, -11, -6, PURPLE); h.set(0, -11, -6, PURPLE_L)
-    # black inside the crown on the hair top
-    h.fill((-4, 3), -9, (-4, 4), DARK)
-    h.fill((-4, 3), -10, (-3, 3), DARK)
+            h.set(8, y, z, blonde(y, z, z == 0 or y == -2))
+            if y >= -12 and z <= -3:
+                h.set(9, y, z, blonde(y, z, z == -3 or y == -2))
+
+
+def crown(c):
+    """A black band with a gold base and rim, gold posts at the corners and a gold knot rising at the front."""
+    h = c['head']
+    for x in range(-9, 9):
+        for z in range(-9, 9):
+            if -8 <= x <= 7 and -8 <= z <= 7:
+                continue
+            h.set(x, -14, z, K['y'])
+            h.set(x, -15, z, K['Y'])
+            h.set(x, -16, z, K['Z'])
+            h.set(x, -17, z, K['K'])
+            h.set(x, -18, z, K['E'])
+    # gold posts at the corners, rising above the band
+    for (x, z) in ((-9, -9), (-8, -9), (-9, -8), (7, -9), (8, -9), (8, -8), (-9, 7), (-9, 8), (-8, 8), (8, 7), (8, 8), (7, 8)):
+        for y in range(-21, -16):
+            h.set(x, y, z, K['Z'] if y == -21 else K['Y'])
+    # lower black points midway along the sides and back, edged in gold
+    for (x, z) in ((-9, -1), (-9, 0), (8, -1), (8, 0), (-1, 8), (0, 8)):
+        h.set(x, -19, z, K['K'])
+        h.set(x, -20, z, K['Y'])
+    # the knot at the front
+    art(h, 'front', [
+        '.......ZZ.......',
+        '.......YY.......',
+        '......YZZY......',
+        '.....YZyyZY.....',
+        '......YyyY......',
+        '.....YyZZyY.....',
+        '......YZZY......',
+        '.......YY.......',
+        '.......yy.......',
+    ], K, depth=2, at=(0, -6))
+
+
+def cowl(c):
+    """The cowl: a thick purple roll round the neck and over the shoulders, falling in a rounded bib at the front,
+    fastened with a gold ring crossed by an X."""
+    b = c['body']
+    for x in range(-10, 10):
+        for z in range(-9, 10):
+            if -8 <= x <= 7 and -8 <= z <= 7:
+                continue
+            for y in (-3, -2, -1):
+                if z == -9 and y < -1:
+                    continue          # low at the front, so the face stays clear when she looks down
+                b.set(x, y, z, K['R'] if y == -3 and (x + z) % 3 == 0 else K['V'] if y < -1 else K['v'])
+    for x in range(-9, 9):
+        for z in range(-5, 5):
+            if not b.inside(x, -1, z):
+                b.set(x, -1, z, K['V'])
+    for x in range(-8, 8):
+        for z in range(-9, -4):
+            b.set(x, 0, z, K['v'])
+    art(b, 'front', [
+        '.VVVVVVVVVVVVVV.',
+        '.RVVVVVVVVVVVVR.',
+        '.VVvVVVVVVVVvVV.',
+        '..VVvVVVVVVvVV..',
+        '..vVVVVVVVVVVv..',
+        '....vvVVVVvv....',
+    ], K, depth=1, at=(0, 2))
+    art(b, 'front', [
+        '.....YYYYYY.....',
+        '....YZ....ZY....',
+        '....Y.Z..Z.Y....',
+        '....Y..ZZ..Y....',
+        '....Y.Z..Z.Y....',
+        '....YZ....ZY....',
+        '.....YYYYYY.....',
+    ], K, depth=2, at=(0, 1))
 
 
 def body(c):
     b = c['body']
-    b.base(BLACK)
-    b.paint(lambda x, y, z: z == 1, PURPLE_D)
-    # breastplate: dark with gold V filigree
-    v = {2: (-3, 2), 3: (-2, 1), 4: (-2, 1), 5: (-1, 0), 6: (-1, 0)}
-    for y, (a, e) in v.items():
-        b.set(a, y, -2, GOLD); b.set(e, y, -2, GOLD)
-    b.set(-1, 7, -2, GOLD); b.set(0, 7, -2, GOLD)
-    b.paint(lambda x, y, z: z == -2 and y >= 8, lambda x, y, z: PURPLE if -1 <= x <= 0 or y >= 10 else PURPLE_D)
-    b.paint(lambda x, y, z: x in (-4, 3) and y >= 1, PURPLE_D)
-    b.paint(lambda x, y, z: z == -2 and y == 8 and x in (-2, 1), GOLD)
-    # raised bust, glossy
-    for x in range(-3, 3):
-        if x in (-1, 0):
-            continue
-        b.set(x, 3, -3, BLACK_H if x in (-2, 1) else BLACK)
-        b.set(x, 4, -3, BLACK)
-    # cowl: a thick purple scarf round the neck
-    for x in range(-5, 5):
-        for z in range(-4, 3):
-            if -4 <= x <= 3 and -2 <= z <= 1:
-                continue
-            col = PURPLE_L if (x + z) % 4 == 0 else PURPLE
-            b.set(x, -1, z, col)
-            b.set(x, 0, z, PURPLE_D if z == 2 else col)
-            if z <= -3:
-                b.set(x, 1, z, PURPLE_D if x in (-5, 4) else PURPLE)
-    b.fill((-3, 2), 2, -3, PURPLE_D)
-    # the gold ring clasp with a cross at the throat
-    ring = [(-2, -1), (-1, -1), (0, -1), (1, -1), (-2, 0), (1, 0), (-2, 1), (-1, 1), (0, 1), (1, 1)]
-    for (x, y) in ring:
-        b.set(x, y, -5, GOLD)
-    b.set(-1, 0, -5, GOLD_L); b.set(0, 0, -5, GOLD_D)
-    # long purple tabard down the front between the legs, darker at its edges, a gold hem and a small diamond
-    for y in range(9, 21):
-        for x in range(-2, 2):
-            edge = x in (-2, 1)
-            b.set(x, y, -3, PURPLE_D if edge else (PURPLE_L if x == -1 and y < 15 else PURPLE))
-    b.fill((-2, 1), 21, -3, GOLD)
-    b.fill((-1, 0), 22, -3, GOLD_D)
-    b.set(-1, 11, -4, GOLD_L); b.set(0, 11, -4, GOLD)
-    b.set(-1, 12, -4, GOLD); b.set(0, 12, -4, GOLD_D)
+    b.base(K['K'])
+    art(b, 'front', [
+        'KKKKKKKKKKKKKKKK',
+        'KKKKKKKKKKKKKKKK',
+        'KKKKKKKKKKKKKKKK',
+        'KKKKKKKKKKKKKKKK',
+        'KKKKKKKKKKKKKKKK',
+        'KKKKKKKKKKKKKKKK',
+        'KKKKKKKKKKKKKKKK',
+        'KKEEEKKKKKKEEEKK',
+        'KEEEEEKKKKEEEEEK',
+        'KEEKKEKKKKEKKEEK',
+        'KEKKKKKKKKKKKKEK',
+        'KKKKKKKKKKKKKKKK',
+        'KKKKKKKKKKKKKKKK',
+        'KKKKKKKKKKKKKKKK',
+        'KKvvvYKKKKYvvvKK',
+        'KKvvvYKKKKYvvvKK',
+        'KKvvvYKKKKYvvvKK',
+        'KKvvvYKKKKYvvvKK',
+        'KKvvvYKKKKYvvvKK',
+        'KKYYYYVVVVYYYYKK',
+        'KKVVVYYVVYYVVVKK',
+        'KKVVVVYVVYVVVVKK',
+        'KKVVVVVYYVVVVVKK',
+        'KKVVVVVVVVVVVVKK',
+    ], K)
+    # the bust, rounded, one voxel proud
+    art(b, 'front', [
+        '..EEEE....EEEE..',
+        '.EEKKKE..EKKKEE.',
+        '.EKKKKK..KKKKKE.',
+        '.KKKKKK..KKKKKK.',
+        '..KKKK....KKKK..',
+    ], K, depth=1, at=(0, 7))
+    # gold filigree: a stepped V from the shoulders to the waist, a crest at the top, curls under the bust
+    decal(b, 'front', [
+        '..Y..........Y..',
+        '...Y...YY...Y...',
+        '....Y.YZZY.Y....',
+        '.....Y.YY.Y.....',
+        '.....YY..YY.....',
+        '.Y....Y..Y....Y.',
+        '..Y....YY....Y..',
+        '.......YY.......',
+        '.......YY.......',
+        '.......YY.......',
+        '.......YY.......',
+        '.......YY.......',
+    ], K, at=(0, 6))
+    cowl(c)
 
 
 def arm(c, side):
     a = c[side]
-    a.base(PURPLE_D)
-    out = -1 if side == 'right_arm' else 1
-    xo = a.x0 if out < 0 else a.x1
-    xi = a.x1 if out < 0 else a.x0
-    a.paint(lambda x, y, z: x == xi or z == a.z1, BLACK)
-    a.paint(lambda x, y, z: y >= 8, BLACK)
-    # a lit fold down the outer sleeve, and a gold cuff at the wrist
-    a.paint(lambda x, y, z: x == xo and z == a.z0 + 1 and 1 <= y <= 7, PURPLE)
-    a.paint(lambda x, y, z: z == a.z0 and x != xi and 1 <= y <= 7, lambda x, y, z: PURPLE if y < 6 else PURPLE_D)
-    a.shell((7, 7), lambda x, y, z: GOLD_L if z < a.z0 else GOLD)
-    # steel shoulder plates with gold edges
-    a.fill((a.x0 - 1, a.x1 + 1), -3, (a.z0 - 1, a.z1 + 1), lambda x, y, z: STEEL_H if abs(z) < 2 else STEEL)
-    a.shell((-2, -1), lambda x, y, z: STEEL)
-    a.shell((0, 0), GOLD)
-    a.fill(xo + 2 * out, (-2, 0), (a.z0, a.z1), lambda x, y, z: GOLD if y == 0 else STEEL_D)
-    a.fill(xi - out, (-3, 0), (a.z0 - 1, a.z1 + 1), None)
+    right = side == 'right_arm'
+    out = -1 if right else 1
+    xo, xi = (a.x0, a.x1) if right else (a.x1, a.x0)
+    inner = lambda x, y, z: (x - xi) * -out > 0
+    a.base(K['v'])
+    # a purple sleeve, lighter down the front, black where it faces the body, behind, and at the hand
+    a.paint(lambda x, y, z: z == a.z0 and x == xo - out, K['V'])
+    a.paint(lambda x, y, z: x == xi or z == a.z1 or y >= 18, K['K'])
+    a.paint(lambda x, y, z: 6 <= y <= 11 and z == a.z0 and x == xi - out * 0, K['K'])
+    # steel pauldron with a gold rim, a little wider at the outside
+    ring(a, (-4, 1), K['S'], skip=inner)
+    for y in range(-4, 2):
+        for z in range(a.z0, a.z1 + 1):
+            a.set(xo + 2 * out, y, z, K['S'] if y > -4 else K['T'])
+    for x in range(min(xo, xi) - 1, max(xo, xi) + 2):
+        if inner(x, 0, 0):
+            continue
+        for z in range(a.z0 - 1, a.z1 + 2):
+            a.set(x, -5, z, K['T'])
+    a.paint(lambda x, y, z: y == -4 and not a.inside(x, y, z), K['T'])
+    a.paint(lambda x, y, z: y == 1 and not a.inside(x, y, z), K['s'])
+    ring(a, (2, 3), K['Y'], skip=inner)
+    a.paint(lambda x, y, z: y == 3 and not a.inside(x, y, z), K['y'])
+    # a gold band at the elbow, a steel guard down the outside of the forearm, gold at the wrist
+    ring(a, (13, 15), K['Y'], skip=inner)
+    a.paint(lambda x, y, z: y == 13 and not a.inside(x, y, z), K['Z'])
+    for y in range(16, 19):
+        for z in range(a.z0, a.z1 + 1):
+            a.set(xo + out, y, z, K['S'] if y < 18 else K['s'])
+    ring(a, (18, 18), K['Y'], skip=inner)
 
 
 def leg(c, side):
     l = c[side]
-    l.base(BLACK)
-    l.paint(lambda x, y, z: z == -2 and y == 5 and -1 <= x <= 0, GOLD)
-    l.set(-1, 5, -3, GOLD); l.set(0, 5, -3, GOLD_L); l.set(-1, 4, -3, GOLD_D); l.set(0, 6, -3, GOLD_D)
-    # boots with gold cuffs
-    l.shell((8, 8), GOLD)
-    l.paint(lambda x, y, z: y >= 9, lambda x, y, z: DARK_S if y == 11 else BLACK)
+    l.base(K['K'])
+    right = side == 'right_leg'
+    l.paint(lambda x, y, z: z == l.z1 or (x == (l.x1 if right else l.x0)), K['D'])
+    # the panels of her skirt hang over the front of each leg: a gold edge outside, purple within, gold tips
+    panel = [
+        'VVVVVVVV',
+        'YYVVVVVV',
+        'YYVVVVyK',
+        'YYVRVVyK',
+        'YYVRVVyK',
+        'YYVRVVyK',
+        'YYVVVVyK',
+        'YYVVVyKK',
+        'YYYYyKKK',
+        'yyyyyKKK',
+        '..VVy...',
+        '..VRy...',
+        '..VRy...',
+        '..VVy...',
+        '..VVy...',
+        '..VVy...',
+        '..YYy...',
+        '..YYy...',
+        '..yy....',
+    ]
+    if not right:
+        panel = [r[::-1] for r in panel]
+    art(l, 'front', panel, K, depth=1)
+    # gold-cuffed boots
+    ring(l, (19, 21), K['Y'])
+    l.paint(lambda x, y, z: y == 19 and not l.inside(x, y, z), K['Z'])
+    l.paint(lambda x, y, z: y == 21 and not l.inside(x, y, z), K['y'])
+    l.paint(lambda x, y, z: y >= 22, K['D'])
+    art(l, 'front', ['DDDDDDDD', 'DDDDDDDD'], K, depth=1, at=(0, 22))
 
 
 def cape(c):
-    L = 23
-    W = CAPE_W
-    folds = [PURPLE_D, PURPLE, PURPLE_L, PURPLE, PURPLE_D, PURPLE_D, PURPLE, PURPLE_L, PURPLE, PURPLE_D]
-    for col in range(W):
-        # the hem dips a little between folds
-        n = L - (1 if col in (0, W - 1) else 0) - (1 if folds[col] == PURPLE_D and col not in (0, W - 1) else 0)
-        for row in range(n):
-            outer = folds[col]
-            if row <= 1:
-                outer = PURPLE if outer == PURPLE_D else PURPLE_L      # the shoulders catch the light
-            elif row >= n - 6 and outer == PURPLE_L:
-                outer = PURPLE                                      # folds soften towards the bottom
-            if col in (0, W - 1):
-                outer = PURPLE_S if row > 2 else PURPLE_D
-            if row == n - 2:
-                outer = GOLD if col not in (0, W - 1) else GOLD_D
-            elif row == n - 1:
-                outer = PURPLE_S
-            c.cape(col, row, 0, PURPLE_S)
-            c.cape(col, row, 1, outer)
-    # gathered at the shoulders under the cowl
-    for col in range(1, W - 1):
-        c.cape(col, 0, 2, PURPLE_D)
+    """Seen from behind. Long purple, widening to the hem, falling in folds, its hem hanging in a few longer tongues."""
+    fold = 'wvVVRVvvVVRRVvvVRVvw'
+    for row in range(42):
+        for col in range(CAPE_W):
+            half = 3 if row < 10 else 2 if row < 20 else 1 if row < 30 else 0
+            if col < half or col > CAPE_W - 1 - half:
+                continue
+            end = 41 if 8 <= col <= 11 else 39 if col in (1, 2, 3, 16, 17, 18) else 37
+            if row > end:
+                continue
+            ch = fold[col]
+            if col in (half, CAPE_W - 1 - half):
+                ch = 'w'
+            if row == end:
+                ch = 'v' if ch != 'w' else 'w'
+            c.cape(col, row, 0, K['w'])
+            c.cape(col, row, 1, K[ch])
+    # the cowl lying over the top of the cape
+    for col in range(2, 18):
+        for row in range(0, 4):
+            c.cape(col, row, 2, K['v'] if row == 3 else K['R'] if (col + row) % 5 == 0 else K['V'])
 
 
 def build():

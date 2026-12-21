@@ -1,5 +1,8 @@
 """Builds the costumes: python3 bmc/tools/costumes/build.py [preview dir]
 
+The designs are savior.py and ava.py, drawn from the reference sheets in ref/; compare.py renders a costume beside its
+sheet.
+
 Writes each costume's skin and 3D pieces into the mod's resources, plain skins and capes into out/, and, given a
 directory, preview renders of each costume there."""
 import os
@@ -22,5 +25,5 @@ if __name__ == '__main__':
         voxel.plain_skin(costume).save(os.path.join(OUT, plain + '_skin_slim.png'))
         if costume.name != 'savior_hooded':
             voxel.plain_cape(costume).save(os.path.join(OUT, plain + '_cape.png'))
-        voxels, boxes = costume.count()
-        print(f'{costume.name}: {voxels} voxels in {boxes} boxes')
+        voxels, faces = costume.count()
+        print(f'{costume.name}: {voxels} voxels, {faces} faces')

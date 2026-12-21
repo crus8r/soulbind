@@ -167,10 +167,14 @@ hair, crown, plates and scarf that follow the body as it moves, and a cape that 
 a vanilla cape. Armor under a costume still works but isn't drawn. Without Accessories,
 hold the amulet in your off hand.
 
-The costumes are designed in `bmc/tools/costumes` (`savior.py`, `ava.py`): voxels placed
-in each body part's own space, exported as the skin texture plus the 3D pieces
-(`python3 bmc/tools/costumes/build.py`). The same script writes plain skins and capes to
-`bmc/tools/costumes/out/`, for wearing as an ordinary skin and cape without the mod.
+The costumes are drawn in `bmc/tools/costumes` (`savior.py`, `ava.py`) from the reference
+sheets in `bmc/tools/costumes/ref/`, at half-pixel resolution: a 128x128 skin, and 3D pieces
+built from half-pixel voxels in each body part's own space. Most of each design is pixel art
+written as rows of letters, one letter per colour, so a colour or a detail is easy to change.
+`python3 bmc/tools/costumes/build.py` exports them into the mod, and
+`python3 bmc/tools/costumes/compare.py savior out.png` renders a costume beside its sheet.
+The build also writes plain 64x64 skins and capes to `bmc/tools/costumes/out/`, for wearing
+as an ordinary skin and cape without the mod.
 
 `cd bmc && ./gradlew build` makes the jar (JDK 21 or newer);
 `python3 bmc/tools/make_pack.py` builds the pack from `bmc/pack/mods.txt`.

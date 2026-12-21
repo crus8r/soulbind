@@ -1,309 +1,330 @@
-"""Savior: cream, green and charcoal. Curly brown hair with a beige streak, black face mask, green scarf, cape with a star."""
-import math
-from voxel import Costume, CAPE_W, rgb, mix
+"""Savior, drawn from his reference sheet (ref/savior_sheet.png) as half-pixel pixel art.
 
-HAIR = ['#2c201a', '#33251e', '#3a2a22', '#45332a', '#5a4334']        # darkest .. highlight
-STREAK = ['#b9a080', '#cbb393', '#d8c4a8', '#e6d6bc', '#efe3cc']
-SKIN, SKIN_S, SKIN_D = '#bb8259', '#a96f4a', '#8f5c3c'
-EYE_W, EYE_G = '#e9e5da', '#3b6a35'
-MASK, MASK_H, MASK_S = '#1c1a1c', '#2a2729', '#141214'
-GREEN_D, GREEN, GREEN_L = '#1b3123', '#24412e', '#2f5639'
-CREAM, CREAM_S, CREAM_D, OFFW = '#e8ddc7', '#d6c8ad', '#bfae90', '#f2ebdd'
-GOLD, GOLD_D, GOLD_L = '#c39a5a', '#9a733f', '#ddb97a'
-TAN = '#c4a679'
-UNDER, UNDER_S, UNDER_H = '#2a2628', '#201d1f', '#353033'
-BELT, BELT_D, BUCKLE, BUCKLE_D, BUCKLE_L = '#4b3527', '#3a281d', '#a88a55', '#76603a', '#d2b47a'
-GLOVE = '#1d1a1c'
+Curly brown hair with a light streak, green eyes, a black mask, a thick green scarf, a cream chest plate with a gold
+four-point star, a brown belt with a square steel buckle, stacked cream pauldrons trimmed in gold, cream bracers,
+knee guards and boots over a charcoal undersuit, and a cream cape with a green cross, a gold star and a stepped green
+and gold hem. Savior Hooded wears the hood up.
 
+Coordinates are in half-pixel voxels (voxel.R = 2). Boxes: head x -8..7, y -16..-1, z -8..7; body x -8..7, y 0..23,
+z -4..3; right arm x -4..1, left arm x -2..3 (y -4..19, z -4..3); legs x -4..3, y 0..23, z -4..3. -z is the front."""
+from voxel import Costume, CAPE_W, art, ring, hashed
 
-def curl_palette(pal, d, top):
-    """Shade within one curl: lit centre, dark rim; the top of the hair is a little lighter."""
-    i = 4 if d < 0.5 else 3 if d < 0.95 else 2 if d < 1.35 else 1
-    if top and i < 4 and d < 0.95:
-        i += 1
-    return pal[min(i, 4)]
-
-
-def hair_curls():
-    """Curl centres around the head: a bumpy mass about 3 above, 2 out to the sides and back."""
-    curls = []
-    # top layer
-    for x in (-4.5, -2.0, 0.5, 3.0):
-        for z in (-3.5, -1.0, 1.5, 3.8):
-            curls.append((x + (0.6 if z > 0 else 0), -9.6 + (0.5 if (x + z) % 2 < 1 else 0), z))
-    # upper ring
-    for a in range(0, 360, 30):
-        r = math.radians(a)
-        x, z = 5.2 * math.sin(r), 5.2 * math.cos(r)
-        if z < -3.2:
-            continue  # leave the face open
-        curls.append((x * 0.98 - 0.5, -7.4 + (0.6 if a % 60 else 0), z - 0.5))
-    # lower ring at the sides and back
-    for a in range(30, 331, 30):
-        r = math.radians(a)
-        x, z = 5.0 * math.sin(r), 5.0 * math.cos(r)
-        if z < -2.5:
-            continue
-        curls.append((x - 0.5, -4.6 - (0.5 if a % 60 else 0), z - 0.5))
-    # back, hanging a little lower
-    for x in (-3.0, -0.5, 2.0):
-        curls.append((x, -2.4, 4.6))
-    # front: the curls over the forehead
-    for x, y in ((-4.2, -7.2), (-2.3, -7.6), (-0.4, -7.3), (1.6, -7.7), (3.4, -7.2)):
-        curls.append((x, y, -4.9))
-    return curls
-
-
-def head(c, hooded=False):
-    h = c['head']
-    h.base(SKIN)
+K = {
+    # hair: darkest .. lightest, and the streak
+    'k': '#2e211b', 'h': '#3e2d24', 'H': '#533d31', 'j': '#6b5040',
+    's': '#c49870', 'S': '#e0b38a', 'T': '#efcaa4',
     # face
-    for x in range(-4, 4):
-        h.set(x, -5, -4, SKIN)
-    h.set(-3, -4, -4, EYE_W); h.set(-2, -4, -4, EYE_G)
-    h.set(1, -4, -4, EYE_G); h.set(2, -4, -4, EYE_W)
-    for x in (-3, -2, 1, 2):
-        h.set(x, -5, -4, SKIN_D)  # brows
-    # the mask over the nose and mouth, wrapping round the sides
-    h.paint(lambda x, y, z: y >= -3 and z <= -1, MASK)
-    h.fill((-4, 3), (-3, -1), -5, lambda x, y, z: MASK_H if y == -3 else MASK)
-    h.fill((-4, 3), -3, -6, None)
-    for x in (-4, 3):
-        h.fill(x + (-1 if x < 0 else 1), (-3, -1), (-4, -2), MASK)
-    # under the hair the head is hair coloured
-    h.paint(lambda x, y, z: y <= -6 or z >= 1 or (z >= -2 and y <= -3), HAIR[1])
+    'F': '#d38f63', 'f': '#b87650', 'W': '#ece6da', 'E': '#3f7238', 'e': '#2c5228',
+    'M': '#1d1a1b', 'm': '#2c2829',
+    # scarf
+    'g': '#2c3a2a', 'G': '#3f4c38', 'q': '#51614a',
+    # cream cloth and armour, gold trim
+    'O': '#f6dcc0', 'C': '#ebc9a9', 'c': '#d2ae8d', 'A': '#c39e7e', 'a': '#a5815f',
+    'Y': '#d4985d', 'y': '#a8743f', 'Z': '#f0c07e',
+    # undersuit, leather, steel
+    'U': '#3a312b', 'u': '#2b241f', 'V': '#4a3f37',
+    'L': '#6a4c3a', 'l': '#4d372b', 'B': '#9a948d', 'b': '#3e3a37',
+}
+
+
+def head(c, hooded):
+    h = c['head']
+    h.base(K['k'])
+    art(h, 'front', [
+        'kkhkkhkkhkkskSkk',
+        'khkkhkkhkksSSksk',
+        'kkhkkhkkhkSSsSkk',
+        'khkkhkkhkkkSSkhk',
+        'kkhhkkhkkhksSkkk',
+        'hkkhkkhkkhkkskhk',
+        'hhhhhhFFSSFFFSSh',
+        'hFffffFFFFffffFh',
+        'hFWWEEFFFFEEWWFh',
+        'hFWWeeFFFFeeWWFh',
+        'hmmmmmmmmmmmmmmh',
+        'hMMMMMMMMMMMMMMh',
+        'MMMMMMMMMMMMMMMM',
+        'MMMMMMMMMMMMMMMM',
+        'MMMMMMMMMMMMMMMM',
+        'MMMMMMMMMMMMMMMM',
+    ], K)
+    # the mask wraps round the front half of each side
+    for side in ('right', 'left'):
+        art(h, side, ['MMMMMMMM'] * 6, K, at=(0, 10))
     if hooded:
         hood(c)
-        return
-    curls = hair_curls()
-    for x in range(-7, 7):
-        for y in range(-12, 0):
-            for z in range(-6, 7):
-                if h.inside(x, y, z):
-                    continue
-                best = None
-                for (cx, cy, cz) in curls:
-                    d = math.sqrt((x + 0.5 - cx) ** 2 + (y + 0.5 - cy) ** 2 + (z + 0.5 - cz) ** 2)
-                    if d < 1.75 and (best is None or d < best[0]):
-                        best = (d, cx, cy, cz)
-                if best is None:
-                    continue
-                d, cx, cy, cz = best
-                if z < -4:
-                    if y > -6 or not (-5 <= x <= 4):
-                        continue  # keep the curls above the eyes and in front of the forehead only
-                if y >= -1:
-                    continue
-                streak = cx > 1.0 and cz < 0.2 and cy < -6.8 and not (cz > -1.5 and cy > -8.5)
-                pal = STREAK if streak else HAIR
-                h.set(x, y, z, curl_palette(pal, d, y < -9))
-    # fill holes against the head so no skin shows above the ears
-    for x in range(-5, 5):
-        for z in range(-4, 5):
-            if (x, -9, z) not in h.vox:
-                h.set(x, -9, z, HAIR[2])
-    # the streak shows on the head's own top-front-left too
-    h.paint(lambda x, y, z: h.inside(x, y, z) and x >= 1 and y <= -7 and z <= -1, STREAK[2])
-    # forehead under the bangs
-    h.paint(lambda x, y, z: h.inside(x, y, z) and z == -4 and y in (-8, -7), lambda x, y, z: STREAK[1] if x >= 1 else HAIR[1])
-    h.paint(lambda x, y, z: h.inside(x, y, z) and z == -4 and y == -6, lambda x, y, z: (STREAK[1] if x >= 1 else HAIR[2]) if x in (-4, -1, 2, 3) else SKIN)
+    else:
+        hair(c)
+
+
+def hair_colour(x, y, z, top=False):
+    """Blocky curls: each 2x2 cell one shade; the streak sweeps over the front of his left side."""
+    n = hashed(x // 2, y // 2, z // 2) % 10
+    streak = x >= 1 and z <= 1 and (y <= -12 or top)
+    if streak and not (x >= 7 and z > -2):
+        return K['T'] if n < 2 else K['S'] if n < 7 else K['s']
+    if top:
+        return K['j'] if n < 2 else K['H'] if n < 6 else K['h']
+    return K['H'] if n < 3 else K['h'] if n < 7 else K['k']
+
+
+def hair(c):
+    h = c['head']
+    # on top: a mat of curls one to three voxels deep, overhanging the sides and back a little
+    for x in range(-9, 9, 2):
+        for z in range(-9, 10, 2):
+            t = 1 + hashed(x, z, 7) % 3
+            if x in (-9, 7) or z in (-9, 9):
+                t = 1 + hashed(x, z, 3) % 2
+            for dx in (0, 1):
+                for dz in (0, 1):
+                    xx, zz = x + dx, z + dz
+                    if xx > 8 or zz > 9:
+                        continue
+                    for k in range(t):
+                        h.set(xx, -17 - k, zz, hair_colour(xx, -17 - k, zz, top=True))
+    # down the sides, to the temples at the front and below the ears at the back
+    for side, xs in ((-1, -9), (1, 8)):
+        for z in range(-8, 10, 2):
+            low = -10 if z < -2 else -4
+            for y in range(-16, low + 1, 2):
+                t = 1 + hashed(side, y, z) % 2
+                for dy in (0, 1):
+                    for dz in (0, 1):
+                        yy, zz = y + dy, z + dz
+                        if yy > low + 1 or zz > 9:
+                            continue
+                        for k in range(t):
+                            xx = xs + side * k
+                            h.set(xx, yy, zz, hair_colour(xx, yy, zz))
+    # the back, falling to the nape
+    for x in range(-8, 8, 2):
+        for y in range(-16, -2, 2):
+            t = 1 + hashed(x, y, 11) % 3 - (1 if y > -6 else 0)
+            for dx in (0, 1):
+                for dy in (0, 1):
+                    for k in range(max(t, 1)):
+                        h.set(x + dx, y + dy, 8 + k, hair_colour(x + dx, y + dy, 8 + k))
+    # the fringe over the brow, with a few curls hanging lower
+    for x in range(-8, 8, 2):
+        for y in range(-16, -10, 2):
+            t = 1 + (hashed(x, y, 5) % 4 == 0)
+            for dx in (0, 1):
+                for dy in (0, 1):
+                    for k in range(t):
+                        h.set(x + dx, y + dy, -9 - k, hair_colour(x + dx, y + dy, -9 - k))
+    for (x, col) in ((-6, 'h'), (-5, 'h'), (-4, 'k'), (-3, 'h'), (0, 'S'), (1, 's'), (5, 'S'), (6, 'T')):
+        h.set(x, -10, -9, K[col])
 
 
 def hood(c):
+    """The hood up: a thick cream cowl over the head with softened top edges, open at the face."""
     h = c['head']
-    # Cream hood up over the head, open at the face; a few curls peek out under the rim.
-    for x in range(-5, 5):
-        for y in range(-10, 1):
-            for z in range(-5, 6):
+    for x in range(-10, 10):
+        for y in range(-18, 0):
+            for z in range(-10, 10):
                 if h.inside(x, y, z):
                     continue
-                # round off the hood's top edges and back corners
-                if y == -10 and (x in (-5, 4) or z in (-5, 5)):
+                if (x in (-10, 9)) + (y == -18) + (z in (-10, 9)) >= 2:
+                    continue                                  # bevelled edges
+                if z <= -9 and -7 <= x <= 6 and y >= -14:
+                    continue                                  # the opening round the face
+                if y > -2 and z < 6 and -9 <= x <= 8:
+                    continue                                  # it falls open at the throat
+                col = 'O' if y <= -17 else 'C' if y < -4 else 'c'
+                if z == 9 and y in (-12, -11):
+                    col = 'c'                                 # a soft fold across the back
+                if z <= -9:
+                    col = 'A' if y >= -15 or x in (-8, 7) else 'C'
+                h.set(x, y, z, K[col])
+    # the shadow under the brim, and curls peeking out
+    art(h, 'front', ['kkkkkkkkkkkkkkkk', 'hkHkhSkSkhkHkhkk'], K, at=(0, 2))
+
+
+def collar(c):
+    """The scarf: a thick green roll round the neck that bulges forward under the chin and falls onto the chest."""
+    b = c['body']
+    for x in range(-9, 9):
+        for z in range(-9, 9):
+            if -8 <= x <= 7 and -8 <= z <= 7:
+                continue
+            for y in (-3, -2, -1):
+                b.set(x, y, z, K['q'] if y == -3 else K['G'] if (x + z) % 5 else K['g'])
+    for x in range(-8, 8):
+        for z in range(-9, -4):
+            for y in (0, 1):
+                if (x in (-8, 7) and z == -9) or (y == 1 and z == -9):
                     continue
-                if x in (-5, 4) and z == 5 and y <= -8:
-                    continue
-                if z == -5:
-                    # the rim round the face
-                    if y <= -7 or x in (-5, 4) or (y >= -2 and x in (-5, -4, 3, 4)):
-                        h.set(x, y, z, CREAM_D if y == -7 and -4 <= x <= 3 else CREAM_S)
-                    continue
-                if y > -1 and z < 4:
-                    continue
-                # soft folds: darker seams running down the sides and back, lighter on top
-                shade = OFFW if y == -10 else CREAM
-                if (x in (-5, 4) and z % 3 == 0) or (z == 5 and x in (-2, 1)):
-                    shade = CREAM_S
-                if y > -3 and (z >= 3 or x in (-5, 4)):
-                    shade = CREAM_D if y == 0 else CREAM_S
-                h.set(x, y, z, shade)
-    # the brim comes forward over the brow, and a soft peak sits at the back of the top
-    h.fill((-4, 3), -9, -6, CREAM_S)
-    h.fill((-3, 2), -8, -6, CREAM_D)
-    h.fill((-2, 1), -11, (1, 4), CREAM)
-    h.paint(lambda x, y, z: h.inside(x, y, z) and z == -4 and y == -6, HAIR[2])
-    for x in (-3, 0, 2):
-        h.set(x, -6, -5, HAIR[3])
+                b.set(x, y, z, K['G'] if y == 0 else K['g'])
+    art(b, 'front', [
+        '..GGGGGGGGGGGG..',
+        '...gGGGGGGGGg...',
+        '.....gggggg.....',
+    ], K, depth=1, at=(0, 2))
 
 
 def body(c):
     b = c['body']
-    b.base(UNDER)
-    b.paint(lambda x, y, z: z == 1, UNDER_S)
-    b.paint(lambda x, y, z: z == -2 and y >= 10 and x in (-3, 2), UNDER_H)     # folds of the tunic below the belt
-    # cream V chest plate, raised one pixel
-    rows = {1: (-4, 3), 2: (-4, 3), 3: (-3, 2), 4: (-3, 2), 5: (-2, 1), 6: (-2, 1), 7: (-1, 0)}
-    for y, (a, e) in rows.items():
-        for x in range(a, e + 1):
-            edge = x in (a, e)
-            b.set(x, y, -3, CREAM_S if edge else CREAM)
-            b.set(x, y, -2, CREAM_S)
-    # gold four-point star on the plate
-    for y in range(2, 7):
-        b.set(-1, y, -3, GOLD); b.set(0, y, -3, GOLD_L if y < 4 else GOLD)
-    for x in (-2, 1):
-        b.set(x, 4, -3, GOLD_D)
-    b.set(-1, 4, -4, GOLD_L); b.set(0, 4, -4, GOLD)
-    # cream sides of the jacket under the arms
-    b.paint(lambda x, y, z: x in (-4, 3) and 1 <= y <= 7 and z <= -1, UNDER_H)
-    # belt, raised, with two square buckles and a strap hanging down
-    for x in range(-5, 5):
-        for z in range(-3, 3):
-            if b.inside(x, 8, z) and not (x in (-4, 3) or z in (-2, 1)):
-                continue
-            b.set(x, 8, z, BELT)
-            b.set(x, 9, z, BELT_D)
-    for bx in (-3, 1):
-        b.fill((bx, bx + 1), (8, 9), -3, BUCKLE)
-        b.set(bx, 8, -4, BUCKLE_D); b.set(bx + 1, 9, -4, BUCKLE_D)
-        b.set(bx + 1, 8, -4, BUCKLE_L); b.set(bx, 9, -4, BUCKLE)
-    b.fill((-1, 0), (10, 11), -3, BELT)
-    b.fill((-1, 0), 11, -3, BUCKLE_D)
-    # cream flaps at the hips
-    for x, sx in ((-5, -1), (4, 1)):
-        b.fill(x, (9, 11), (-2, 1), CREAM_S)
-        b.fill(x, 11, (-2, 1), GOLD_D)
-    # scarf: thick green wrap round the neck, draping down the character's left side
-    for x in range(-5, 5):
-        for z in range(-4, 3):
-            if -4 <= x <= 3 and -2 <= z <= 1:
-                continue
-            col = GREEN if (x + z) % 3 else GREEN_L
-            b.set(x, -1, z, col)
-            if z <= -3 or z == 2:
-                b.set(x, 0, z, GREEN_D if z == 2 else col)
-    for x in range(-4, 4):
-        b.set(x, -1, -5, GREEN_L if x % 2 else GREEN)   # rolled front of the wrap
-    # the end hangs down his left side, over the chest plate
-    drape = {1: (0, 3), 2: (1, 3), 3: (1, 3), 4: (2, 3), 5: (2, 3), 6: (2, 3), 7: (3, 3)}
-    for y, (a, e) in drape.items():
-        for x in range(a, e + 1):
-            b.set(x, y, -4, GREEN_D if x == a and y > 1 else GREEN if (x + y) % 3 else GREEN_L)
+    b.base(K['U'])
+    art(b, 'front', ['.u............u.'] * 12, K, at=(0, 2))
+    # the chest plate, one voxel proud, with the gold star standing out from it
+    art(b, 'front', [
+        '..OOOOOYYOOOOO..',
+        '..CCCCCYYCCCCC..',
+        '..CCCCCYYCCCCC..',
+        '..AAACCZZCCAAA..',
+        '..AAYYYZZYYYAA..',
+        '..AAACCZZCCAAA..',
+        '..AAACCYYCCAAA..',
+        '.....ACYYCA.....',
+        '.....ACYYCA.....',
+        '......AYYA......',
+        '.......cc.......',
+    ], K, depth=1, at=(0, 2))
+    art(b, 'front', [
+        '.......YY.......',
+        '......YZZY......',
+        '.......YY.......',
+    ], K, depth=2, at=(0, 5))
+    # the belt all round, two leather plates and the buckle at the front
+    ring(b, (13, 17), K['l'])
+    art(b, 'front', [
+        'lLLLllBBBBBlLLLl',
+        'lLLLllBbbbBlLLLl',
+        'lLLLllBbbbBlLLLl',
+        'lLLLllBBBBBlLLLl',
+        'llllllllllllllll',
+    ], K, depth=1, at=(0, 13))
+    art(b, 'front', ['......BBBBB.....', '......B...B.....', '......B...B.....', '......BBBBB.....'], K, depth=2, at=(0, 13))
+    # a cream cloth flap below the buckle
+    art(b, 'front', ['........CCCC....', '........CCCC....', '........cccc....'], K, depth=1, at=(0, 18))
+    collar(c)
 
 
 def arm(c, side):
     a = c[side]
-    a.base(UNDER)
-    out = -1 if side == 'right_arm' else 1          # which way is outward
-    xo = a.x0 if out < 0 else a.x1
-    xi = a.x1 if out < 0 else a.x0
-    a.paint(lambda x, y, z: z == a.z0 and x == xo and 1 <= y <= 4, UNDER_H)
-    a.paint(lambda x, y, z: (x == xi or z == a.z1) and y < 8, UNDER_S)
-    a.paint(lambda x, y, z: y >= 8, GLOVE)
-    # forearm guard: a cream bracer with a tan rim at the elbow end
-    a.shell((5, 7), lambda x, y, z: TAN if y == 5 else CREAM if y == 6 else CREAM_S)
-    a.fill(xo + out * 2, (6, 7), (-1, 0), CREAM)
-    # shoulder: two stacked plates, the upper one bigger and rounded
-    a.shell((-2, 0), lambda x, y, z: CREAM_D if y == 0 else OFFW if y == -2 else CREAM)
-    a.fill((a.x0 - 1, a.x1 + 1), -3, (a.z0, a.z1), OFFW)
-    a.fill((min(xo, xo + out), max(xo, xo + out)), -3, (a.z0 - 1, a.z1 + 1), OFFW)
-    a.fill(xo + out * 2, (-2, 0), (a.z0, a.z1), lambda x, y, z: CREAM if y < 0 else CREAM_D)
-    a.fill(xo + out * 2, -3, (a.z0 + 1, a.z1 - 1), OFFW)
-    a.shell((1, 2), lambda x, y, z: TAN if y == 2 else CREAM_S)
-    a.fill(xo + out * 2, (1, 2), (a.z0 + 1, a.z1 - 1), lambda x, y, z: TAN if y == 2 else CREAM)
-    # on the inner side the plates sit against the body: keep them thin there
-    a.fill(xi - out, (-3, 2), (a.z0 - 1, a.z1 + 1), None)
-    a.fill(xi - out, -3, (a.z0, a.z1), None)
+    a.base(K['U'])
+    right = side == 'right_arm'
+    out = -1 if right else 1
+    xo, xi = (a.x0, a.x1) if right else (a.x1, a.x0)
+    # the shoulder under the plates, the gloved hand
+    a.paint(lambda x, y, z: y <= 2, K['c'])
+    a.paint(lambda x, y, z: y >= 16, K['u'])
+    a.paint(lambda x, y, z: y == -4 and z in (a.z0, a.z1), K['O'])
+    # pauldron: a top plate over the inner shoulder, a big middle plate, a lower plate with a gold rim
+    for x in range(min(xo, xi), max(xo, xi) + 1):
+        if abs(x - xo) >= 2:
+            for z in range(a.z0 - 1, a.z1 + 2):
+                a.set(x, -6, z, K['O'])
+                a.set(x, -5, z, K['C'] if z in (a.z0 - 1, a.z1 + 1) else K['O'])
+    for y in range(-4, 0):
+        for x in range(min(xo, xi) - 1, max(xo, xi) + 2):
+            for z in range(a.z0 - 1, a.z1 + 2):
+                if a.inside(x, y, z) or (x - xi) * out < -0 and (x - xi) * -out > 0:
+                    continue
+                if (x - xi) * -out > 0:
+                    continue
+                a.set(x, y, z, K['O'] if y == -4 else K['C'] if y < -1 else K['c'])
+    for y in range(0, 3):
+        for x in range(min(xo, xi) - 1, max(xo, xi) + 2):
+            for z in range(a.z0 - 1, a.z1 + 2):
+                if a.inside(x, y, z) or (x - xi) * -out >= 0:
+                    continue
+                a.set(x, y, z, K['C'] if y == 0 else K['Y'] if y == 1 else K['y'])
+    # bracer: a gold band and a cream guard round the forearm (not on the side against the body)
+    ring(a, (11, 15), K['C'], skip=lambda x, y, z: (x - xi) * -out > 0)
+    a.paint(lambda x, y, z: y == 11 and not a.inside(x, y, z), K['Y'])
+    a.paint(lambda x, y, z: y == 15 and not a.inside(x, y, z), K['c'])
+    # the guard runs on down the outside of the hand
+    for y in range(16, 20):
+        for z in range(a.z0 - 1, a.z1 + 2):
+            a.set(xo + out, y, z, K['C'] if y < 19 else K['c'])
+        a.set(xo, y, a.z0 - 1, K['C'])
+        a.set(xo - out, y, a.z0 - 1, K['C'])
 
 
 def leg(c, side):
     l = c[side]
-    l.base(UNDER)
-    out = -1 if side == 'right_leg' else 1
-    xo = l.x0 if out < 0 else l.x1
-    xi = l.x1 if out < 0 else l.x0
-    # trousers: a soft highlight down the front, darker on the inside and back
-    l.paint(lambda x, y, z: z == l.z0 and x == (l.x0 + 1 if out < 0 else l.x1 - 1), UNDER_H)
-    l.paint(lambda x, y, z: x == xi or z == l.z1, UNDER_S)
-    # boots: smooth cream, a little wider than the leg, with a gold-trimmed cuff, a toe cap and a dark sole
-    l.paint(lambda x, y, z: y >= 8, lambda x, y, z: CREAM_S if x == xo or z == l.z1 else CREAM)
-    l.shell((8, 8), lambda x, y, z: TAN if z < l.z0 else CREAM_S)
-    l.shell((9, 10), lambda x, y, z: CREAM_S if z > l.z1 or (x - xo) * out > 0 else CREAM, sides='nsew')
-    l.paint(lambda x, y, z: y == 11, UNDER_S)
-    l.fill((l.x0, l.x1), (10, 11), l.z0 - 2, lambda x, y, z: UNDER_S if y == 11 else CREAM)
-    l.shell((11, 11), UNDER_S)
-    # diamond knee plate with gold edges, raised
-    plate = {3: (-1, 0), 4: (-2, 1), 5: (-2, 1), 6: (-1, 0)}
-    for y, (a, e) in plate.items():
-        for x in range(a, e + 1):
-            edge = y in (3, 6) or x in (a, e)
-            l.set(x, y, -3, GOLD if edge else CREAM)
-    l.fill((-1, 0), (4, 5), -4, lambda x, y, z: OFFW if y == 4 else CREAM)
-    l.set(-1, 3, -3, GOLD_L); l.set(-2, 4, -3, GOLD_L)
-    # cream flap down the outside of the thigh
-    l.fill(xo + out, (0, 3), (-2, 1), lambda x, y, z: GOLD_D if y == 3 else CREAM if z < 0 else CREAM_S)
-    l.paint(lambda x, y, z: x == xo and y <= 3, CREAM_S)
+    l.base(K['U'])
+    right = side == 'right_leg'
+    strip = 2 if right else 4
+    # a cream tasset strip down the front of the thigh
+    art(l, 'front', [' ' * strip + 'CC'] * 5 + [' ' * strip + 'AA'], K, depth=1, at=(0, 0))
+    # knee guard
+    art(l, 'front', [
+        '.OOOOOO.',
+        '.CCCCCC.',
+        '.CCCCCC.',
+        '.CCCCCC.',
+        '.CCCCCC.',
+        '.cCCCCc.',
+        '.AAAAAA.',
+        '.aaaaaa.',
+    ], K, depth=1, at=(0, 6))
+    art(l, 'right' if right else 'left', ['..YY....', '..YY....', '..yy....'], K, depth=1, at=(0, 8))
+    # boots: a cuff at the front, the foot wider all round with a toe cap, a dark sole
+    art(l, 'front', ['.OOOOOO.', '.CCCCCC.', '.cCCCCc.'], K, depth=1, at=(0, 16))
+    ring(l, (19, 21), K['C'])
+    l.paint(lambda x, y, z: y == 19 and not l.inside(x, y, z), K['O'])
+    ring(l, (22, 23), K['u'])
+    l.paint(lambda x, y, z: y >= 22, K['u'])
+    art(l, 'front', ['CCCCCCCC', 'cccccccc', 'uuuuuuuu', 'uuuuuuuu'], K, depth=2, at=(0, 20))
 
 
 def cape(c):
-    L = 22
+    """Seen from behind: col 0 is the viewer's left. Cream with soft folds, the green cross and gold star, the hem
+    stepping down to a point in green and gold."""
+    fold = 'cCCcCOOOOOOCcCCcCCCc'
     W = CAPE_W
-    # pointed hem: longest in the middle, stepping up towards the edges
-    def length(col):
-        d = abs(col - (W - 1) / 2)
-        return L - int(d * 1.3) - (1 if col % 2 else 0)
-    for col in range(W):
-        n = length(col)
-        for row in range(n):
-            edge = col in (0, W - 1)
-            hem = row >= n - 5
-            if edge or hem:
-                outer = GREEN_D if hem and row >= n - 2 else GREEN
-            else:
-                # vertical folds hanging from the shoulders, lit along the top
-                outer = OFFW if row <= 1 else CREAM
-                if col in (1, 8) and row > 2:
-                    outer = CREAM_S
-                elif col in (2, 7) and row > 6:
-                    outer = CREAM_D if row > n - 9 else CREAM_S
-            c.cape(col, row, 0, GREEN_D)          # lining
-            c.cape(col, row, 1, outer)
-    # four-point star on the back: green, outlined in gold; long points up and down
-    cxs, cys = (W - 1) / 2, 8.5
-    pts = [(cxs, 1.6), (cxs + 1.7, cys - 1.7), (cxs + 4.7, cys), (cxs + 1.7, cys + 1.7),
-           (cxs, 16.4), (cxs - 1.7, cys + 1.7), (cxs - 4.7, cys), (cxs - 1.7, cys - 1.7)]
-
-    def inside(px, py):
-        n, hit = len(pts), False
-        for i in range(n):
-            (x1, y1), (x2, y2) = pts[i], pts[(i + 1) % n]
-            if (y1 > py) != (y2 > py) and px < (x2 - x1) * (py - y1) / (y2 - y1) + x1:
-                hit = not hit
-        return hit
-    cells = {(col, row) for col in range(W) for row in range(L) if inside(col + 0.5, row + 0.5)}
-    for (col, row) in cells:
-        rim = any((col + dx, row + dy) not in cells for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
-        c.cape(col, row, 1, GOLD if rim else GREEN)
-
-
-def hanging_hood(c):
-    # The hood lies down at the upper back, over the cape's top.
-    for col in range(2, 8):
-        for row in range(0, 4):
-            if row == 3 and col in (2, 7):
+    for row in range(44):
+        for col in range(W):
+            if row <= 20 and col in (0, 1, 18, 19):
                 continue
-            c.cape(col, row, 2, CREAM if row < 2 else CREAM_S)
-    for col in range(3, 7):
-        c.cape(col, 0, 3, CREAM)
+            end = 37 if col in (0, 1, 2, 17, 18, 19) else 40 if col in (3, 4, 5, 14, 15, 16) else 42
+            if row > end:
+                continue
+            ch = fold[col]
+            if (col <= 2 or col >= 17) and row >= 26:
+                ch = 'G'
+            if (3 <= col <= 5 or 14 <= col <= 16) and row >= 31:
+                ch = 'G'
+            if 6 <= col <= 13 and row >= 36:
+                ch = 'G'
+            if row >= end - 1:
+                ch = 'Y' if row == end - 1 else 'y'
+            c.cape(col, row, 0, K['g'])
+            c.cape(col, row, 1, K[ch])
+    # the cross, dark green, and the gold star over it
+    for row in range(5, 22):
+        for col in (9, 10):
+            c.cape(col, row, 1, K['g'])
+    for row in (10, 11):
+        for col in range(4, 16):
+            c.cape(col, row, 1, K['g'])
+    for row in range(5, 17):
+        for col in (9, 10):
+            tip = row in (5, 16)
+            c.cape(col, row, 1, K['y'] if tip else K['Y'])
+    for col in range(5, 15):
+        for row in (10, 11):
+            c.cape(col, row, 1, K['y'] if col in (5, 14) else K['Y'])
+    for row in (10, 11):
+        for col in (9, 10):
+            c.cape(col, row, 2, K['Z'])
+    # the scarf's ends lying over the top of the cape
+    for col in range(3, 17):
+        for row in range(0, 4 if 6 <= col <= 13 else 3):
+            last = row == (3 if 6 <= col <= 13 else 2)
+            c.cape(col, row, 2, K['g'] if last else K['G'])
+
+
+def hood_down(c):
+    """Without the hood up it lies folded at the back of the neck, over the scarf."""
+    for col in range(5, 15):
+        for row in range(0, 3):
+            c.cape(col, row, 3, K['C'] if row < 2 else K['c'])
+    for col in range(6, 14):
+        c.cape(col, 0, 4, K['O'])
 
 
 def build(hooded=False):
@@ -314,5 +335,5 @@ def build(hooded=False):
     leg(c, 'right_leg'); leg(c, 'left_leg')
     cape(c)
     if not hooded:
-        hanging_hood(c)
+        hood_down(c)
     return c

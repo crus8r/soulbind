@@ -12,15 +12,17 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * The costumes' 3D pieces, made by bmc/tools/costumes from the character designs: for each part of the body, boxes of one
- * colour in that part's own space (skin pixels, y down, -z the front). Read from the mod's own files once, when first worn.
+ * The costumes' 3D pieces, made by bmc/tools/costumes from the character designs: for each part of the body, the visible
+ * faces of its pieces as rectangles of one colour, in that part's own space (y down, -z the front; units of {@code scale}
+ * skin pixels). Read from the mod's own files once, when first worn.
  */
 public final class CostumeModels {
 	private CostumeModels() {
 	}
 
-	/** One part's boxes: six numbers each (min x, y, z, max x, y, z) and a colour each. */
-	public record Bone(float[] boxes, int[] colors) {
+	/** One part's faces: a direction each (0..5 = -z, +z, -x, +x, -y, +y), six numbers each (min x, y, z, max x, y, z, in
+	 * blocks; one span is flat) and a colour each. */
+	public record Bone(byte[] dirs, float[] boxes, int[] colors) {
 		public int size() {
 			return colors.length;
 		}
@@ -43,16 +45,19 @@ public final class CostumeModels {
 		try (InputStream in = CostumeModels.class.getResourceAsStream("/assets/omnispell/costumes/" + name + ".json")) {
 			if (in == null) throw new IllegalStateException("missing");
 			JsonObject root = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
-			for (Map.Entry<String, JsonElement> e : root.getAsJsonObject("bones").entrySet()) {
+			float unit = root.has("scale") ? root.get("scale").getAsFloat() / 16f : 1f / 16f;
+			for (Map.Entry<String, JsonElement> e : root.getAsJsonObject("faces").entrySet()) {
 				JsonArray list = e.getValue().getAsJsonArray();
+				byte[] dirs = new byte[list.size()];
 				float[] boxes = new float[list.size() * 6];
 				int[] colors = new int[list.size()];
 				for (int i = 0; i < list.size(); i++) {
-					JsonArray b = list.get(i).getAsJsonArray();
-					for (int k = 0; k < 6; k++) boxes[i * 6 + k] = b.get(k).getAsFloat();
-					colors[i] = 0xFF000000 | b.get(6).getAsInt();
+					JsonArray f = list.get(i).getAsJsonArray();
+					dirs[i] = f.get(0).getAsByte();
+					for (int k = 0; k < 6; k++) boxes[i * 6 + k] = f.get(1 + k).getAsFloat() * unit;
+					colors[i] = 0xFF000000 | f.get(7).getAsInt();
 				}
-				bones.put(e.getKey(), new Bone(boxes, colors));
+				bones.put(e.getKey(), new Bone(dirs, boxes, colors));
 			}
 		} catch (Exception e) {
 			Omnispell.LOG.error("Could not load the costume {}", name, e);

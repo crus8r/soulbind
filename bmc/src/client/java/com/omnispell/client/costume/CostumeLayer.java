@@ -93,19 +93,21 @@ public final class CostumeLayer extends RenderLayer<AbstractClientPlayer, Player
 
 	private static void boxes(PoseStack pose, VertexConsumer out, int light, int overlay, CostumeModels.Bone bone) {
 		PoseStack.Pose p = pose.last();
+		byte[] dirs = bone.dirs();
 		float[] b = bone.boxes();
 		int[] colors = bone.colors();
 		for (int i = 0; i < colors.length; i++) {
-			float x0 = b[i * 6] / 16f, y0 = b[i * 6 + 1] / 16f, z0 = b[i * 6 + 2] / 16f;
-			float x1 = b[i * 6 + 3] / 16f, y1 = b[i * 6 + 4] / 16f, z1 = b[i * 6 + 5] / 16f;
+			float x0 = b[i * 6], y0 = b[i * 6 + 1], z0 = b[i * 6 + 2];
+			float x1 = b[i * 6 + 3], y1 = b[i * 6 + 4], z1 = b[i * 6 + 5];
 			int c = colors[i];
-			// -z (front), +z (back), -x, +x, -y (top), +y (bottom)
-			quad(out, p, c, light, overlay, 0, 0, -1, x0, y0, z0, x1, y0, z0, x1, y1, z0, x0, y1, z0);
-			quad(out, p, c, light, overlay, 0, 0, 1, x1, y0, z1, x0, y0, z1, x0, y1, z1, x1, y1, z1);
-			quad(out, p, c, light, overlay, -1, 0, 0, x0, y0, z1, x0, y0, z0, x0, y1, z0, x0, y1, z1);
-			quad(out, p, c, light, overlay, 1, 0, 0, x1, y0, z0, x1, y0, z1, x1, y1, z1, x1, y1, z0);
-			quad(out, p, c, light, overlay, 0, -1, 0, x0, y0, z1, x1, y0, z1, x1, y0, z0, x0, y0, z0);
-			quad(out, p, c, light, overlay, 0, 1, 0, x0, y1, z0, x1, y1, z0, x1, y1, z1, x0, y1, z1);
+			switch (dirs[i]) {
+				case 0 -> quad(out, p, c, light, overlay, 0, 0, -1, x0, y0, z0, x1, y0, z0, x1, y1, z0, x0, y1, z0);
+				case 1 -> quad(out, p, c, light, overlay, 0, 0, 1, x1, y0, z1, x0, y0, z1, x0, y1, z1, x1, y1, z1);
+				case 2 -> quad(out, p, c, light, overlay, -1, 0, 0, x0, y0, z1, x0, y0, z0, x0, y1, z0, x0, y1, z1);
+				case 3 -> quad(out, p, c, light, overlay, 1, 0, 0, x1, y0, z0, x1, y0, z1, x1, y1, z1, x1, y1, z0);
+				case 4 -> quad(out, p, c, light, overlay, 0, -1, 0, x0, y0, z1, x1, y0, z1, x1, y0, z0, x0, y0, z0);
+				default -> quad(out, p, c, light, overlay, 0, 1, 0, x0, y1, z0, x1, y1, z0, x1, y1, z1, x0, y1, z1);
+			}
 		}
 	}
 

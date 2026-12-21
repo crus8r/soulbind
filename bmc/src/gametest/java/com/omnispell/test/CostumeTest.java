@@ -1,5 +1,6 @@
 package com.omnispell.test;
 
+import com.omnispell.client.costume.CostumeModels;
 import com.omnispell.client.costume.CostumeState;
 import com.omnispell.costume.Costumes;
 import com.omnispell.item.OmniItems;
@@ -150,6 +151,17 @@ public class CostumeTest implements FabricClientGameTest {
 				PlayerSkin skin = context.computeOnClient(c -> c.player.getSkin());
 				check(skin.texture().getPath().endsWith("costume/" + costume[1] + ".png") && skin.model() == PlayerSkin.Model.SLIM && skin.capeTexture() == null,
 						"the costume's skin is worn on the slim model, without the player's own cape");
+				int faces = context.computeOnClient(c -> {
+					CostumeModels.Model m = CostumeModels.get(costume[1]);
+					int n = 0;
+					for (String bone : new String[] {"head", "body", "right_arm", "left_arm", "right_leg", "left_leg", "cape"}) {
+						CostumeModels.Bone b = m.bone(bone);
+						if (b == null || b.size() == 0) return -1;
+						n += b.size();
+					}
+					return n;
+				});
+				check(faces > 300, "the costume's 3D pieces load for every part of the body (" + faces + " faces)");
 				shots(context, costume[1]);
 				context.runOnClient(c -> c.options.setCameraType(CameraType.FIRST_PERSON));
 			}
