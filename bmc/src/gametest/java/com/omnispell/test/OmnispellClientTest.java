@@ -66,9 +66,12 @@ public class OmnispellClientTest implements FabricClientGameTest {
 		}
 	}
 
+	/** Everything that was not so. The test goes on, to find them all in one run, and fails at its end. */
+	private static final java.util.List<String> WRONG = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
+
 	private static void check(boolean condition, String what) {
-		if (!condition) throw new AssertionError("FAILED: " + what);
-		System.out.println("[omnispell-test] ok: " + what);
+		if (!condition) WRONG.add(what);
+		System.out.println((condition ? "[omnispell-test] ok: " : "[omnispell-test] FAILED: ") + what);
 	}
 
 	private static ServerPlayer player(MinecraftServer server) {
@@ -3621,7 +3624,10 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				striker[0] = z;
 				com.omnispell.spell.Modifiers.modifyIncoming(p, level.damageSources().mobAttack(z), 3f);
 				check(z.isOnFire() && z.getDeltaMovement().horizontalDistance() > 0.5, "a zombie that strikes the fire ward is set alight and thrown back");
-				check(com.omnispell.spell.Modifiers.modifyIncoming(p, level.damageSources().inFire(), 4f) == 0f, "and fire cannot hurt the one inside it");
+				p.invulnerableTime = 0;
+				float beforeFire = p.getHealth() + p.getAbsorptionAmount();
+				p.omni$hurtServer(level, level.damageSources().inFire(), 4f);
+				check(p.getHealth() + p.getAbsorptionAmount() == beforeFire, "and fire cannot hurt the one inside it");
 			});
 			context.runOnClient(c -> c.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT));
 			context.waitTicks(12);
@@ -6877,9 +6883,13 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				check(PlayerStore.get(p).reliquaries.isEmpty(), "and it is no longer pointed at");
 			});
 			context.takeScreenshot("30-after-respawn");
+		} catch (Throwable t) {
+			if (!WRONG.isEmpty()) System.out.println("[omnispell-test] FAILED before this: " + String.join(" | ", WRONG));
+			throw t;
 		} finally {
 			SpellGenerator.transport = realGenerator;
 			SpellGenerator.oracle = realOracle;
 		}
+		if (!WRONG.isEmpty()) throw new AssertionError("FAILED: " + String.join(" | ", WRONG));
 	}
 }
