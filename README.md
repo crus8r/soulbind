@@ -168,9 +168,12 @@ a vanilla cape. Armor under a costume still works but isn't drawn. Without Acces
 hold the amulet in your off hand.
 
 The costumes are drawn in `bmc/tools/costumes` (`savior.py`, `ava.py`) from the reference
-sheets in `bmc/tools/costumes/ref/`, at half-pixel resolution: a 128x128 skin, and 3D pieces
-built from half-pixel voxels in each body part's own space. Most of each design is pixel art
-written as rows of letters, one letter per colour, so a colour or a detail is easy to change.
+sheets in `bmc/tools/costumes/ref/`. The body, arms, legs and cape are drawn at half-pixel
+resolution; the heads are then redrawn at quarter-pixel resolution (a 256x256 skin), with
+Savior's hair built from shaded, uneven clumps and Ava's from long strands. The 3D pieces are
+built from voxels in each body part's own space. Most of each design is pixel art written as
+rows of letters, one letter per colour (the faces as 32x32 grids), so a colour or a detail is
+easy to change.
 `python3 bmc/tools/costumes/build.py` exports them into the mod, and
 `python3 bmc/tools/costumes/compare.py savior out.png` renders a costume beside its sheet.
 The build also writes plain 64x64 skins and capes to `bmc/tools/costumes/out/`, for wearing

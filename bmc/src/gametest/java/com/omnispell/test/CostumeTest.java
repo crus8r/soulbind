@@ -85,6 +85,21 @@ public class CostumeTest implements FabricClientGameTest {
 		turn(context, 0f);
 		context.waitTicks(8);
 		context.takeScreenshot("costume-" + name + "-front");
+		// a close look at the face: a narrow field of view, looking straight ahead
+		int fov = context.computeOnClient(c -> c.options.fov().get());
+		context.runOnClient(c -> {
+			c.options.fov().set(30);
+			c.player.setXRot(0f);
+		});
+		context.waitTicks(4);
+		context.takeScreenshot("costume-" + name + "-face");
+		turn(context, 35f);
+		context.takeScreenshot("costume-" + name + "-face-three-quarter");
+		context.runOnClient(c -> {
+			c.options.fov().set(fov);
+			c.player.setXRot(18f);
+		});
+		turn(context, 0f);
 		turn(context, 35f);
 		context.takeScreenshot("costume-" + name + "-three-quarter");
 		turn(context, 90f);
@@ -137,6 +152,7 @@ public class CostumeTest implements FabricClientGameTest {
 				p.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
 				p.setYRot(200f);
 				p.setXRot(0f);
+				p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
 				p.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.DIAMOND_CHESTPLATE));
 				p.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
 			});

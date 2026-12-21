@@ -1,4 +1,4 @@
-"""Ava, drawn from her reference sheet (ref/ava_sheet.png) as half-pixel pixel art.
+"""Ava, drawn from her reference sheet (ref/ava_sheet.png) as pixel art: half-pixel, with the head at quarter-pixel.
 
 Black hair with blonde sweeping down the side of her face, square black glasses over purple eyes, a black crown with a
 gold band, gold corner posts and a gold knot at the front, a thick purple cowl fastened with a gold ring, steel
@@ -21,6 +21,8 @@ K = {
     'K': '#241d2b', 'D': '#16121b', 'E': '#3c3348', 'S': '#53465c', 's': '#3e3447', 'T': '#71667d',
     # gold
     'Z': '#dba65e', 'Y': '#b1763a', 'y': '#80522a',
+    # the crown's velvet
+    'G': '#5d4c72', 'g': '#44385a',
 }
 
 
@@ -153,24 +155,23 @@ def cowl(c):
             if -8 <= x <= 7 and -8 <= z <= 7:
                 continue
             for y in (-3, -2, -1):
-                if z == -9 and y < -1:
-                    continue          # low at the front, so the face stays clear when she looks down
+                if z < -5:
+                    continue          # nothing beside or across her face: the cowl wraps behind the jaw and the back
                 b.set(x, y, z, K['R'] if y == -3 and (x + z) % 3 == 0 else K['V'] if y < -1 else K['v'])
     for x in range(-9, 9):
         for z in range(-5, 5):
             if not b.inside(x, -1, z):
                 b.set(x, -1, z, K['V'])
-    for x in range(-8, 8):
-        for z in range(-9, -4):
-            b.set(x, 0, z, K['v'])
     art(b, 'front', [
+        '.vVVVVVVVVVVVVv.',
+        '.VVVVVVVVVVVVVV.',
         '.VVVVVVVVVVVVVV.',
         '.RVVVVVVVVVVVVR.',
         '.VVvVVVVVVVVvVV.',
         '..VVvVVVVVVvVV..',
         '..vVVVVVVVVVVv..',
         '....vvVVVVvv....',
-    ], K, depth=1, at=(0, 2))
+    ], K, depth=1, at=(0, 0))
     art(b, 'front', [
         '.....YYYYYY.....',
         '....YZ....ZY....',
@@ -333,6 +334,165 @@ def cape(c):
             c.cape(col, row, 2, K['v'] if row == 3 else K['R'] if (col + row) % 5 == 0 else K['V'])
 
 
+# ---------------------------------------------------------------------- the head at quarter-pixel detail
+# After the rest is drawn at half-pixel voxels the costume is upsampled to quarter-pixel voxels (r = 4) and the head is
+# redrawn: head box x -16..15, y -32..-1, z -16..15. -z is the front, +x her left.
+
+FACE = [
+    # 32 columns, viewer's left = her right. '.' = black hair, b/B/N blonde, F/f/n skin, glasses X, eyes W Q P p.
+    '................................',  # 0  (under the crown)
+    '................................',
+    '................................',
+    '................................',
+    '................................',
+    '................................',
+    '................................',
+    '.....................BBBBBNBBBBB',
+    '......................BBBBBBBBNB',  # 8
+    '......................fFBBBBBBBB',
+    '.....................fFFFFBBBNBB',
+    '....................fFFFFFFBBBBB',
+    '..H...........H....fFFFFFFFFBBBB',
+    '...........fffffffFFFFFFFFFFFBBB',
+    '...ffff...fFFFFFFFFFFFFFFFFFFFBB',
+    '...FFFFfffFFFFFFFFFFFFFFFFFFFFBB',
+    '...XXXXXXXXXXFFFFFFXXXXXXXXXXFBB',  # 16
+    '..XXXXXXXXXXXXFFFFXXXXXXXXXXXXBB',
+    '..XXWWWQPPPPXXXXXXXXPPPPQWWWXXBB',
+    '..XXWWQPPppPXXFFFFXXPppPPQWWXXBB',
+    '..XXQQPPppPPXXFFFFXXPPppPPQQXXbB',
+    '..XXPPPPPPPPXXFFFFXXPPPPPPPPXXbB',
+    '..XXXXXXXXXXXXFFFFXXXXXXXXXXXXbB',  # 22
+    '...XXXXXXXXXXFFFFFFXXXXXXXXXXFbB',
+    '...FFFFFFFFFFFFFFFFFFFFFFFFFFFbb',
+    '..bFFFFFFFFFFFFFFFFFFFFFFFFFFFFb',
+    'bbbFFFFFFFFFFFFFFFFFFFFFFFFFFFFb',
+    'BbbFFFFFFFFFFFFFFFFFFFFFFFFFFFFF',
+    'BBbFFFFFFFFFFFFnnnnnnFFFFFFFFFFF',  # 28
+    'BBbFFFFFFFFFFFFFFFFFFFFFFFFFFFFF',
+    'BBbfFFFFFFFFFFFFFFFFFFFFFFFFFFFf',
+    'BBBffffffffffffffffffffffffffffb',
+]
+
+
+def black4(x, y, z):
+    """Sleek black hair in long strands, lighter where the light catches it."""
+    n = hashed((z if x <= -16 or x >= 15 else x) // 2, (y + 64) // 10) % 7
+    return K['j'] if n == 0 else K['H'] if n < 2 else K['k'] if n < 4 else K['h']
+
+
+def blonde4(x, y, z):
+    a = (z if x <= -16 or x >= 15 else x) // 2
+    n = hashed(a, (y + 64) // 8, 3) % 6
+    col = K['N'] if n == 0 else K['b'] if n == 1 else K['B']
+    # strands alternate lighter and darker, with a little wave down their length
+    from voxel import mix
+    t = ((a + (y // 6) % 2) % 3 - 1) * 0.07
+    return mix(col, '#ffffff' if t > 0 else '#000000', abs(t))
+
+
+def head4(c):
+    h = c['head']
+    h.vox.clear()
+    hair = {}
+
+    def blondish(x, y, z):
+        if x > 0:
+            return z < -2 and y >= -25                       # her left: the fall from the crown to the jaw
+        return z < -8 and y >= -12                           # her right: a lock beside the glasses
+
+    # The box, then a shell of hair: 2 voxels round the sides and back, longer and fuller over her left.
+    for x in range(-19, 22):
+        for y in range(-32, 0):
+            for z in range(-16, 19):
+                inside = h.inside(x, y, z)
+                if inside and not any(h.edge(x, y, z)):
+                    continue
+                if not inside:
+                    ox, oz = max(-16 - x, x - 15, 0), max(z - 15, 0)
+                    if z < -16 or (ox and oz):
+                        continue
+                    wave = hashed(z // 2, 21) % 3                 # each strand its own fullness and length
+                    if x > 15:
+                        lim = 3 + wave if (z < -4 and y >= -22) else 2
+                        if ox > lim or (ox > 2 and y > -1 - wave):
+                            continue
+                    elif x < -16:
+                        lim = 2 + wave if (z < -8 and y >= -12) else 2
+                        if ox > lim or (y > -4 and z > -8) or (z < -8 and y > -1 - wave):
+                            continue
+                    if oz > 2 or (oz and y > -1):
+                        continue
+                if inside and z == -16:
+                    continue                                 # the face is drawn below
+                hair[(x, y, z)] = blonde4(x, y, z) if blondish(x, y, z) else black4(x, y, z)
+    for p, col in hair.items():
+        h.set(*p, col)
+    for row, line in enumerate(FACE):
+        for col, ch in enumerate(line):
+            x, y = -16 + col, -32 + row
+            h.set(x, y, -16, black4(x, y, -16) if ch == '.' else blonde4(x, y, -16) if ch in 'bBN' and ch == 'B' else K[ch])
+    # the blonde shell in front of her left cheek and the lock on her right, as the front shows them
+    for (x, y, z), col in list(h.vox.items()):
+        pass
+    crown4(c)
+
+
+def crown4(c):
+    """A gold band with a black one beneath it, round her head; a dusky velvet cap rising inside it; gold posts at the
+    four corners; and an ornate gold knot at the front."""
+    h = c['head']
+    for x in range(-17, 17):
+        for z in range(-17, 17):
+            if h.inside(x, -24, z):
+                continue
+            for y in range(-32, -24):
+                if y <= -30:
+                    col = 'Z' if y == -32 else 'Y' if y == -31 else 'y'
+                else:
+                    col = 'K' if y < -25 else 'D'
+                # at the sides the gold dips down to the posts
+                if y > -30 and (abs(x + 0.5) > 12.5 if abs(z + 0.5) > 15 else abs(z + 0.5) > 12.5 if abs(x + 0.5) > 15 else False):
+                    col = 'Y' if y < -25 else 'y'
+                h.set(x, y, z, K[col])
+    # the velvet cap, a little above the head
+    for x in range(-15, 15):
+        for z in range(-15, 15):
+            for y in (-34, -33):
+                if y == -34 and (x in (-15, 14) or z in (-15, 14)):
+                    continue
+                h.set(x, y, z, K['G'] if y == -34 or z == -15 else K['g'])
+    # the corner posts
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            xs = range(-20, -16) if sx < 0 else range(16, 20)
+            zs = range(-20, -16) if sz < 0 else range(16, 20)
+            for x in xs:
+                for z in zs:
+                    for y in range(-36, -23):
+                        top = y == -36
+                        edge = (x == xs[0] or z == zs[0]) if sx < 0 else (x == xs[-1] or z == zs[-1])
+                        h.set(x, y, z, K['Z'] if top else K['y'] if y == -24 else K['Z'] if edge and y < -32 else K['Y'])
+    # the knot at the front centre, standing out from the band
+    art(h, 'front', [
+        '..............ZZ................',
+        '..............ZY................',
+        '.............ZZYY...............',
+        '............ZZYYYY..............',
+        '............ZYYYYy..............',
+        '.............YYYy...............',
+        '..............Yy................',
+        '.............ZYYy...............',
+        '............ZZYYYy..............',
+        '...........ZZYyyYYy.............',
+        '..........ZZYYyyYYYy............',
+        '...........ZYYyyYYy.............',
+        '............ZYYYYy..............',
+        '.............ZYYy...............',
+        '..............Yy................',
+    ], K, depth=2, at=(0, -7))
+
+
 def build():
     c = Costume('ava')
     head(c)
@@ -340,4 +500,6 @@ def build():
     arm(c, 'right_arm'); arm(c, 'left_arm')
     leg(c, 'right_leg'); leg(c, 'left_leg')
     cape(c)
+    c = c.upsample(2)
+    head4(c)
     return c

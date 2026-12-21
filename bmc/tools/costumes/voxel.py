@@ -42,24 +42,33 @@ _PARTS_PX = {
     'right_leg': ((-2, 0, -2), (4, 12, 4), (0, 16), (-2, 12, 0)),
     'left_leg': ((-2, 0, -2), (4, 12, 4), (16, 48), (2, 12, 0)),
 }
-PARTS = {k: tuple(tuple(R * v for v in t) for t in val) for k, val in _PARTS_PX.items()}
+def parts(r):
+    """The part boxes in voxels at r voxels per skin pixel."""
+    return {k: tuple(tuple(r * v for v in t) for t in val) for k, val in _PARTS_PX.items()}
+
+
+PARTS = parts(R)
 BONES = list(PARTS) + ['cape']
 
 CAPE_W = 10 * R  # the cape is drawn as seen from behind: column 0 is the viewer's left
 
 
 class Bone:
-    def __init__(self, name):
+    def __init__(self, name, r=R):
         self.name = name
+        self.r = r
         self.vox = {}
         if name in PARTS:
-            (x0, y0, z0), (w, h, d), uv, off = PARTS[name]
+            (x0, y0, z0), (w, h, d), uv, off = parts(r)[name]
             self.x0, self.y0, self.z0, self.w, self.h, self.d = x0, y0, z0, w, h, d
             self.x1, self.y1, self.z1 = x0 + w - 1, y0 + h - 1, z0 + d - 1
             self.uv = uv
             self.off = off
 
     # ---- the box
+    def edge(self, x, y, z):
+        return (x in (self.x0, self.x1), y in (self.y0, self.y1), z in (self.z0, self.z1))
+
     def inside(self, x, y, z):
         return self.name in PARTS and self.x0 <= x <= self.x1 and self.y0 <= y <= self.y1 and self.z0 <= z <= self.z1
 
@@ -127,9 +136,29 @@ class Bone:
 
 
 class Costume:
-    def __init__(self, name):
+    def __init__(self, name, r=R):
         self.name = name
-        self.bones = {b: Bone(b) for b in BONES}
+        self.r = r
+        self.cape_w = 10 * r
+        self.bones = {b: Bone(b, r) for b in BONES}
+
+    def upsample(self, f=2):
+        """The same costume at f times the resolution: every voxel becomes an f-cube. Finer detail can then be painted
+        over it at the new resolution."""
+        out = Costume(self.name, self.r * f)
+        for name, b in self.bones.items():
+            nb = out.bones[name]
+            for (x, y, z), col in b.vox.items():
+                inside = b.inside(x, y, z)
+                for i in range(f):
+                    for j in range(f):
+                        for k in range(f):
+                            p = (x * f + i, y * f + j, z * f + k)
+                            # Inside the box only the outer layer matters for the skin.
+                            if inside and not any(nb.edge(*p)):
+                                continue
+                            nb.vox[p] = col
+        return out
 
     def __getitem__(self, k):
         return self.bones[k]
@@ -137,13 +166,13 @@ class Costume:
     # ---- cape, drawn as seen from behind
     def cape(self, col, row, layer, color):
         """col 0..CAPE_W-1 left to right as seen from behind, row 0.. down from the shoulders, layer 0 touches the back."""
-        cx = col - CAPE_W // 2
+        cx = col - self.cape_w // 2
         cz = -1 - layer
         self.bones['cape'].set(cx, row, cz, color)
 
     # ---- outputs
     def skin(self):
-        img = Image.new('RGBA', (64 * R, 64 * R), (0, 0, 0, 0))
+        img = Image.new('RGBA', (64 * self.r, 64 * self.r), (0, 0, 0, 0))
         px = img.load()
         for name in PARTS:
             b = self.bones[name]
@@ -192,7 +221,7 @@ class Costume:
         if cape:
             for (x, y, z), c in self.bones['cape'].vox.items():
                 # Like the game: 2 px behind the body's centre, turned half round.
-                vox[(-x - 1, y, -z - 1 + 2 * R)] = c
+                vox[(-x - 1, y, -z - 1 + 2 * self.r)] = c
         return vox
 
 
@@ -301,6 +330,7 @@ def render(vox, yaw_deg, scale=8, pitch_deg=10, bg=(40, 44, 48)):
 
 
 def sheet(costume, path, views=((0, 'front'), (90, 'side'), (180, 'back'), (-35, '3/4'), (150, '3/4 back')), scale=9):
+    R = costume.r
     vox = costume.world()
     imgs = [render(vox, yaw, scale / R) for yaw, _ in views]
     head = {p: c for p, c in vox.items() if p[1] < 0 and -9 * R <= p[0] <= 8 * R and abs(p[2]) < 10 * R}
@@ -324,7 +354,7 @@ def export(costume, res_dir, preview_path=None):
     os.makedirs(geo, exist_ok=True)
     costume.skin().save(os.path.join(tex, costume.name + '.png'))
     with open(os.path.join(geo, costume.name + '.json'), 'w') as f:
-        json.dump({'scale': 1 / R, 'faces': costume.geometry()}, f, separators=(',', ':'))
+        json.dump({'scale': 1 / costume.r, 'faces': costume.geometry()}, f, separators=(',', ':'))
     if preview_path:
         sheet(costume, preview_path)
 
@@ -341,7 +371,7 @@ def _mode(cols):
     return max(set(cols), key=cols.count)
 
 
-def _down(px_get, w, h):
+def _down(px_get, w, h, R):
     """Halves (or R-ths) an image by taking the commonest colour of each block; None where most of it is empty."""
     out = {}
     for u in range(w):
@@ -356,6 +386,7 @@ def _down(px_get, w, h):
 def plain_skin(costume):
     """The costume as an ordinary 64x64 slim skin, for wearing without the mod: the box surfaces at normal resolution,
     and the 3D pieces lying close against the body as the outer layer."""
+    R = costume.r
     hi = costume.skin().load()
     over = {}
     for name, (u0, v0) in OVERLAY_UV.items():
@@ -383,16 +414,17 @@ def plain_skin(costume):
                 over[(u0 + d + i, v0 + k)] = near((b.x0 + i, b.y0, b.z1 - k), 0, -1, 0)
     img = Image.new('RGBA', (64, 64), (0, 0, 0, 0))
     px = img.load()
-    base = _down(lambda u, v: hi[u, v][:3] if hi[u, v][3] else None, 64, 64)
+    base = _down(lambda u, v: hi[u, v][:3] if hi[u, v][3] else None, 64, 64, R)
     for (u, v), c in base.items():
         px[u, v] = c + (255,)
-    for (u, v), c in _down(lambda u, v: over.get((u, v)), 64, 64).items():
+    for (u, v), c in _down(lambda u, v: over.get((u, v)), 64, 64, R).items():
         px[u, v] = c + (255,)
     return img
 
 
 def plain_cape(costume, lining=None):
     """The cape as a vanilla 64x32 cape texture (10x16): the costume's cape seen from behind, squeezed to 16 rows."""
+    R, CAPE_W = costume.r, costume.cape_w
     vox = costume.bones['cape'].vox
     img = Image.new('RGBA', (64, 32), (0, 0, 0, 0))
     px = img.load()

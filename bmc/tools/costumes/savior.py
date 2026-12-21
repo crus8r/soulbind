@@ -1,4 +1,4 @@
-"""Savior, drawn from his reference sheet (ref/savior_sheet.png) as half-pixel pixel art.
+"""Savior, drawn from his reference sheet (ref/savior_sheet.png) as pixel art: half-pixel, with the head at quarter-pixel.
 
 Curly brown hair with a light streak, green eyes, a black mask, a thick green scarf, a cream chest plate with a gold
 four-point star, a brown belt with a square steel buckle, stacked cream pauldrons trimmed in gold, cream bracers,
@@ -148,8 +148,11 @@ def collar(c):
         for z in range(-9, 9):
             if -8 <= x <= 7 and -8 <= z <= 7:
                 continue
-            for y in (-3, -2, -1):
-                b.set(x, y, z, K['q'] if y == -3 else K['G'] if (x + z) % 5 else K['g'])
+            # Round the neck only up to the chin, and never across the mask.
+            if z < -8 and -6 <= x <= 5:
+                continue
+            for y in (-2, -1):
+                b.set(x, y, z, K['q'] if y == -2 else K['G'] if (x + z) % 5 else K['g'])
     for x in range(-8, 8):
         for z in range(-9, -4):
             for y in (0, 1):
@@ -327,6 +330,144 @@ def hood_down(c):
         c.cape(col, 0, 4, K['O'])
 
 
+# ---------------------------------------------------------------------- the head at quarter-pixel detail
+# After the rest is drawn at half-pixel voxels, the costume is upsampled to quarter-pixel voxels (r = 4) and the head is
+# redrawn: head box x -16..15, y -32..-1, z -16..15.
+
+def _shade(c, t):
+    """Lightens (t > 0) or darkens (t < 0) a colour by a fraction."""
+    from voxel import rgb, mix
+    return mix(c, '#ffffff' if t > 0 else '#000000', abs(t))
+
+
+def clump(x, y, z):
+    """The hair is built of pixel-sized clumps laid like uneven bricks; which clump a voxel belongs to."""
+    # offset each way by its neighbours' cells, so the clumps don't line up in rows or columns
+    row = (y + hashed(x // 4, z // 4, 3) % 3) // 4
+    return ((x + hashed(row, z // 4, 1) % 4) // 4, row, (z + hashed(row, x // 4, 2) % 4) // 4)
+
+
+def streak(x, y, z):
+    """The light streak: over the front of his left side, a lock hanging onto the brow, and down his left temple."""
+    n = hashed(*clump(x, y, z), 4) % 8
+    if x >= 4 and y <= (-14 if x >= 12 else -18) and z <= -4 + 4 * (y < -28):
+        return n != 0 and not (x > 15 and z > -8 and n < 4)
+    if 1 <= x <= 5 and -18 <= y <= -14 and z < -12:
+        return True                                        # the lock over the brow
+    return x >= 16 and -24 <= y <= -10 and z <= -10 and n > 1   # hanging down beside the face
+
+
+def hair4(x, y, z):
+    cl = clump(x, y, z)
+    n = hashed(*cl) % 10
+    if streak(x, y, z):
+        col = K['T'] if n < 3 else K['S'] if n < 7 else K['s']
+    else:
+        col = K['j'] if n < 2 else K['H'] if n < 5 else K['h'] if n < 8 else K['k']
+    return _shade(col, (hashed(*cl, 5) % 5 - 2) * 0.05)
+
+
+# Where the hair ends on the brow, per column of the face (last hair row), and the face below it.
+BROW = [18] * 3 + [17] * 9 + [13] * 6 + [16] * 3 + [17] * 8 + [18] * 3
+
+
+def head4(c, hooded):
+    h = c['head']
+    is_hair = set()
+
+    def put_hair(p):
+        h.vox[p] = hair4(*p)
+        is_hair.add(p)
+
+    if not hooded:
+        h.vox.clear()
+        # the box, then a shell of hair round it: 3 voxels at the sides and back, 2 on top, none over the face
+        for x in range(-20, 20):
+            for y in range(-36, 0):
+                for z in range(-16, 20):
+                    inside = h.inside(x, y, z)
+                    if inside and not any(h.edge(x, y, z)):
+                        continue
+                    if not inside:
+                        out = (max(-16 - x, x - 15, 0), max(-32 - y, 0), max(z - 15, 0))
+                        if z > 19:
+                            continue
+                        if y > -7 and (out[0] or out[2] < 2):
+                            continue                         # the sides end above the jaw, the back at the nape
+                        if y > -2:
+                            continue
+                        if sum(1 for o in out if o) >= 2 and sum(out) > 3:
+                            continue                         # round off the corners
+                        if out[0] and z < -16 + hashed(y // 4, x) % 2:
+                            continue
+                        # uneven edges: some clumps stand a voxel prouder than others
+                        cut = hashed(*clump(x, y, z), 9) % 6
+                        lim = ((1, 2, 3, 3, 4, 4)[cut], (1, 2, 2, 3, 3, 4)[cut], (1, 2, 3, 3, 4, 4)[cut])
+                        if any(o > lim[i] for i, o in enumerate(out)):
+                            continue
+                    put_hair((x, y, z))
+    else:
+        for p in list(h.vox):
+            if h.inside(*p) and p[2] == -16:
+                del h.vox[p]
+    # the face: hair down to the brow, then skin, eyes and the mask
+    for col in range(32):
+        x = -16 + col
+        for row in range(32):
+            y = -32 + row
+            if row <= BROW[col]:
+                put_hair((x, y, -16))
+                # the fringe stands out from the brow in uneven clumps
+                n = hashed(*clump(x, y, -17), 6) % 6
+                if not hooded and row >= 2 and n < 3:
+                    put_hair((x, y, -17))
+                    if n == 0 and row < BROW[col] - 1:
+                        put_hair((x, y, -18))
+                if hooded and row < 12:
+                    h.vox[(x, y, -16)] = K['k']               # the shadow under the hood
+            elif row == BROW[col] + 1 and row < 25:
+                h.vox[(x, y, -16)] = K['f']                   # the shadow under the fringe
+            elif row < 25:
+                h.vox[(x, y, -16)] = K['F']
+            else:
+                h.vox[(x, y, -16)] = K['m'] if row == 25 else K['M']
+    art(h, 'front', [
+        '...fWWWWeeeee......eeeeeWWWWf...',
+        '...WWWWWEEEEE......EEEEEWWWWW...',
+        '...WWWWWEeeEE......EEeeEWWWWW...',
+        '...WWWWWEeeEE......EEeeEWWWWW...',
+        '...fWWWWEEEEE......EEEEEWWWWf...',
+    ], K, at=(0, 19))
+    # the mask stands a little proud of the face and wraps round to the ears
+    for x in range(-16, 16):
+        for y in range(-6, 0):
+            h.vox[(x, y, -17)] = K['m'] if y == -6 else K['M']
+    for side in (-17, 16):
+        for z in range(-16, -6):
+            for y in range(-7, 0):
+                h.vox[(side, y, z)] = K['M']
+                h.vox.pop((side + (1 if side > 0 else -1), y, z), None)
+    from voxel import rgb
+    for p, v in h.vox.items():
+        h.vox[p] = rgb(v)
+    # light the clumps: a lit top edge, a shaded underside
+    for p in is_hair:
+        if p not in h.vox:
+            continue
+        x, y, z = p
+        cl = clump(x, y, z)
+        above = (x, y - 1, z)
+        below = (x, y + 1, z)
+        # lit from above and the figure's right, as on the sheet
+        side = (x - 1, y, z) if z == -16 or (z > -16 and x > 15) else (x, y, z - 1)
+        if above not in is_hair or clump(*above) != cl:
+            h.vox[p] = _shade(h.vox[p], 0.12)
+        elif below not in is_hair or clump(*below) != cl:
+            h.vox[p] = _shade(h.vox[p], -0.1)
+        elif side not in is_hair or clump(*side) != cl:
+            h.vox[p] = _shade(h.vox[p], 0.06)
+
+
 def build(hooded=False):
     c = Costume('savior_hooded' if hooded else 'savior')
     head(c, hooded)
@@ -336,4 +477,6 @@ def build(hooded=False):
     cape(c)
     if not hooded:
         hood_down(c)
+    c = c.upsample(2)
+    head4(c, hooded)
     return c
