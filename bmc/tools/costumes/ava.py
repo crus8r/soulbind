@@ -200,10 +200,10 @@ BODICE = [
     'KYYKKKKKKKKKKYYK',   # gold filigree: a stepped V from the shoulders in to the breastbone
     'KKYYKKKKKKKKYYKK',
     'KKKYYKKKKKKYYKKK',
-    'KEEEYYKKKKYYEEEK',   # the bust, in steel-dark plate either side of it
-    'KEEEEYYKKYYEEEEK',
-    'KEEEEEYYYYEEEEEK',
-    'KKEEEKKYYKKEEEKK',
+    'KKKKYYKKKKYYKKKK',
+    'KKKKKYYKKYYKKKKK',
+    'KKKKKKYYYYKKKKKK',
+    'KKKKKKKYYKKKKKKK',
     'KKKKKKKYYKKKKKKK',   # and a thin gold line on down to the waist
     'KKKKKKKYYKKKKKKK',
     'KKKKKKKYYKKKKKKK',
@@ -216,19 +216,12 @@ BODICE = [
     'VVVVVVVVVVVVVVVV',
     'vVVVVVVVVVVVVVVv',
 ]
-BUST = [
-    '.EEEE......EEEE.',
-    '.EEEE......EEEE.',
-    '.EEEE......EEEE.',
-    '..KK........KK..',
-]
 
 
 def body(c):
     b = c['body']
     b.base(K['K'])
     art(b, 'front', BODICE, K)
-    art(b, 'front', BUST, K, depth=1, at=(0, 9))
     art(b, 'back', ['KKKKKKKKKKKKKKKK'] * 17 + ['YYYYYYYYYYYYYYYY'] + ['VVVVVVVVVVVVVVVV'] * 6, K)
     for side in ('right', 'left'):
         art(b, side, ['YYYYYYYY'] + ['VVVVVVVV'] * 6, K, at=(0, 17))

@@ -116,6 +116,11 @@ public final class OmniItems {
 	/** A bundle bound to a totem: catches what falls from you when you die. Six uses; mended with bundles. */
 	public static final Item PET_SHELL = register("pet_shell", PetShellItem::new, new Item.Properties().stacksTo(1));
 	public static final Item AMULET = register("amulet", AmuletItem::new, new Item.Properties().stacksTo(1));
+	/** Ava's, while her amulet is worn: used in hand, it turns her into an owl and back. */
+	public static final Item OWL_TOTEM = register("owl_totem", OwlTotemItem::new, new Item.Properties().stacksTo(1).fireResistant().rarity(net.minecraft.world.item.Rarity.RARE));
+	/** What a character's held weapon or tool is drawn as. Never held for real: they are in no menu and no recipe. */
+	public static final Item AEGIS_BLADE = register("aegis_blade", Item::new, new Item.Properties().stacksTo(1));
+	public static final Item NIGHTBORN_BLADE = register("nightborn_blade", Item::new, new Item.Properties().stacksTo(1));
 	public static final Item RELIQUARY = register("reliquary", ReliquaryItem::new, new Item.Properties().durability(com.omnispell.player.Reliquary.USES).fireResistant().rarity(net.minecraft.world.item.Rarity.RARE));
 	public static final Item ARCANE_FOCUS = register("arcane_focus", Item::new, new Item.Properties().stacksTo(1));
 	public static final Item FAMILIAR_EGG = register("familiar_egg", com.omnispell.familiar.FamiliarEggItem::new, new Item.Properties().stacksTo(1));

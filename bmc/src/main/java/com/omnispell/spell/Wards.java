@@ -198,6 +198,7 @@ public final class Wards {
 		for (Map.Entry<UUID, Ward> entry : List.copyOf(ACTIVE.entrySet())) {
 			Ward ward = entry.getValue();
 			ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
+			com.omnispell.costume.Tint.enter(player);
 			if (player == null || ward.until <= now || !player.isAlive()) {
 				ACTIVE.remove(entry.getKey());
 				if (player != null) lower(player, ward);

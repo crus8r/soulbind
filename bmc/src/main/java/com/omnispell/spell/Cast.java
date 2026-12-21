@@ -30,6 +30,7 @@ public final class Cast {
 		this.core = WandItem.effectiveCore(wand);
 		this.scale = Omnispell.CONFIG.valueScale;
 		this.range = Omnispell.CONFIG.spellRange * (spell.hasCharge("Focalis") ? 1.4 : 1.0);
+		com.omnispell.costume.Tint.enter(player); // a character's spells take their colours
 	}
 
 	/** Wand bonus to damage for a spell of this element. */

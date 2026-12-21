@@ -167,12 +167,32 @@ hair, crown, plates and scarf that follow the body as it moves, and a cape that 
 a vanilla cape. Armor under a costume still works but isn't drawn. Without Accessories,
 hold the amulet in your off hand.
 
-The costumes are drawn in `bmc/tools/costumes` (`savior.py`, `ava.py`) from the reference
+A character is more than a look:
+
+- **Their blade.** Any sword, axe, pickaxe, shovel, hoe or mace held by someone in costume is
+  drawn as the character's blade: the Aegis Blade for Savior and Dauntless, the Nightborn
+  Blade for Ava. Only the drawing in the hand changes; in the inventory and in every other
+  way it is the same item.
+- **Their colours.** The coloured dust of their spells takes the character's colours (green
+  for Savior and Dauntless, black and white for Ava). Shapes and every other particle
+  (flames, snow, sparks) are untouched.
+- **Savior's strength.** Whatever Savior or Dauntless hurts is thrown back much further.
+- **Ava's owl.** While her amulet is worn she has the Owl Totem (it is gone when the amulet
+  comes off). Used in the main hand it turns her into an owl: half her height, able to fly,
+  unable to fight, mine or cast. Using it again, or holding anything else, turns her back.
+
+Characters are listed in one table, `Costumes.ALL` (`bmc/src/main/java/com/omnispell/costume/Costumes.java`):
+the costume's id, the names an amulet may carry, the blade, the spell colours, the extra
+knockback and whether they carry the owl totem. Adding a character is a costume drawn in
+`bmc/tools/costumes`, a blade sprite in `items.py` if they have one, and one line there.
+
+The costumes are drawn in `bmc/tools/costumes` (`savior.py`, `ava.py`; the owl in `owl.py`,
+the blades and the totem in `items.py`) from the reference
 sheets in `bmc/tools/costumes/ref/`, in the sheets' own style: whole-pixel cubes in flat
 colours, stepped in depth. Hair is written as small maps of digits, one per pixel, saying how
 far each cube stands out from the head; its shade follows from that. Faces, the bodice and the
 skirt panels are rows of letters, one letter per colour. Only a few things are finer than a
-half pixel (the stars' rays, Ava's eyes, mouth, scarf ring and the carving on her crown);
+half pixel (the stars' rays, Ava's eyes, scarf ring and the carving on her crown);
 those are added after the costume is scaled up to quarter-pixel voxels (a 256x256 skin).
 `python3 bmc/tools/costumes/build.py` exports them into the mod, and
 `python3 bmc/tools/costumes/compare.py savior out.png` renders a costume beside its sheet.

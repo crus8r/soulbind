@@ -6,7 +6,7 @@ import java.util.List;
 
 /** Runs small jobs a few ticks later on the server thread (delayed blasts, repeated pushes, clean-up). */
 public final class Tasks {
-	private record Job(long due, Runnable action) {
+	private record Job(long due, Runnable action, int[] tint) {
 	}
 
 	private static final List<Job> JOBS = new ArrayList<>();
@@ -21,7 +21,7 @@ public final class Tasks {
 	}
 
 	public static void later(int ticks, Runnable action) {
-		INCOMING.add(new Job(now + Math.max(1, ticks), action));
+		INCOMING.add(new Job(now + Math.max(1, ticks), action, com.omnispell.costume.Tint.current())); // a character's spell keeps its colours
 	}
 
 	/** Runs the action now and then every {@code interval} ticks, {@code times} times in total. */
@@ -44,9 +44,12 @@ public final class Tasks {
 		}
 		for (Job job : due) {
 			try {
+				com.omnispell.costume.Tint.set(job.tint);
 				job.action.run();
 			} catch (Exception e) {
 				com.omnispell.Omnispell.LOG.error("An Omnispell delayed effect failed", e);
+			} finally {
+				com.omnispell.costume.Tint.clear();
 			}
 		}
 	}

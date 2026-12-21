@@ -121,6 +121,200 @@ public class CostumeTest implements FabricClientGameTest {
 		turn(context, 0f);
 	}
 
+	/** A character's blade, colours and powers: the Aegis and Nightborn blades, spell dust, Savior's strength, Ava's owl. */
+	private static void powers(ClientGameTestContext context, TestServerContext server) {
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			p.getInventory().clearContent();
+			p.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
+			p.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
+			wear(p, amulet(null));
+		});
+		context.waitTicks(5);
+		// ---- blades: a held weapon or tool is drawn as the character's blade, and only that
+		ItemStack sword = new ItemStack(Items.DIAMOND_SWORD), pick = new ItemStack(Items.IRON_PICKAXE), stick = new ItemStack(Items.STICK), bow = new ItemStack(Items.BOW);
+		var hand = net.minecraft.world.item.ItemDisplayContext.THIRD_PERSON_RIGHT_HAND;
+		check(context.computeOnClient(c -> com.omnispell.client.costume.HeldBlade.shown(c.player, sword, hand) == sword), "with no costume a sword is drawn as itself");
+		String[][] blades = {{"Savior", "aegis_blade"}, {"Dauntless", "aegis_blade"}, {"Ava", "nightborn_blade"}};
+		for (String[] b : blades) {
+			server.runOnServer(s -> {
+				wear(player(s), amulet(b[0]));
+				player(s).setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_SWORD));
+			});
+			context.waitTicks(10);
+			String shownSword = context.computeOnClient(c -> net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(com.omnispell.client.costume.HeldBlade.shown(c.player, sword, hand).getItem()).getPath());
+			String shownPick = context.computeOnClient(c -> net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(com.omnispell.client.costume.HeldBlade.shown(c.player, pick, net.minecraft.world.item.ItemDisplayContext.FIRST_PERSON_RIGHT_HAND).getItem()).getPath());
+			check(b[1].equals(shownSword) && b[1].equals(shownPick), b[0] + "'s held sword and pickaxe are drawn as the " + b[1].replace('_', ' ') + " (" + shownSword + ", " + shownPick + ")");
+			check(context.computeOnClient(c -> com.omnispell.client.costume.HeldBlade.shown(c.player, stick, hand) == stick && com.omnispell.client.costume.HeldBlade.shown(c.player, bow, hand) == bow
+					&& com.omnispell.client.costume.HeldBlade.shown(c.player, sword, net.minecraft.world.item.ItemDisplayContext.GUI) == sword),
+					b[0] + "'s stick and bow stay as they are, and the sword is itself in the inventory");
+			check(server.computeOnServer(s -> player(s).getMainHandItem().is(Items.DIAMOND_SWORD)), "the item held is still the diamond sword");
+			context.runOnClient(c -> {
+				c.options.hideGui = true;
+				c.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+				c.player.setXRot(10f);
+			});
+			turn(context, 30f);
+			context.waitTicks(6);
+			context.takeScreenshot("blade-" + b[0].toLowerCase(java.util.Locale.ROOT) + "-held");
+			turn(context, 0f);
+			context.runOnClient(c -> {
+				c.options.setCameraType(CameraType.FIRST_PERSON);
+				c.options.hideGui = false; // the hand is hidden along with the rest
+				c.options.fov().set(70);
+			});
+			context.waitTicks(6);
+			context.takeScreenshot("blade-" + b[0].toLowerCase(java.util.Locale.ROOT) + "-first-person");
+			context.runOnClient(c -> c.options.fov().set(40));
+		}
+		// ---- spell colours: a character's dust is their colours; nobody else's changes
+		for (String[] c : new String[][] {{"Savior", "green"}, {"Ava", "black and white"}, {null, "its own"}}) {
+			server.runOnServer(s -> wear(player(s), amulet(c[0])));
+			context.waitTicks(3);
+			String got = server.computeOnServer(s -> {
+				com.omnispell.costume.Tint.enter(player(s));
+				StringBuilder seen = new StringBuilder();
+				try {
+					for (int i = 0; i < 6; i++) {
+						org.joml.Vector3f v = com.omnispell.compat.Particles.dust(0xFF0000, 1f).getColor();
+						boolean red = v.x > 0.9f && v.y < 0.1f, green = v.y > v.x + 0.15f && v.y > v.z + 0.15f, grey = Math.abs(v.x - v.y) < 0.03f && Math.abs(v.y - v.z) < 0.06f;
+						seen.append(red ? 'r' : green ? 'g' : grey ? (v.x > 0.5f ? 'w' : 'k') : '?');
+					}
+				} finally {
+					com.omnispell.costume.Tint.clear();
+				}
+				org.joml.Vector3f after = com.omnispell.compat.Particles.dust(0xFF0000, 1f).getColor();
+				return seen + (after.x > 0.9f && after.y < 0.1f ? "" : "!leak");
+			});
+			boolean right = switch (c[1]) {
+				case "green" -> got.equals("gggggg");
+				case "black and white" -> got.chars().allMatch(ch -> ch == 'w' || ch == 'k') && got.contains("w") && got.contains("k");
+				default -> got.equals("rrrrrr");
+			};
+			check(right, (c[0] == null ? "With no costume" : "As " + c[0]) + ", red spell dust comes out " + c[1] + ", and nothing after the spell is tinted (" + got + ")");
+		}
+		// ---- Savior's strength: what he hurts is thrown back much further
+		double[] thrown = new double[2];
+		for (int i = 0; i < 2; i++) {
+			String name = i == 0 ? null : "Savior";
+			thrown[i] = server.computeOnServer(s -> {
+				ServerPlayer p = player(s);
+				wear(p, amulet(name));
+				var level = p.serverLevel();
+				var zombie = net.minecraft.world.entity.EntityType.ZOMBIE.create(level);
+				zombie.setNoAi(true);
+				zombie.setPos(p.getX() + 2, p.getY(), p.getZ());
+				level.addFreshEntity(zombie);
+				zombie.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+				zombie.hurt(level.damageSources().playerAttack(p), 1f);
+				double speed = zombie.getDeltaMovement().horizontalDistance();
+				zombie.discard();
+				return speed;
+			});
+			context.waitTicks(3);
+		}
+		check(thrown[1] > thrown[0] + 0.3, "Savior throws what he hits much further back (" + String.format("%.2f", thrown[0]) + " without, " + String.format("%.2f", thrown[1]) + " as Savior)");
+		// ---- Ava's owl totem
+		server.runCommand("gamemode survival @a");
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			p.getInventory().clearContent();
+			wear(p, amulet("Savior"));
+		});
+		context.waitTicks(25);
+		check(server.computeOnServer(s -> player(s).getInventory().countItem(OmniItems.OWL_TOTEM)) == 0, "Savior is given no owl totem");
+		server.runOnServer(s -> wear(player(s), amulet("Ava")));
+		context.waitTicks(25);
+		check(server.computeOnServer(s -> player(s).getInventory().countItem(OmniItems.OWL_TOTEM)) == 1, "wearing Ava's amulet, one owl totem comes to her");
+		server.runOnServer(s -> player(s).getInventory().add(new ItemStack(OmniItems.OWL_TOTEM)));
+		context.waitTicks(25);
+		check(server.computeOnServer(s -> player(s).getInventory().countItem(OmniItems.OWL_TOTEM)) == 1, "she never holds more than one");
+		// used in the main hand: an owl, who can fly
+		String owl = server.computeOnServer(s -> {
+			ServerPlayer p = player(s);
+			var inv = p.getInventory();
+			int at = inv.findSlotMatchingItem(new ItemStack(OmniItems.OWL_TOTEM));
+			ItemStack totem = inv.getItem(at);
+			inv.setItem(at, ItemStack.EMPTY);
+			inv.selected = 0;
+			inv.setItem(0, totem);
+			inv.setItem(1, new ItemStack(Items.DIAMOND_PICKAXE));
+			boolean before = com.omnispell.costume.OwlForm.is(p) || p.getAbilities().mayfly;
+			p.gameMode.useItem(p, p.level(), totem, InteractionHand.MAIN_HAND);
+			return (before ? "already " : "") + (com.omnispell.costume.OwlForm.is(p) ? "owl" : "not owl") + (p.getAbilities().mayfly ? " flies" : " grounded") + String.format(" %.2f", p.getBbHeight());
+		});
+		check(owl.startsWith("owl flies 0.9"), "using the totem in hand turns her into an owl, half her height, who can fly (" + owl + ")");
+		context.waitTicks(10);
+		check(context.computeOnClient(c -> com.omnispell.costume.OwlForm.is(c.player)), "everyone's game is told she is an owl");
+		check(server.computeOnServer(s -> com.omnispell.costume.OwlForm.hindered(player(s))), "an owl cannot fight or mine");
+		context.runOnClient(c -> {
+			c.options.hideGui = true;
+			c.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+			c.options.fov().set(30);
+			c.player.setXRot(10f);
+		});
+		int owlFaces = context.computeOnClient(c -> {
+			CostumeModels.Model m = CostumeModels.get("owl");
+			int n = 0;
+			for (String bone : new String[] {"owl_body", "owl_head", "wing_right", "wing_left"}) {
+				CostumeModels.Bone b = m.bone(bone);
+				if (b == null || b.size() < 6) return -1;
+				n += b.size();
+			}
+			return n;
+		});
+		check(owlFaces > 100, "the owl's body, head and wings all load (" + owlFaces + " faces)");
+		turn(context, 30f);
+		context.waitTicks(40);
+		context.takeScreenshot("owl-perched");
+		turn(context, 0f);
+		context.runOnClient(c -> c.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+		context.waitTicks(4);
+		context.takeScreenshot("owl-perched-back");
+		// in the air: wings out and beating
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			p.teleportTo(p.getX(), p.getY() + 4, p.getZ());
+			p.getAbilities().flying = true;
+			p.onUpdateAbilities();
+		});
+		context.runOnClient(c -> c.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+		context.waitTicks(12);
+		check(server.computeOnServer(s -> player(s).getAbilities().flying && !player(s).onGround()), "she flies as an owl");
+		for (int i = 0; i < 3; i++) {
+			context.takeScreenshot("owl-flying-" + (char) ('a' + i));
+			context.waitTicks(3);
+		}
+		turn(context, 40f);
+		context.getInput().holdKey(o -> o.keyUp);
+		context.waitTicks(12);
+		context.takeScreenshot("owl-flying-forward");
+		context.getInput().releaseKey(o -> o.keyUp);
+		turn(context, 0f);
+		context.runOnClient(c -> {
+			c.options.setCameraType(CameraType.FIRST_PERSON);
+			c.options.hideGui = false;
+		});
+		context.waitTicks(4);
+		context.takeScreenshot("owl-first-person");
+		// holding anything else turns her back, and takes the flight away
+		server.runOnServer(s -> player(s).getInventory().selected = 1);
+		context.waitTicks(5);
+		String back = server.computeOnServer(s -> {
+			ServerPlayer p = player(s);
+			return (com.omnispell.costume.OwlForm.is(p) ? "owl" : "herself") + (p.getAbilities().mayfly ? " flies" : " grounded") + String.format(" %.1f", p.getBbHeight())
+					+ (p.hasEffect(net.minecraft.world.effect.MobEffects.SLOW_FALLING) ? " gently" : "");
+		});
+		check(back.equals("herself grounded 1.8 gently"), "holding something else turns her back, without flight, and lets her down gently (" + back + ")");
+		context.waitTicks(60);
+		// the amulet off: the totem is gone
+		server.runOnServer(s -> wear(player(s), amulet(null)));
+		context.waitTicks(25);
+		check(server.computeOnServer(s -> player(s).getInventory().countItem(OmniItems.OWL_TOTEM)) == 0, "taking the amulet off, the totem is gone");
+		server.runCommand("gamemode creative @a");
+		context.runOnClient(c -> c.options.fov().set(40));
+	}
+
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		check(Costumes.byName("Savior").equals("savior") && Costumes.byName("  AVA ").equals("ava") && Costumes.byName("savior   hooded").equals("savior_hooded") && Costumes.byName("dauntless").equals("savior_hooded")
@@ -192,6 +386,7 @@ public class CostumeTest implements FabricClientGameTest {
 			});
 			context.waitTicks(10);
 			check(context.computeOnClient(c -> CostumeState.worn(c.player)) == null, "an amulet carried in the inventory dresses nobody");
+			powers(context, server);
 			context.runOnClient(c -> {
 				c.options.hideGui = false;
 				c.options.setCameraType(CameraType.FIRST_PERSON);

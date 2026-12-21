@@ -63,6 +63,12 @@ public class Omnispell implements ModInitializer {
 		// Conjured masonry gives nothing when broken: the block simply goes.
 		net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, blockEntity) ->
 				!(level instanceof net.minecraft.server.level.ServerLevel server) || com.omnispell.spell.Masonry.breakBlock(server, pos));
+		// An owl does not fight or mine.
+		net.fabricmc.fabric.api.event.player.AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) ->
+				com.omnispell.costume.OwlForm.hindered(player) ? net.minecraft.world.InteractionResult.FAIL : net.minecraft.world.InteractionResult.PASS);
+		net.fabricmc.fabric.api.event.player.AttackBlockCallback.EVENT.register((player, level, hand, pos, direction) ->
+				com.omnispell.costume.OwlForm.hindered(player) ? net.minecraft.world.InteractionResult.FAIL : net.minecraft.world.InteractionResult.PASS);
+		net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, blockEntity) -> !com.omnispell.costume.OwlForm.hindered(player));
 		com.omnispell.boss.Lairs.register();
 		com.omnispell.world.Cauldrons.register();
 		com.omnispell.world.ForestFeatures.register();
@@ -107,12 +113,21 @@ public class Omnispell implements ModInitializer {
 				return;
 			}
 			if (payload.slot() == -1) {
-				Casting.primary(player, wand);
+				try {
+					com.omnispell.costume.Tint.enter(player);
+					Casting.primary(player, wand);
+				} finally {
+					com.omnispell.costume.Tint.clear();
+				}
 				return;
 			}
 			int slot = Math.min(WandItem.SLOTS - 1, payload.slot());
 			if (payload.slot() >= 0 && slot != WandItem.selected(wand)) WandItem.select(wand, slot);
-			Casting.cast(player, wand, slot);
+			try {
+				Casting.cast(player, wand, slot);
+			} finally {
+				com.omnispell.costume.Tint.clear();
+			}
 		});
 		ServerPlayNetworking.registerGlobalReceiver(OmniNet.CraftSpell.TYPE, (payload, context) -> {
 			if (payload.spellType().startsWith("ritual:")) { // a ritual's parts come one to a line
@@ -257,6 +272,7 @@ public class Omnispell implements ModInitializer {
 			Casting.forget(player);
 			com.omnispell.player.AirWalk.forget(player);
 			com.omnispell.spell.Weapons.forget(player);
+			com.omnispell.costume.OwlForm.forget(player);
 			Modifiers.clear(player);
 		});
 		ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
@@ -283,6 +299,7 @@ public class Omnispell implements ModInitializer {
 			com.omnispell.spell.RitualCast.afterHurt(entity, damageTaken);
 			com.omnispell.spell.RitualWorks.afterHurt(entity, source, damageTaken);
 			if (!blocked) com.omnispell.spell.Mantles.afterHurt(entity, source, baseDamage); // a blow soaked up by a shield of hearts still touches the mantle
+			if (!blocked) com.omnispell.costume.Strength.afterDamage(entity, source, damageTaken);
 		});
 		ServerLivingEntityEvents.AFTER_DEATH.register(com.omnispell.boss.Bosses::onDeath);
 		ServerLivingEntityEvents.AFTER_DEATH.register(com.omnispell.realm.Realms::onDeath);
@@ -339,31 +356,42 @@ public class Omnispell implements ModInitializer {
 			for (ServerPlayer player : server.getPlayerList().getPlayers()) PlayerStore.save(player);
 		});
 
+		ServerTickEvents.START_SERVER_TICK.register(server -> com.omnispell.costume.Tint.clear());
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
+			com.omnispell.costume.Tint.clear();
 			Tasks.tick();
 			com.omnispell.player.AirWalk.tick(server);
 			com.omnispell.item.Attire.tick(server);
 			int tick = server.getTickCount();
 			com.omnispell.spell.Conjuring.tick(server);
+			com.omnispell.costume.Tint.clear();
 			com.omnispell.spell.RitualCast.tick(server);
+			com.omnispell.costume.Tint.clear();
 			com.omnispell.spell.RitualBuild.tickGates();
 			com.omnispell.spell.Transfigure.tick(server);
 			com.omnispell.spell.Leftovers.tick(server);
 			com.omnispell.player.CreativeLedger.tick(server);
 			com.omnispell.spell.Mantles.tick(server);
 			com.omnispell.spell.Trails.tick(server);
+			com.omnispell.costume.Tint.clear();
 			com.omnispell.spell.Zones.tick(server);
+			com.omnispell.costume.Tint.clear();
 			com.omnispell.spell.Deliveries.tick(server);
+			com.omnispell.costume.Tint.clear();
 			com.omnispell.spell.DragonEgg.tick(server);
 			com.omnispell.spell.Afflictions.tick(server);
 			com.omnispell.spell.Auras.tick(server);
+			com.omnispell.costume.Tint.clear();
 			com.omnispell.spell.Hex.tick(server);
 			com.omnispell.spell.Rewind.tick(server);
 			com.omnispell.world.MagicMobs.tick(server);
 			com.omnispell.spell.Wards.tick(server);
+			com.omnispell.costume.Tint.clear();
 			com.omnispell.player.Reliquary.tick(server);
 			if (server.getTickCount() % 2 == 0) com.omnispell.spell.Mines.tick(server);
+			com.omnispell.costume.Tint.clear();
 			for (ServerPlayer player : server.getPlayerList().getPlayers()) com.omnispell.item.CoreAbilities.tick(player);
+			for (ServerPlayer player : List.copyOf(server.getPlayerList().getPlayers())) com.omnispell.costume.OwlForm.tick(player);
 			if (tick % 10 == 0) {
 				MobControl.tick();
 				com.omnispell.boss.Bosses.tick();

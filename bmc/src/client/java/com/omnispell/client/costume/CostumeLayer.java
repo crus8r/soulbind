@@ -24,7 +24,7 @@ import net.minecraft.world.item.Items;
  * and the cape swings like a vanilla cape (the vanilla one is hidden while a costume is worn).
  */
 public final class CostumeLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> {
-	private static final ResourceLocation WHITE = Omnispell.id("textures/entity/costume_white.png");
+	static final ResourceLocation WHITE = Omnispell.id("textures/entity/costume_white.png");
 
 	public CostumeLayer(RenderLayerParent<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> parent) {
 		super(parent);
@@ -91,7 +91,7 @@ public final class CostumeLayer extends RenderLayer<AbstractClientPlayer, Player
 		if (player.isCrouching()) pose.translate(0f, 1.85f / 16f, 1.4f / 16f);
 	}
 
-	private static void boxes(PoseStack pose, VertexConsumer out, int light, int overlay, CostumeModels.Bone bone) {
+	static void boxes(PoseStack pose, VertexConsumer out, int light, int overlay, CostumeModels.Bone bone) {
 		PoseStack.Pose p = pose.last();
 		byte[] dirs = bone.dirs();
 		float[] b = bone.boxes();

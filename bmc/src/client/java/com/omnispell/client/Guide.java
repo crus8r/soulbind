@@ -332,7 +332,11 @@ public final class Guide {
 		s.put("Amulets and costumes", List.of(
 				"An amulet is made from string, five gold nuggets and an amethyst shard: nuggets either side of the string across the top, a nugget down each side, the shard at the bottom.",
 				"Rename it at an anvil to Savior, Dauntless (Savior with his hood up over his helmet) or Ava, and wear it in your necklace slot (the Accessories menu). You are dressed as that character, cape and all, for everyone who sees you. Without the Accessories mod, hold it in your off hand instead.",
-				"Only the look changes: armor worn under a costume still protects you, it just isn't drawn. Take the amulet off to look like yourself again."));
+				"Armor worn under a costume still protects you, it just isn't drawn. Take the amulet off to look like yourself again.",
+				"A character brings their blade. Any sword, axe, pickaxe, shovel, hoe or mace you hold is drawn as the Aegis Blade (Savior, Dauntless) or the Nightborn Blade (Ava). In your inventory, and in everything it does, it is still the item it is.",
+				"A character's spells take their colours: the dust of Savior's spells is green, Ava's black and white. Shapes, flames, snow and sparks stay as the spell made them.",
+				"Savior and Dauntless are strong: whatever they hurt, by hand, weapon, arrow or spell, is thrown back much further.",
+				"Ava has the owl totem. It comes to her while the amulet is worn and is gone when it comes off. Hold it in your main hand and use it to become an owl: half your height, able to fly (double-tap jump), unable to fight, mine or cast. Use it again, or hold anything else, to turn back; in the air you are let down gently."));
 		s.put("Soul Bind", List.of(
 				"Soul-bound items stay with you when you die, at a cost. Your starter bundle is soul-bound, and so is everything inside it.",
 				"Books drop from endermen and lie in dungeon chests. Combine two of the same level in an anvil for the next level.",

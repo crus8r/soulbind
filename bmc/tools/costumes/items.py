@@ -1,0 +1,132 @@
+"""The characters' items, drawn here: python3 bmc/tools/costumes/items.py [preview.png]
+
+  - aegis_blade, nightborn_blade (32x32): what Savior's and Ava's held weapons and tools are drawn as,
+  - owl_totem (16x16): Ava's totem.
+
+A blade is described along its length (0 at the pommel) by its half width and a colour for each step across it, then
+laid on the diagonal the way the game holds swords: pommel bottom left, point top right.
+"""
+import os
+import sys
+
+from PIL import Image
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+TEX = os.path.join(HERE, '..', '..', 'src', 'main', 'resources', 'assets', 'omnispell', 'textures', 'item')
+
+
+def rgb(c):
+    c = c.lstrip('#')
+    return (int(c[0:2], 16), int(c[2:4], 16), int(c[4:6], 16), 255)
+
+
+def blade(sections, size=32):
+    """sections: (length, colours across from the upper-left edge to the lower-right edge), one colour to a band.
+
+    Along the diagonal a step is half a pixel's worth: along = x + (size - 1 - y), across = x - (size - 1 - y). A band
+    is two steps across, which is what makes a solid diagonal stripe of pixels; a length is in steps along."""
+    img = Image.new('RGBA', (size, size), (0, 0, 0, 0))
+    px = img.load()
+    table = []
+    for length, cols in sections:
+        table += [cols] * length
+    start = (2 * (size - 1) - len(table)) // 2 + 1
+    for x in range(size):
+        for y in range(size):
+            along = x + (size - 1 - y) - start
+            across = x - (size - 1 - y)
+            if not 0 <= along < len(table):
+                continue
+            cols = table[along]
+            i = (across + len(cols)) // 2
+            if 0 <= i < len(cols) and cols[i] != '.':
+                px[x, y] = rgb(PAL[cols[i]])
+    return img
+
+
+PAL = {}
+
+AEGIS = {
+    'W': '#ffffff', 'L': '#dfeaff', 'B': '#aec4ee', 'b': '#7f97cf', 'n': '#4f6096', 'G': '#8fd0ff',
+    'S': '#d6d8de', 's': '#9a9da8', 'H': '#6b4a2f', 'h': '#4a321f', 'k': '#2c2f3d',
+}
+# pommel, wrapped grip, collar, the flared base of the blade, the long blade with its bright line, the point
+AEGIS_SECTIONS = (
+    [(4, 'sSs'), (1, 'kk')]
+    + [(2, 'Hh'), (2, 'hH')] * 3
+    + [(2, 'sSSs'), (2, 'nBLGBbn'), (3, 'nbBLGLBbn'), (3, 'nBLGBbn'), (3, 'bBLGBn')]
+    + [(26, 'LGBn')]
+    + [(4, 'LGB'), (3, 'WL'), (2, 'W')]
+)
+
+NIGHT = {
+    'W': '#f2f2f8', 'L': '#cfd0dc', 'S': '#9c9eae', 's': '#6b6d7d', 'k': '#2b2a36', 'K': '#15141c',
+    'P': '#a93cff', 'p': '#6a1fb8', 'V': '#d79bff',
+}
+# spiked pommel with its gem, dark grip, the cross-guard with its gem and spikes, a notched blade with a dark, purple-lit fuller
+NIGHT_SECTIONS = (
+    [(2, 's'), (2, 'sSs'), (2, 'SPs'), (2, 'sSs')]
+    + [(3, 'Kk'), (2, 'kK')] * 2
+    + [(2, 'WSSLPLSSs'), (2, 'sSLPLSs'), (2, 'SLVLs')]
+    + [(6, 'LPs'), (2, 'SLPsS'), (8, 'LPs'), (2, 'SLKsS'), (9, 'LKs')]
+    + [(4, 'LS'), (2, 'W')]
+)
+
+TOTEM = {
+    'D': '#1e1b26', 'd': '#3d3650', 'C': '#ecdcb4', 'c': '#c9b382', 'P': '#a93cff', 'W': '#f6f4fb', 'Y': '#dba95f', 'y': '#a87838',
+    'G': '#f0c56a', 'g': '#b8862f',
+}
+TOTEM_ROWS = [
+    '................',
+    '...D........D...',
+    '...DD......DD...',
+    '...DDDDDDDDDD...',
+    '..DDCCCDDCCCDD..',
+    '..DCWPPCCWPPCD..',
+    '..DCPPPCCPPPCD..',
+    '..DDCCCYYCCCDD..',
+    '..DdDCCyyCCDdD..',
+    '..DdDCcCCcCDdD..',
+    '..DdDCCcCCCDdD..',
+    '..DdDCcCCcCDdD..',
+    '...DDCCCCCCDD...',
+    '...gGGGGGGGGg...',
+    '..gGGGGGGGGGGg..',
+    '................',
+]
+
+
+def rows(art, pal):
+    img = Image.new('RGBA', (len(art[0]), len(art)), (0, 0, 0, 0))
+    px = img.load()
+    for y, row in enumerate(art):
+        for x, ch in enumerate(row):
+            if ch != '.':
+                px[x, y] = rgb(pal[ch])
+    return img
+
+
+def build():
+    out = {}
+    PAL.clear()
+    PAL.update(AEGIS)
+    out['aegis_blade'] = blade(AEGIS_SECTIONS)
+    PAL.clear()
+    PAL.update(NIGHT)
+    out['nightborn_blade'] = blade(NIGHT_SECTIONS)
+    out['owl_totem'] = rows(TOTEM_ROWS, TOTEM)
+    return out
+
+
+if __name__ == '__main__':
+    made = build()
+    os.makedirs(TEX, exist_ok=True)
+    for name, img in made.items():
+        img.save(os.path.join(TEX, name + '.png'))
+        print(name, img.size)
+    if len(sys.argv) > 1:
+        sheet = Image.new('RGB', (len(made) * 340, 340), (40, 44, 48))
+        for i, img in enumerate(made.values()):
+            big = img.resize((320, 320), Image.NEAREST)
+            sheet.paste(big, (i * 340 + 10, 10), big)
+        sheet.save(sys.argv[1])

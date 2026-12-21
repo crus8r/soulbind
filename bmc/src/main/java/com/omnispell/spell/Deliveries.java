@@ -522,6 +522,7 @@ public final class Deliveries {
 
 	private static void tickOrbit(Orbit o, long now) {
 		ServerPlayer p = o.cast.player;
+		com.omnispell.costume.Tint.enter(p);
 		ServerLevel level = o.cast.level;
 		Vec3 center = p.position().add(0, 1.1, 0);
 		double radius = 2.0;
@@ -551,6 +552,7 @@ public final class Deliveries {
 
 	private static void tickField(Field f, long now) {
 		ServerPlayer p = f.cast.player;
+		com.omnispell.costume.Tint.enter(p);
 		ServerLevel level = f.level;
 		if (now % 5 == 0) {
 			Fx.ring(level, f.at.add(0, 0.15, 0), f.radius, Conjuring.tintFor(f.cast.spell), null);
@@ -594,6 +596,7 @@ public final class Deliveries {
 	private static void tickRune(Rune r, long now) {
 		ServerLevel level = r.level;
 		ServerPlayer p = r.cast.player;
+		com.omnispell.costume.Tint.enter(p);
 		if (now % 20 == 0) level.sendParticles(ParticleTypes.ENCHANT, r.at.x, r.at.y + 0.2, r.at.z, 4, 0.4, 0.05, 0.4, 0.2);
 		if (p == null || p.isRemoved() || p.level() != level) return;
 		LivingEntity sprung = null;

@@ -170,6 +170,7 @@ public final class Mines {
 		if (MINES.isEmpty() && WIRES.isEmpty()) return;
 		for (Iterator<Mine> it = MINES.iterator(); it.hasNext(); ) {
 			Mine m = it.next();
+			com.omnispell.costume.Tint.enter(server, m.owner);
 			long now = m.level.getGameTime();
 			if (m.spent || now > m.until) {
 				it.remove();
@@ -200,6 +201,7 @@ public final class Mines {
 		MINES.removeIf(m -> m.spent);
 		for (Iterator<Wire> it = WIRES.iterator(); it.hasNext(); ) {
 			Wire w = it.next();
+			com.omnispell.costume.Tint.enter(server, w.owner);
 			long now = w.level.getGameTime();
 			if (now > w.until) {
 				it.remove();

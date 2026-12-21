@@ -53,7 +53,9 @@
     "PetrifiedRenderMixin",
     "compat.GuiCompatMixin",
     "CostumeSkinMixin",
-    "CostumeArmorMixin"
+    "CostumeArmorMixin",
+    "CostumeHandMixin",
+    "OwlRenderMixin"
   ],
   "injectors": {
     "defaultRequire": 1

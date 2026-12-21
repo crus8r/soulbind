@@ -1,6 +1,7 @@
 """Builds the costumes: python3 bmc/tools/costumes/build.py [preview dir]
 
-The designs are savior.py and ava.py, drawn from the reference sheets in ref/; compare.py renders a costume beside its
+The designs are savior.py and ava.py, drawn from the reference sheets in ref/, with Ava's owl in owl.py and the
+characters' blades and totem in items.py; compare.py renders a costume beside its
 sheet.
 
 Writes each costume's skin and 3D pieces into the mod's resources, plain skins and capes into out/, and, given a
@@ -10,6 +11,8 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ava  # noqa: E402
+import items  # noqa: E402
+import owl  # noqa: E402
 import savior  # noqa: E402
 import voxel  # noqa: E402
 
@@ -27,3 +30,7 @@ if __name__ == '__main__':
             voxel.plain_cape(costume).save(os.path.join(OUT, plain + '_cape.png'))
         voxels, faces = costume.count()
         print(f'{costume.name}: {voxels} voxels, {faces} faces')
+    owl.build().export(RES)
+    for name, img in items.build().items():
+        img.save(os.path.join(items.TEX, name + '.png'))
+    print('owl, blades and totem written')

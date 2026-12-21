@@ -754,6 +754,7 @@ public final class Conjuring {
 		for (Active a : List.copyOf(ACTIVE.values())) {
 			Mob mob = a.mob;
 			ServerPlayer owner = server.getPlayerList().getPlayer(a.owner);
+			com.omnispell.costume.Tint.enter(owner);
 			if (mob.isRemoved() || !mob.isAlive()) {
 				end(a, owner);
 				ACTIVE.remove(mob.getUUID());

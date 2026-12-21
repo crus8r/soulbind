@@ -4,7 +4,7 @@ import net.minecraft.core.particles.DustColorTransitionOptions;
 import net.minecraft.core.particles.DustParticleOptions;
 import org.joml.Vector3f;
 
-/** Coloured dust from a packed 0xRRGGBB colour, as newer Minecraft takes it. */
+/** Coloured dust from a packed 0xRRGGBB colour, as newer Minecraft takes it. A character's spell takes that character's colours (see Tint). */
 public final class Particles {
 	private Particles() {}
 
@@ -13,10 +13,10 @@ public final class Particles {
 	}
 
 	public static DustParticleOptions dust(int color, float size) {
-		return new DustParticleOptions(rgb(color), Math.max(0.01f, Math.min(4f, size)));
+		return new DustParticleOptions(rgb(com.omnispell.costume.Tint.of(color & 0xFFFFFF)), Math.max(0.01f, Math.min(4f, size)));
 	}
 
 	public static DustColorTransitionOptions dust(int from, int to, float size) {
-		return new DustColorTransitionOptions(rgb(from), rgb(to), Math.max(0.01f, Math.min(4f, size)));
+		return new DustColorTransitionOptions(rgb(com.omnispell.costume.Tint.of(from & 0xFFFFFF)), rgb(com.omnispell.costume.Tint.of(to & 0xFFFFFF)), Math.max(0.01f, Math.min(4f, size)));
 	}
 }

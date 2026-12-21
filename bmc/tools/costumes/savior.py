@@ -156,84 +156,81 @@ def head(c, hooded):
         hair(h, 'back', BACK_T, BACK_S)
 
 
-# The helmet under the hood: black, with a pale plate shaped like his star, a long ray from brow to chin and a short
-# one across the eyes. The black either side of the long ray is the visor.
+# The helm under the hood: black, with a pale faceted face plate.
 PLATE = [
-    '.....CCOccc.....',   # a faceted mask: lit on his right, shaded on his left
-    '.....CCOccc.....',
-    '...CCCCOccccc...',
-    '...CMMCOccMMc...',   # two slanted slits to see through
-    '...CCMMOcMMcc...',
-    '...YCCCOccccy...',   # and it narrows to a gold-edged point at the chin
-    '....YCCOcccy....',
-    '.....YCOccy.....',
-    '......YOcy......',
-    '......YOcy......',
-    '.......Yy.......',
+    '....CCCOOccc....',   # a faceted helm: lit on his right, shaded on his left
+    '...CCCCOOcccc...',
+    '..CCCCCOOccccc..',
+    '..MMMMMMMMMMMM..',   # one dark slit to see through
+    '..CCCCCOOccccc..',
+    '..YCCCCOOccccy..',   # narrowing to a gold-edged chin
+    '...YCCCOOcccy...',
+    '....YCCOOccy....',
+    '.....YCOOcy.....',
+    '......YCcy......',
     '.......Yy.......',
 ]
 
 
 def hood(c):
-    """Dauntless: the hood up over his helmet. A thick cream cowl rising in steps to a peak above the brow, open in a
-    pointed arch round the face, swept back under the jaw, with the green scarf wound over its base where it meets
-    the shoulders. Inside it all is black but the helmet's pale plate."""
+    """Dauntless: his hood up over his helm. A soft, round cowl, a pixel bigger than the head all round, its edges
+    stepped back so nothing about it is square; open wide at the front on the dark helm inside; a fold of slack
+    cloth hanging down the back; and the scarf wound over its base where it meets the shoulders."""
     h = c['head']
     art(h, 'front', ['MMMMMMMMMMMMMMMM'] * 16, K)
     for side in ('right', 'left'):
         art(h, side, ['MMMMMMMMMMMMMMMM'] * 8, K, at=(0, 8))
-    art(h, 'front', PLATE, K, depth=1, at=(0, 4))
+    art(h, 'front', PLATE, K, depth=1, at=(0, 5))
+
+    def opening(x, y):
+        """The face's window: wide, its top corners rounded."""
+        if not (-14 <= y and -7 <= x <= 6):
+            return False
+        if y == -14 and x in (-7, -6, 5, 6):
+            return False
+        if y == -13 and x in (-7, 6):
+            return False
+        return True
+
     for x in range(-11, 11):
-        for y in range(-18, 0):
-            for z in range(-10, 11):
+        for y in range(-19, 0):
+            for z in range(-11, 11):
                 if h.inside(x, y, z):
                     continue
-                flare = y >= -4 and z >= -2                   # wider where the scarf goes round
-                lim = 11 if flare else 10
-                if not (-lim <= x < lim and z < lim):
+                band = y >= -4                                    # the scarf's rows
+                lim = 11 if band and z >= -4 else 10
+                if not (-lim <= x < lim and -10 <= z < lim and y >= -18):
                     continue
-                if (x in (-lim, lim - 1)) + (y == -18) + (z in (-10, lim - 1)) >= 2:
-                    continue                                  # the edges are stepped back
+                # stepped back along every edge, and twice over the crown, so it reads as cloth over a head
+                ex = min(x + lim, lim - 1 - x)
+                ey = y + 18
+                ez = min(z + 10, lim - 1 - z)
+                if ex + ey < 3 or ey + ez < 3 or ex + ez < 2:
+                    continue
                 if z < -8:
-                    half = 3 if y < -10 else 5 if y < -8 else 6
-                    if y >= -12 and -half <= x < half:
-                        continue                              # the opening: a pointed arch
-                    if y >= -4:
+                    if opening(x, y):
                         continue
-                if y >= -4 and z < (-6 if y < -2 else -3):
-                    continue                                  # swept back under the jaw
-                col = 'O' if y <= -17 else 'C'
-                if y > -17:
-                    back = z == lim - 1
-                    side = x in (-lim, lim - 1)
-                    if back and x in (-1, 0):
-                        col = 'c'                                 # the seam down the back
-                    elif back and x in (-7, -6, 5, 6):
-                        col = 'D'                                 # folds either side of it
-                    elif side and z in (-3, -2, 3, 4):
-                        col = 'D'
-                    if y >= -7:
-                        col = 'c'                                 # in the scarf's shadow
-                    if z < -8 and y >= -14 and y > -17:
-                        half = 3 if y < -10 else 5 if y < -8 else 6
-                        rim = 4 if y < -12 else half + 1
-                        if -rim <= x < rim:
-                            col = 'Y'                             # gold edging round the opening
-                if y >= -5:                                   # the scarf, wound over the bottom of the hood
-                    col = 'q' if y == -5 else 'G' if y < -1 else 'g'
+                    if band:
+                        continue
+                if band and z < (-7 if y < -2 else -4):
+                    continue                                      # swept back under the jaw
+                col = 'C'
+                if ey <= 1 or (ex + ey < 5 and ey < 4):
+                    col = 'O'                                     # lit from above
+                if z == lim - 1 and x in (-1, 0):
+                    col = 'c'                                     # the seam down the back
+                if y >= -7:
+                    col = 'c'                                     # in the scarf's shadow
+                if z < -8 and (opening(x - 1, y) or opening(x + 1, y) or opening(x, y + 1)):
+                    col = 'O'                                     # the rim catches the light
+                if band:
+                    col = 'q' if y == -4 else 'G' if y < -1 else 'g'
                 h.set(x, y, z, K[col])
-    # the hood hangs forward over the brow
-    for x in range(-6, 6):
-        for y in range(-17, -12):
-            if y == -13 and -3 <= x < 3:
-                continue
-            h.set(x, y, -11, K['O'] if y == -17 else K['C'])
-    # and rises in steps to a peak above it
-    for (x0, x1), (z0, z1), y in (((-7, 6), (-10, 6), -19), ((-4, 3), (-11, 2), -21), ((-2, 1), (-11, -3), -23)):
+    # slack cloth hanging down the back
+    for z, (x0, x1), (y0, y1) in ((10, (-5, 4), (-15, -6)), (11, (-4, 3), (-13, -6)), (12, (-2, 1), (-11, -7))):
         for x in range(x0, x1 + 1):
-            for z in range(z0, z1 + 1):
-                h.set(x, y - 1, z, K['O'])
-                h.set(x, y, z, K['C'])
+            for y in range(y0, y1 + 1):
+                h.set(x, y, z, K['c' if y == y1 else 'C'])
 
 
 # ---------------------------------------------------------------------- body

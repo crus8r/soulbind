@@ -44,6 +44,7 @@ public final class Auras {
 		while (it.hasNext()) {
 			Ram r = it.next().getValue();
 			ServerPlayer p = server.getPlayerList().getPlayer(r.cast.player.getUUID());
+			com.omnispell.costume.Tint.enter(p);
 			if (p == null || !p.isAlive() || now >= r.until || p.level() != r.cast.level) {
 				it.remove();
 				continue;

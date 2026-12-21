@@ -226,6 +226,7 @@ public final class RitualCast {
 					CHANNELS.remove(ch.player);
 					continue;
 				}
+				com.omnispell.costume.Tint.enter(player);
 				channel(player, ch);
 			}
 		}
@@ -234,6 +235,7 @@ public final class RitualCast {
 		for (Standing st : List.copyOf(STANDING)) {
 			long left = st.ends - now;
 			ServerPlayer owner = server.getPlayerList().getPlayer(st.owner);
+			com.omnispell.costume.Tint.enter(owner);
 			if (left <= 0 || owner == null) {
 				end(st);
 				continue;

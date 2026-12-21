@@ -158,6 +158,7 @@ public final class Trails {
 		while (it.hasNext()) {
 			Active a = it.next().getValue();
 			ServerPlayer owner = server.getPlayerList().getPlayer(a.cast.player.getUUID());
+			com.omnispell.costume.Tint.enter(owner);
 			a.cells.values().removeIf(end -> end <= now);
 			boolean laying = owner != null && owner.isAlive() && owner.level() == a.cast.level && now < a.until;
 			if (!laying && a.cells.isEmpty()) {

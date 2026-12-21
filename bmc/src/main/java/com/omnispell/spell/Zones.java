@@ -76,6 +76,7 @@ public final class Zones {
 				&& !z.level.getBlockState(z.anchor).is(net.minecraft.world.level.block.Blocks.SOUL_CAMPFIRE)));
 		for (Zone z : new ArrayList<>(ALL)) {
 			ServerPlayer owner = server.getPlayerList().getPlayer(z.owner);
+			com.omnispell.costume.Tint.enter(owner);
 			AABB box = new AABB(z.at, z.at).inflate(z.radius, Math.max(3, z.radius / 2), z.radius);
 			switch (z.kind) {
 				case LURE -> {
