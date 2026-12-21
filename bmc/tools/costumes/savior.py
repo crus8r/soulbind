@@ -12,7 +12,7 @@ CREAM, CREAM_S, CREAM_D, OFFW = '#e8ddc7', '#d6c8ad', '#bfae90', '#f2ebdd'
 GOLD, GOLD_D, GOLD_L = '#c39a5a', '#9a733f', '#ddb97a'
 TAN = '#c4a679'
 UNDER, UNDER_S, UNDER_H = '#2a2628', '#201d1f', '#353033'
-BELT, BELT_D, BUCKLE, BUCKLE_D = '#4b3527', '#3a281d', '#8e8882', '#5e5955'
+BELT, BELT_D, BUCKLE, BUCKLE_D, BUCKLE_L = '#4b3527', '#3a281d', '#a88a55', '#76603a', '#d2b47a'
 GLOVE = '#1d1a1c'
 
 
@@ -149,6 +149,7 @@ def body(c):
     b = c['body']
     b.base(UNDER)
     b.paint(lambda x, y, z: z == 1, UNDER_S)
+    b.paint(lambda x, y, z: z == -2 and y >= 10 and x in (-3, 2), UNDER_H)     # folds of the tunic below the belt
     # cream V chest plate, raised one pixel
     rows = {1: (-4, 3), 2: (-4, 3), 3: (-3, 2), 4: (-3, 2), 5: (-2, 1), 6: (-2, 1), 7: (-1, 0)}
     for y, (a, e) in rows.items():
@@ -174,7 +175,7 @@ def body(c):
     for bx in (-3, 1):
         b.fill((bx, bx + 1), (8, 9), -3, BUCKLE)
         b.set(bx, 8, -4, BUCKLE_D); b.set(bx + 1, 9, -4, BUCKLE_D)
-        b.set(bx + 1, 8, -4, BUCKLE); b.set(bx, 9, -4, BUCKLE)
+        b.set(bx + 1, 8, -4, BUCKLE_L); b.set(bx, 9, -4, BUCKLE)
     b.fill((-1, 0), (10, 11), -3, BELT)
     b.fill((-1, 0), 11, -3, BUCKLE_D)
     # cream flaps at the hips
@@ -205,6 +206,8 @@ def arm(c, side):
     out = -1 if side == 'right_arm' else 1          # which way is outward
     xo = a.x0 if out < 0 else a.x1
     xi = a.x1 if out < 0 else a.x0
+    a.paint(lambda x, y, z: z == a.z0 and x == xo and 1 <= y <= 4, UNDER_H)
+    a.paint(lambda x, y, z: (x == xi or z == a.z1) and y < 8, UNDER_S)
     a.paint(lambda x, y, z: y >= 8, GLOVE)
     # forearm guard: a cream bracer with a tan rim at the elbow end
     a.shell((5, 7), lambda x, y, z: TAN if y == 5 else CREAM if y == 6 else CREAM_S)
@@ -227,10 +230,17 @@ def leg(c, side):
     l.base(UNDER)
     out = -1 if side == 'right_leg' else 1
     xo = l.x0 if out < 0 else l.x1
-    # boots: cream with dark bands, a little wider than the leg
-    l.paint(lambda x, y, z: y >= 8, lambda x, y, z: UNDER_S if y in (9, 11) else CREAM)
-    l.shell((8, 8), CREAM)
-    l.shell((10, 10), CREAM_S)
+    xi = l.x1 if out < 0 else l.x0
+    # trousers: a soft highlight down the front, darker on the inside and back
+    l.paint(lambda x, y, z: z == l.z0 and x == (l.x0 + 1 if out < 0 else l.x1 - 1), UNDER_H)
+    l.paint(lambda x, y, z: x == xi or z == l.z1, UNDER_S)
+    # boots: smooth cream, a little wider than the leg, with a gold-trimmed cuff, a toe cap and a dark sole
+    l.paint(lambda x, y, z: y >= 8, lambda x, y, z: CREAM_S if x == xo or z == l.z1 else CREAM)
+    l.shell((8, 8), lambda x, y, z: TAN if z < l.z0 else CREAM_S)
+    l.shell((9, 10), lambda x, y, z: CREAM_S if z > l.z1 or (x - xo) * out > 0 else CREAM, sides='nsew')
+    l.paint(lambda x, y, z: y == 11, UNDER_S)
+    l.fill((l.x0, l.x1), (10, 11), l.z0 - 2, lambda x, y, z: UNDER_S if y == 11 else CREAM)
+    l.shell((11, 11), UNDER_S)
     # diamond knee plate with gold edges, raised
     plate = {3: (-1, 0), 4: (-2, 1), 5: (-2, 1), 6: (-1, 0)}
     for y, (a, e) in plate.items():
@@ -238,8 +248,9 @@ def leg(c, side):
             edge = y in (3, 6) or x in (a, e)
             l.set(x, y, -3, GOLD if edge else CREAM)
     l.fill((-1, 0), (4, 5), -4, lambda x, y, z: OFFW if y == 4 else CREAM)
+    l.set(-1, 3, -3, GOLD_L); l.set(-2, 4, -3, GOLD_L)
     # cream flap down the outside of the thigh
-    l.fill(xo + out, (0, 3), (-2, 1), lambda x, y, z: GOLD_D if y == 3 else CREAM_S)
+    l.fill(xo + out, (0, 3), (-2, 1), lambda x, y, z: GOLD_D if y == 3 else CREAM if z < 0 else CREAM_S)
     l.paint(lambda x, y, z: x == xo and y <= 3, CREAM_S)
 
 
@@ -258,9 +269,12 @@ def cape(c):
             if edge or hem:
                 outer = GREEN_D if hem and row >= n - 2 else GREEN
             else:
-                outer = CREAM if row % 7 not in (3,) or col in (4, 5) else CREAM_S
-                if col in (1, 8) and row > 4:
+                # vertical folds hanging from the shoulders, lit along the top
+                outer = OFFW if row <= 1 else CREAM
+                if col in (1, 8) and row > 2:
                     outer = CREAM_S
+                elif col in (2, 7) and row > 6:
+                    outer = CREAM_D if row > n - 9 else CREAM_S
             c.cape(col, row, 0, GREEN_D)          # lining
             c.cape(col, row, 1, outer)
     # four-point star on the back: green, outlined in gold; long points up and down

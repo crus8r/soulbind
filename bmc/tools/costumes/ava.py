@@ -6,7 +6,7 @@ BLONDE, BLONDE_H, BLONDE_S = '#efdca6', '#fbf0cc', '#cdb57c'
 DARK, DARK_H, DARK_S = '#1b1920', '#2a2631', '#121016'
 SKIN, SKIN_S, MOUTH = '#eaaa84', '#d8946e', '#c98262'
 EYE, EYE_L, EYE_W = '#8034bd', '#a865e0', '#f2eef7'
-FRAME = '#0f0e12'
+FRAME, FRAME_L = '#231d2b', '#3a3144'
 PURPLE, PURPLE_L, PURPLE_D, PURPLE_S = '#5e1b90', '#8034bd', '#3f1468', '#2a0c48'
 BLACK, BLACK_H = '#1d1b22', '#2b2832'
 STEEL, STEEL_H, STEEL_D = '#5c5967', '#85818f', '#45424e'
@@ -20,9 +20,9 @@ def head(c):
     for (a, e) in ((-4, -1), (0, 3)):
         for x in range(a + 1, e):
             h.set(x, -6, -4, FRAME)
-            h.set(x, -3, -4, FRAME)
         for y in (-5, -4):
-            h.set(a, y, -4, FRAME); h.set(e, y, -4, FRAME)
+            h.set(a, y, -4, FRAME_L if y == -4 else FRAME); h.set(e, y, -4, FRAME_L if y == -4 else FRAME)
+    h.set(-1, -3, -4, SKIN_S); h.set(0, -3, -4, SKIN_S)     # the nose under the bridge
     for (x0, glint) in ((-3, -3), (1, 1)):
         h.set(x0, -5, -4, EYE_W if glint == x0 else EYE)
         h.set(x0 + 1, -5, -4, EYE)
@@ -47,7 +47,8 @@ def head(c):
                     continue          # the face sides are the blonde locks
                 if y >= 0 and z < 3:
                     continue
-                shade = DARK_H if (x * 3 + y * 5 + z * 7) % 11 == 0 else DARK_S if (x + 2 * z + y) % 7 == 0 else DARK
+                strand = (x + (1 if y > -4 else 0)) % 3 == 0
+                shade = DARK_H if strand and (z >= 3 or y <= -8) else DARK_S if (x + 2 * z + y) % 7 == 0 else DARK
                 h.set(x, y, z, shade)
     # chunky clumps at the back and the crown of the head
     for (x, y, z) in ((-5, -3, 5), (4, -3, 5), (-2, 1, 6), (1, 1, 6), (-4, -1, 6), (3, -1, 6), (-1, -2, 6), (0, -5, 6)):
@@ -130,13 +131,15 @@ def body(c):
     for (x, y) in ring:
         b.set(x, y, -5, GOLD)
     b.set(-1, 0, -5, GOLD_L); b.set(0, 0, -5, GOLD_D)
-    # long purple panel with gold trim down the front, between the legs
+    # long purple tabard down the front between the legs, darker at its edges, a gold hem and a small diamond
     for y in range(9, 21):
         for x in range(-2, 2):
             edge = x in (-2, 1)
-            b.set(x, y, -3, GOLD if edge else (PURPLE if y % 5 else PURPLE_L))
+            b.set(x, y, -3, PURPLE_D if edge else (PURPLE_L if x == -1 and y < 15 else PURPLE))
     b.fill((-2, 1), 21, -3, GOLD)
     b.fill((-1, 0), 22, -3, GOLD_D)
+    b.set(-1, 11, -4, GOLD_L); b.set(0, 11, -4, GOLD)
+    b.set(-1, 12, -4, GOLD); b.set(0, 12, -4, GOLD_D)
 
 
 def arm(c, side):
@@ -147,9 +150,10 @@ def arm(c, side):
     xi = a.x1 if out < 0 else a.x0
     a.paint(lambda x, y, z: x == xi or z == a.z1, BLACK)
     a.paint(lambda x, y, z: y >= 8, BLACK)
-    # gold bands at the elbow and the wrist
-    a.paint(lambda x, y, z: y == 4, GOLD_D)
-    a.shell((7, 7), GOLD)
+    # a lit fold down the outer sleeve, and a gold cuff at the wrist
+    a.paint(lambda x, y, z: x == xo and z == a.z0 + 1 and 1 <= y <= 7, PURPLE)
+    a.paint(lambda x, y, z: z == a.z0 and x != xi and 1 <= y <= 7, lambda x, y, z: PURPLE if y < 6 else PURPLE_D)
+    a.shell((7, 7), lambda x, y, z: GOLD_L if z < a.z0 else GOLD)
     # steel shoulder plates with gold edges
     a.fill((a.x0 - 1, a.x1 + 1), -3, (a.z0 - 1, a.z1 + 1), lambda x, y, z: STEEL_H if abs(z) < 2 else STEEL)
     a.shell((-2, -1), lambda x, y, z: STEEL)
@@ -171,16 +175,22 @@ def leg(c, side):
 def cape(c):
     L = 23
     W = CAPE_W
+    folds = [PURPLE_D, PURPLE, PURPLE_L, PURPLE, PURPLE_D, PURPLE_D, PURPLE, PURPLE_L, PURPLE, PURPLE_D]
     for col in range(W):
-        n = L - (1 if col in (0, W - 1) else 0)
+        # the hem dips a little between folds
+        n = L - (1 if col in (0, W - 1) else 0) - (1 if folds[col] == PURPLE_D and col not in (0, W - 1) else 0)
         for row in range(n):
-            # wide diagonal folds
-            band = (col + row // 2) % 6
-            outer = PURPLE if band < 3 else PURPLE_D if band < 5 else PURPLE_L if row % 3 else PURPLE
+            outer = folds[col]
+            if row <= 1:
+                outer = PURPLE if outer == PURPLE_D else PURPLE_L      # the shoulders catch the light
+            elif row >= n - 6 and outer == PURPLE_L:
+                outer = PURPLE                                      # folds soften towards the bottom
             if col in (0, W - 1):
-                outer = PURPLE_D
-            if row >= n - 2:
-                outer = PURPLE_S if outer != PURPLE_L else PURPLE_D
+                outer = PURPLE_S if row > 2 else PURPLE_D
+            if row == n - 2:
+                outer = GOLD if col not in (0, W - 1) else GOLD_D
+            elif row == n - 1:
+                outer = PURPLE_S
             c.cape(col, row, 0, PURPLE_S)
             c.cape(col, row, 1, outer)
     # gathered at the shoulders under the cowl
