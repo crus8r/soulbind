@@ -76,6 +76,8 @@ public class Omnispell implements ModInitializer {
 		com.omnispell.world.PortalRuins.register();
 		PlayerStore.register();
 		com.omnispell.waypoint.Waypoints.register();
+		com.omnispell.spell.Lodes.register();
+		com.omnispell.spell.Haggling.register();
 		com.omnispell.block.WandBenchBlock.register();
 		com.omnispell.waypoint.Summoning.register();
 		OmniNet.register();

@@ -238,7 +238,7 @@ public final class Casting {
 			case "heal", "nourish", "salve", "growth", "mend_land", "thicket", "clear", "calm" -> com.omnispell.player.ManaPool.RESTORATION;
 			case "bound", "launch", "dash", "leap", "grapple", "tether", "current", "mount", "gust", "blink", "shade", "decoy", "mirage", "phantom", "smoke_screen", "blackout", "bridge", "platform" -> com.omnispell.player.ManaPool.PHASE;
 			case "black_hole", "vacuum", "vortex", "sky_beam" -> com.omnispell.player.ManaPool.SPIRIT;
-			case "reveal", "scout", "true_sight", "track", "charm", "restraint", "entangle", "polymorph", "transmute", "prospect", "glimmer", "illuminate", "weather", "attune",
+			case "reveal", "scout", "true_sight", "track", "charm", "restraint", "entangle", "polymorph", "transmute", "prospect", "glimmer", "illuminate", "weather", "attune", "lichen", "ore_trail", "bounty",
 					"survey", "echo", "augury", "waymark", "lull", "stash" -> com.omnispell.player.ManaPool.SPIRIT;
 			case "rest", "reap" -> com.omnispell.player.ManaPool.RESTORATION;
 			case "giant", "tiny" -> com.omnispell.player.ManaPool.PHASE;
@@ -267,6 +267,10 @@ public final class Casting {
 				case "fireworks", "glimmer", "augury", "waymark", "platform", "smoke_screen", "decoy", "mirage", "phantom" -> 1.0;
 				case "bound", "launch", "current", "mount", "bridge", "cloud", "blackout" -> 1.5;
 				case "dash", "leap", "grapple", "tether" -> 1.0;
+				case "lichen", "fell" -> 3;
+				case "ore_trail", "bounty" -> 4;
+				case "delve" -> 5;
+				case "extract" -> 8;
 				case "path", "stairs", "gather", "survey", "stash" -> 2;
 				case "carve", "drill", "pit", "transmute", "push", "projectile", "solidify", "dry", "clear", "calm", "reveal", "track", "prospect", "echo", "deflect", "anchor", "pillar", "conjure", "tree", "attune", "hearth", "rest", "illuminate" -> 3;
 				case "moat", "flatten", "raise_wall", "shrapnel", "construct_weapon", "barrier_wall", "armor", "ward_element", "mend_land", "growth", "thicket", "weather", "scout", "true_sight", "lull" -> 4;

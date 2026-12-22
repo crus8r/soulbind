@@ -146,10 +146,10 @@ public final class MobControl {
 			case "charm" -> {
 				// A charmed creature turns on the nearest hostile creature instead of you.
 				LivingEntity foe = null;
-				double best = 144;
+				double best = 288;
 				for (LivingEntity other : Targeting.around(hold.caster, mob.position(), 12, false)) {
-					if (other == mob || !(other instanceof Monster) || held(other, "charm")) continue;
-					double d = other.distanceToSqr(mob);
+					if (other == mob || !(other instanceof Monster)) continue;
+					double d = other.distanceToSqr(mob) + (held(other, "charm") ? 144 : 0); // one still loyal first, else a fellow charmed one
 					if (d < best) {
 						best = d;
 						foe = other;

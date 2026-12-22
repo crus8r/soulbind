@@ -30,6 +30,11 @@ public final class OmniItems {
 			BlockBehaviour.Properties.of().mapColor(MapColor.SNOW).strength(0.3f).sound(SoundType.GLASS).noOcclusion()
 					.isValidSpawn((state, level, pos, type) -> false).isRedstoneConductor((state, level, pos) -> false)
 					.isSuffocating((state, level, pos) -> false).noLootTable());
+	/** Glow lichen grown by a spell, in eight colours. */
+	public static final Block MAGE_LICHEN = registerBlock("mage_lichen", com.omnispell.block.MageLichenBlock::new,
+			BlockBehaviour.Properties.of().mapColor(MapColor.GLOW_LICHEN).replaceable().noCollission().strength(0.2f).sound(SoundType.GLOW_LICHEN)
+					.lightLevel(net.minecraft.world.level.block.GlowLichenBlock.emission(11)).emissiveRendering((state, level, pos) -> true)
+					.pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY).noLootTable());
 	/** What a transmutation unmakes for a while: lava, water or stone as walk-through tinted glass (see Transmutation). */
 	public static final Block UNMADE_LAVA = unmade("unmade_lava", MapColor.COLOR_ORANGE, 9);
 	public static final Block UNMADE_WATER = unmade("unmade_water", MapColor.WATER, 0);

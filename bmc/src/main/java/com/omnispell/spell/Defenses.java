@@ -519,6 +519,8 @@ public final class Defenses {
 			case "terror", "daze", "stagger", "enthrall" -> {
 				give(cast, p, amount * 0.6f, heal, ticks);
 				sway(cast, form, color);
+				LivingEntity charmed = form.equals("enthrall") && onOthers(spell) ? Targeting.entity(p, 24) : null;
+				if (charmed != null && Haggling.handles(p, charmed)) Haggling.cast(cast, charmed);
 			}
 			case "barrier" -> {
 				give(cast, p, amount * 0.5f, heal, ticks);
@@ -1085,7 +1087,7 @@ public final class Defenses {
 			case "terror" -> "It strikes fear into every hostile creature around you, and they run. The weak (20 health or less) flee longest; the strong for less; bosses and the like not at all." + alsoLittle;
 			case "daze" -> "It leaves every hostile creature around you reeling and confused. The weak are lost longest; bosses and the like are not moved." + alsoLittle;
 			case "stagger" -> "It stuns every hostile creature around you where it stands. The weak are held longest; bosses and the like are not." + alsoLittle;
-			case "enthrall" -> "It charms every hostile creature around you: for a while they will not fight you. The weak stay charmed longest; bosses and the like are not moved." + alsoLittle;
+			case "enthrall" -> "It charms every hostile creature around you: for a while they fight each other instead of you. The weak stay charmed longest; bosses are not moved." + (onOthers(spell) ? " A villager you look at lowers its prices for a while, then raises them once it notices." : "") + alsoLittle;
 			default -> others ? "It gives the friend you look at " + gift + "." : "It gives you " + gift + ". " + Wards.describe(spell);
 		};
 		if (others && !form.equals("cocoon")) what += " Cast on others: it goes to the friend you look at (or the nearest friend, the hurt first); with no friend near, it is yours.";

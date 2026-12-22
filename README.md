@@ -195,6 +195,13 @@ The mod tells the Oracle it can play a second set of pieces (`"pieces": 2`), and
 
 `PiecesTest` plays every one of them.
 
+A third set (`"pieces": 3`) is work under the ground: glow lichen in the colour of a colour word, a lichen trail to the
+rarest ore nearby, a tunnel or stair that stops at ore, ore drawn out smelted with Fortune, a spell of double ore, and
+felling a tree. The Oracle offers each only where the words suit it (an earthy or glowing base with a fitting command).
+
+A charm works on more than monsters: a wild pet or horse is tamed, and a villager's prices drop for a few minutes, then
+stay 30% up for ten (`Haggling`). `LodesTest` plays all of this.
+
 ### Other mods' ores, armor and the Aether's wood (Better MC edition)
 
 - **Golden Oak** is the strongest wand wood when the Aether is installed (every reserve +20%,

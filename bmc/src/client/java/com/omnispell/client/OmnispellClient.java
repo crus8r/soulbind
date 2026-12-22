@@ -64,6 +64,7 @@ public class OmnispellClient implements ClientModInitializer {
 		com.omnispell.client.costume.CostumeLayer.register();
 		ElementLayer.register();
 		ItemTints.register();
+		BlockLooks.register();
 		RitualArmorLayer.register();
 		// Double-tap sprint while in the air with a wand: walk on air.
 		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(client -> {

@@ -401,7 +401,7 @@ public final class Terraform {
 			java.util.Map.entry("heal", "Mends you over time, paid for in Restoration."),
 			java.util.Map.entry("ward_element", "Wards you against its own element for a while."),
 			java.util.Map.entry("construct_weapon", "Makes you stronger in a fight for a while."),
-			java.util.Map.entry("charm", "Charms the creature you look at to your side for a while."),
+			java.util.Map.entry("charm", "Charms the creature you look at: a monster turns on other monsters, a wild pet or horse is tamed, and a villager lowers its prices for a while, then raises them once it notices."),
 			java.util.Map.entry("restraint", "Holds the creature you look at fast."),
 			java.util.Map.entry("entangle", "Binds the creature you look at where it stands."));
 
@@ -615,7 +615,7 @@ public final class Terraform {
 		return new float[]{2.0f, 3.0f, 5.0f, 30.0f, 50.0f}[tier - 1];
 	}
 
-	private static boolean removable(ServerLevel level, BlockPos pos, BlockState state, int tier) {
+	static boolean removable(ServerLevel level, BlockPos pos, BlockState state, int tier) {
 		if (state.isAir() || !state.getFluidState().isEmpty() && state.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock) return false;
 		float hardness = state.getDestroySpeed(level, pos);
 		if (hardness < 0 || hardness > hardnessLimit(tier) || state.hasBlockEntity()) return false;
@@ -1658,7 +1658,7 @@ public final class Terraform {
 	}
 
 	/** A glowing mark, seen through walls, on one block for a short while. */
-	private static void marker(ServerLevel level, BlockPos pos, int tier) {
+	static void marker(ServerLevel level, BlockPos pos, int tier) {
 		net.minecraft.world.entity.monster.Shulker marker = net.minecraft.world.entity.EntityType.SHULKER.create(level);
 		if (marker == null) return;
 		marker.omni$snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 0, 0);

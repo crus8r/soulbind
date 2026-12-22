@@ -194,7 +194,7 @@ public final class Guide {
 				"A creature word gives you its traits.",
 				"Wolf: speed, strength and a howl. Bear: a thick hide. Fox: speed, and you vanish when you crouch. Eagle: gliding and sight. Bird: lightness. Snake: venom. Horse: speed and jumping. Cat: safe landings, night sight, and creepers avoid you. Insect: a sting. Frog: jumping and swimming.",
 				h("Driving foes off"),
-				"Banish, Dismiss and Fear make them flee. Confuse, Disrupt, Agitate, Mislead and Distort confuse them. Paralyze, Detain, Stagnate, Nullify, Freeze and Quell stun them. Enthrall charms them.",
+				"Banish, Dismiss and Fear make them flee. Confuse, Disrupt, Agitate, Mislead and Distort confuse them. Paralyze, Detain, Stagnate, Nullify, Freeze and Quell stun them. Enthrall charms them, and they fight each other.",
 				"These work fully on creatures of 20 health or less, more weakly on stronger ones, and not on bosses or the Warden.",
 				h("Elements"),
 				"Fire adds fire resistance, water adds water breathing, air adds slow falling and speed, stone adds armor, and nature adds regeneration."));
@@ -223,6 +223,8 @@ public final class Guide {
 				"Liberation, Transportation: move you. Launches, leaps, bridges, stairs, grapples, dashes, teleports, steeds.",
 				"Insight: find things. Creatures, ores, hidden chests, the way to a village, lasting lights.",
 				"Concealment: hide you. Invisibility, smoke, decoys.",
+				h("Charms"),
+				"Enthrall works on the creature you look at. A monster fights other monsters. A wild wolf, cat, parrot or horse becomes yours. A villager sells cheaper for a few minutes, then dearer for ten.",
 				h("Reach"),
 				"The base word's tier sets the reach. A tunnel is 5 blocks long at tier 1 and 22 at tier 5.",
 				"Digging spells leave ores in place and drop nothing. Harder rock needs a higher tier, and obsidian needs tier 5.",

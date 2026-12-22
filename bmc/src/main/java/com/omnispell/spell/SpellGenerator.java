@@ -70,8 +70,8 @@ public final class SpellGenerator {
 		return body;
 	}
 
-	/** Which set of spell pieces this game can play. The Oracle offers the second set only to a game that says it has it. */
-	private static final int PIECES = 2;
+	/** Which set of spell pieces this game can play. The Oracle offers the later sets only to a game that says it has it. */
+	private static final int PIECES = 3;
 
 	private static CompletableFuture<JsonObject> post(String url, JsonObject body) {
 		HttpRequest request = HttpRequest.newBuilder(URI.create(url))

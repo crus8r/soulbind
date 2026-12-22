@@ -57,6 +57,7 @@ public final class ExploreEffects {
 		if (Mines.handles(toggle)) return Mines.cooldownSeconds(toggle);
 		if (Wonders.handles(toggle)) return Wonders.cooldownSeconds(toggle);
 		if (Feats.handles(toggle)) return Feats.cooldownSeconds(toggle);
+		if (Lodes.handles(toggle)) return Lodes.cooldownSeconds(toggle);
 		return switch (toggle) {
 			case "projectile", "push", "shrapnel" -> 3;
 			case "beam", "area_damage", "eruption", "dash", "leap", "deflect", "disintegrate" -> 5;
@@ -88,7 +89,7 @@ public final class ExploreEffects {
 
 	/** Is this an exploration effect the game can cast? */
 	public static boolean knows(String toggle) {
-		return toggle != null && (OWN.contains(toggle) || Transmutation.handles(toggle) || Terraform.handles(toggle) || Rifts.handles(toggle) || Mines.handles(toggle) || Wonders.handles(toggle) || Feats.handles(toggle));
+		return toggle != null && (OWN.contains(toggle) || Transmutation.handles(toggle) || Terraform.handles(toggle) || Rifts.handles(toggle) || Mines.handles(toggle) || Wonders.handles(toggle) || Feats.handles(toggle) || Lodes.handles(toggle));
 	}
 
 	/** The game's own account of what an exploration spell's effect does, at its tier. */
@@ -99,6 +100,7 @@ public final class ExploreEffects {
 		if (Mines.handles(t)) return Mines.describe(t, spell);
 		if (Wonders.handles(t)) return Wonders.describe(t, spell.tier);
 		if (Feats.handles(t)) return Feats.describe(t, spell);
+		if (Lodes.handles(t)) return Lodes.describe(t, spell);
 		return Terraform.describe(t, spell);
 	}
 
@@ -132,6 +134,7 @@ public final class ExploreEffects {
 		if (rift != null && !Rifts.handles(spell.toggle) && !Terraform.handles(spell.toggle)) spell.toggle = rift;
 		if (Transmutation.handles(spell.toggle)) return Transmutation.cast(c, spell.toggle);
 		if (Feats.handles(spell.toggle)) return Feats.cast(c, spell.toggle);
+		if (Lodes.handles(spell.toggle)) return Lodes.cast(c, spell.toggle);
 		if (Rifts.handles(spell.toggle)) return Rifts.cast(c, spell.toggle);
 		if (Mines.handles(spell.toggle)) return Mines.cast(c, spell.toggle);
 		String wonder = spell.planDecides() ? null : Wonders.primary(Rifts.entryId(spell));
@@ -554,6 +557,10 @@ public final class ExploreEffects {
 					yield true;
 				}
 				if (MobControl.immune(target)) yield c.fail(target.getName().getString() + " resists.");
+				if (spell.toggle.equals("charm") && Haggling.handles(p, target)) {
+					ray(storm, level, hand, target.getBoundingBox().getCenter(), color, extra, 2);
+					yield Haggling.cast(c, target);
+				}
 				double turns = (spell.toggle.equals("stun") ? 2 : 3) * power * lasting;
 				double paid = Mana.spend(p, ManaPool.SPIRIT, turns * 10.0) / 10.0;
 				if (paid < 0.5) yield c.fail("Your Spirit mana is spent.");
