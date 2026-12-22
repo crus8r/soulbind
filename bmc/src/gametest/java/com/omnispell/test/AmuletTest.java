@@ -2,6 +2,7 @@ package com.omnispell.test;
 
 import com.omnispell.item.Amulets;
 import com.omnispell.item.CoreAbilities;
+import com.omnispell.item.OmniItems;
 import com.omnispell.item.WandItem;
 import com.omnispell.item.WandParts;
 import com.omnispell.player.Mana;
@@ -60,6 +61,39 @@ public class AmuletTest implements FabricClientGameTest {
 		context.waitTicks(3); // what is worn is looked up once a tick
 	}
 
+	/** Witches drop a wizard's hat now and then, to the player who kills them and to nothing else. */
+	private static void hats(TestServerContext server) {
+		String[] how = {"killed by you", "from a mob spawner, killed by you", "killed by a fall"};
+		int[] hats = new int[how.length];
+		for (int i = 0; i < how.length; i++) {
+			int way = i;
+			hats[i] = server.computeOnServer(s -> {
+				ServerPlayer p = player(s);
+				var level = p.serverLevel();
+				var at = p.blockPosition().above(40);
+				for (int n = 0; n < 500; n++) {
+					var w = net.minecraft.world.entity.EntityType.WITCH.create(level);
+					w.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
+					if (way == 1) w.finalizeSpawn(level, level.getCurrentDifficultyAt(at), net.minecraft.world.entity.MobSpawnType.SPAWNER, null);
+					level.addFreshEntity(w);
+					w.hurt(way == 2 ? level.damageSources().fall() : level.damageSources().playerAttack(p), 10000f);
+					w.discard();
+				}
+				int found = 0;
+				for (var e : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(at).inflate(12))) {
+					if (e.getItem().is(OmniItems.WIZARD_HAT)) found += e.getItem().getCount();
+					e.discard();
+				}
+				for (var e : level.getEntitiesOfClass(net.minecraft.world.entity.ExperienceOrb.class, new net.minecraft.world.phys.AABB(at).inflate(12))) e.discard();
+				return found;
+			});
+			System.out.println("[omnispell-test] hats from 500 witches " + how[i] + ": " + hats[i]);
+		}
+		check(hats[0] >= 5 && hats[0] <= 45, "a witch you kill drops a wizard's hat now and then (" + hats[0] + " of 500)");
+		check(hats[1] >= 5 && hats[1] <= 45, "and so does one from a spawner (" + hats[1] + " of 500)");
+		check(hats[2] == 0, "one that dies some other way drops none");
+	}
+
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
@@ -68,6 +102,12 @@ public class AmuletTest implements FabricClientGameTest {
 			server.runCommand("time set noon");
 			server.runCommand("gamerule doMobSpawning false");
 			context.waitTicks(40);
+			hats(server);
+			for (var boss : com.omnispell.boss.BossDef.ALL.values()) {
+				String body = boss.bodies.stream().map(b -> b.entity()).filter(b -> BuiltInRegistries.ENTITY_TYPE.containsKey(ResourceLocation.parse(b))).findFirst().orElse("nothing");
+				System.out.println("[omnispell-test] boss " + boss.name + " wears " + body);
+				check(!body.equals("nothing"), boss.name + " has a body in this game");
+			}
 			boolean aether = FabricLoader.getInstance().isModLoaded("aether");
 
 			// ---- every core crafts into its amulet and its wand, with whatever other mods' recipes are in this game
