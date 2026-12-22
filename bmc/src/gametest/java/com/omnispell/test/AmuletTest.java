@@ -264,10 +264,12 @@ public class AmuletTest implements FabricClientGameTest {
 					check(CoreAbilities.incoming(p, p.damageSources().fall(), 12f) == 0f && CoreAbilities.incoming(p, p.damageSources().generic(), 12f) == 12f,
 							"with Gravitite worn, a fall does no harm and other harm is unchanged");
 				});
+				double[] unworn = {0}; // read before it goes on: the game itself adds the hearts once a second
+				server.runOnServer(s -> unworn[0] = player(s).getMaxHealth());
 				wear(context, server, "life_shard");
 				server.runOnServer(s -> {
 					ServerPlayer p = player(s);
-					double before = p.getMaxHealth();
+					double before = unworn[0];
 					CoreAbilities.everySecond(p);
 					check(p.getMaxHealth() == before + 4, "a Life Shard amulet gives two more hearts (" + before + " -> " + p.getMaxHealth() + ")");
 				});

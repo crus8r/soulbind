@@ -737,7 +737,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 	}
 
 	/** The friends' own stronghold ritual (a deepslate keep, a concealing ward, four arcane cats), and a Dragon Egg blink into its walls. */
-	private static void blinkIntoKeep(ClientGameTestContext context, TestServerContext server) {
+	static void blinkIntoKeep(ClientGameTestContext context, TestServerContext server) {
 		Vec3[] home = new Vec3[1];
 		ItemStack[] kept = new ItemStack[2];
 		String plan = "{\"spell\": {\"rev\": \"10.0\", \"ideas\": [\"PLAIN: A fortified deepslate keep erupts from the earth, draped in an infinite cloaking veil that hides all within, watched over by four mythic cats pacing the battlements.\", \"TWIST: A towering stone keep rises around you, surrounded by endless folds of cloaking shadow that mire approaching foes, while mythic cats keep watch from the parapets.\", \"TWIST: A massive deepslate keep seals you in safety beneath an unseen cloak, shielded by the mythical hiss of a feline ward that violently repels intruders from the gate.\"], \"parts\": [{\"label\": \"Terra Transmutofortix Maxima\", \"words\": [{\"type\": \"base\", \"english\": \"Earth\"}, {\"type\": \"command\", \"english\": \"Transmute\"}, {\"type\": \"intention\", \"english\": \"Fortitude\"}, {\"type\": \"charge\", \"english\": \"Maxima (Amplify power)\"}]}, {\"label\": \"Infinitum Amplificomagni Sagum Maxima\", \"words\": [{\"type\": \"base\", \"english\": \"Infinity\"}, {\"type\": \"command\", \"english\": \"Enhance\"}, {\"type\": \"intention\", \"english\": \"Empowerment\"}, {\"type\": \"attribute\", \"english\": \"Cloak\"}, {\"type\": \"charge\", \"english\": \"Maxima (Amplify power)\"}]}, {\"label\": \"Mythicus Evocowardia Feles Maxima\", \"words\": [{\"type\": \"base\", \"english\": \"Mythic\"}, {\"type\": \"command\", \"english\": \"Summon\"}, {\"type\": \"intention\", \"english\": \"Warding\"}, {\"type\": \"attribute\", \"english\": \"Cat\"}, {\"type\": \"charge\", \"english\": \"Maxima (Amplify power)\"}]}], \"chosen\": \"plain 1\", \"effect\": \"Dark stone grinds upward with a deep rumble, muffled by a sudden stillness as ethereal paws patter along the ramparts.\", \"concept\": \"Fortified earth transmutes into a reinforced deepslate keep; an infinite cloaking weave conceals those within from enemy eyes; mythic warding magic summons four spectral cats to guard the walls.\", \"picture\": \"A fortified deepslate keep rises from the bedrock around you, its battlements immediately draped in an unseen veil of concealment. Atop the parapets, four glowing mythic cats manifest to stand vigilant guard over the stronghold.\", \"minecraft\": {\"rev\": \"10.0\", \"accent\": \"arcane\", \"layers\": [{\"kind\": \"ward\", \"part\": 2, \"effect\": \"conceal\"}, {\"body\": \"cat\", \"kind\": \"guardians\", \"part\": 3, \"count\": 4, \"element\": \"arcane\"}], \"element\": \"stone\", \"minutes\": 16, \"version\": 10, \"working\": \"keep\", \"material\": \"deepslate\"}, \"spell_name\": \"Terra Transmutofortix Maxima \\u00b7 Infinitum Amplificomagni Sagum Maxima \\u00b7 Mythicus Evocowardia Feles Maxima\", \"spell_type\": \"ritual\", \"ritual_kind\": \"conjuration\"}}";
@@ -783,6 +783,14 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			check(com.omnispell.spell.RitualCast.channelling(p), "the stronghold ritual begins");
 		});
 		context.waitTicks(240);
+		String[] rose = {""};
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			var up = com.omnispell.spell.RitualCast.standingOf(p);
+			rose[0] = "before the blinks: " + up.size() + " standing, " + (up.isEmpty() ? 0 : com.omnispell.spell.RitualCast.blocksOf(up.get(0))) + " blocks, still channelling " + com.omnispell.spell.RitualCast.channelling(p) + ", health " + p.getHealth() + ", moved " + p.position().distanceTo(home[0]);
+			System.out.println("[omnispell-test] " + rose[0]);
+		});
+		context.takeScreenshot("41-keep");
 		float[][] aims = {{180f, 0f}, {0f, 0f}, {90f, 0f}, {270f, 0f}, {180f, -40f}, {180f, 40f}, {225f, 0f}, {180f, -70f}};
 		for (int round = 0; round < 3; round++) {
 			for (float[] aim : aims) {
@@ -801,7 +809,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 		}
 		server.runOnServer(s -> {
 			ServerPlayer p = player(s);
-			check(p.isAlive() && com.omnispell.spell.RitualCast.standingOf(p).size() == 1, "blinking about inside and into the stronghold leaves the game running");
+			check(p.isAlive() && com.omnispell.spell.RitualCast.standingOf(p).size() == 1, "blinking about inside and into the stronghold leaves the game running (" + rose[0] + "; after them: alive " + p.isAlive() + ", " + com.omnispell.spell.RitualCast.standingOf(p).size() + " standing)");
 			com.omnispell.spell.RitualCast.expireAll(p);
 			PlayerStore.get(p).spells.removeIf(x -> x.isRitual());
 			p.getInventory().setItem(p.getInventory().selected, kept[0]);
