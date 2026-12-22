@@ -193,7 +193,7 @@ public final class AttackForms {
 		StringBuilder sb = new StringBuilder();
 		if (!parts.isEmpty()) sb.append("What it hits is left ").append(String.join(" and ", parts)).append(" for a while.");
 		if (Hex.hexes(spell)) sb.append(sb.length() > 0 ? " " : "").append("It hexes what it hits: for ").append(Hex.seconds(spell))
-				.append(" seconds a monster cannot use its special attacks (no arrows, fireballs, potions, blasts, summons or teleports; a boss for a third as long).");
+				.append(" seconds a monster cannot use its special attacks (a boss for a third as long).");
 		return sb.toString();
 	}
 
@@ -220,21 +220,21 @@ public final class AttackForms {
 				default -> "weakened";
 			};
 			case "vortex" -> "caught in a vortex";
-			case "burst" -> "the heart of a burst that hits everything near";
+			case "burst" -> "caught in a burst that hits everything near";
 			case "smite" -> element.equals("storm") ? "struck again by lightning from above" : "struck again from above";
 			case "siphon" -> "drained, healing you";
 			case "displace" -> "flung a few blocks away through space";
-			case "linger" -> "left hurting and slowed for a while";
+			case "linger" -> "left hurting and slowed";
 			case "pull" -> "dragged toward you";
-			case "slam" -> "dragged together with the foes around it and slammed into them (alone, it is lifted and slammed into the ground)";
-			case "rend" -> "cut deep, bleeding for a while";
+			case "slam" -> "dragged together with the foes around it and slammed into them";
+			case "rend" -> "cut deep and bleeding";
 			case "swap" -> "made to trade places with you";
-			case "shrink" -> "shrunk to half its size for a while, its blows weakened";
-			case "tether" -> "chained to the spot where it was hit for a while, free to fight but not to leave";
-			case "link" -> "tied to the foes around it for a while: whatever hurts one of them hurts the others " + Math.round(Curses.LINK * 100) + "% as hard";
+			case "shrink" -> "shrunk to half its size, its blows weakened";
+			case "tether" -> "chained to the spot where it was hit";
+			case "link" -> "tied to the foes around it: whatever hurts one hurts the others " + Math.round(Curses.LINK * 100) + "% as hard";
 			case "doom" -> "doomed: three seconds later it bursts, hurting it again and whatever is beside it";
-			case "contagion" -> "made catching: a second later the fire, poison and other ills on it are on the foes close by too";
-			case "unravel" -> "stripped of every effect on it, its blessings and its curses";
+			case "contagion" -> "made catching: the fire, poison and other ills on it spread to the foes close by";
+			case "unravel" -> "stripped of every effect on it";
 			case "crumble" -> switch (element) {
 				case "stone" -> "swallowed by the ground crumbling to sand beneath it";
 				case "fire" -> "burned toward ash, and weakened";

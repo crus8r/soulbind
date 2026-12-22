@@ -337,7 +337,7 @@ public class PiecesTest implements FabricClientGameTest {
 				c.plan.traits.addAll(List.of("split", "grow", "fetch"));
 				check(Conjuring.spawn(cast(p, c), "Piece Wolf", 8, 6), "a wolf that splits, grows and fetches is called");
 				check(Conjuring.describe(c, "Piece Wolf").contains("slain"), "it is described: " + Conjuring.describe(c, "Piece Wolf"));
-				p.serverLevel().addFreshEntity(new ItemEntity(p.serverLevel(), p.getX() + 6, p.getY() + 0.3, p.getZ(), new ItemStack(Items.EMERALD)));
+				p.serverLevel().addFreshEntity(new ItemEntity(p.serverLevel(), p.getX() + 4, p.getY() + 0.3, p.getZ(), new ItemStack(Items.EMERALD)));
 			});
 			context.waitTicks(80);
 			server.runOnServer(s -> {

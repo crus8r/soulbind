@@ -298,8 +298,8 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			check("ritual".equals(ritAsked[0]) && "3".equals(ritAsked[1]), "a ritual goes to the Oracle as one, with its three parts in order");
 			check(k.isRitual() && "conjuration".equals(k.ritualKind) && k.parts.size() == 3 && rData.essence == 400 - 65 && "keep".equals(k.ritual.working) && k.ritual.layers.size() == 2,
 					"walls, then fire, then cats is crafted as a ritual of three parts for 65 essence, read as a keep (" + k.ritual.working + ", " + k.ritual.layers.size() + " layers)");
-			check(k.description.startsWith("Walls rise around you") && k.description.contains("raises a keep") && k.description.contains("ravine of lava") && k.description.contains("3 fire cats")
-					&& k.description.contains("12 minutes") && k.description.contains("half as much"), "its book text is the Oracle's picture, then what really happens, part by part (" + k.description + ")");
+			check(k.description.startsWith("Walls rise around you") && k.description.contains("Raises a keep") && k.description.contains("ravine of lava") && k.description.contains("3 fire cats")
+					&& k.description.contains("12 minutes") && !k.shown().contains("Walls rise around you") && k.shown().startsWith("Raises a keep"), "its description is the Oracle's picture, then what really happens; the book shows the second alone (" + k.description + ")");
 			com.omnispell.spell.SpellCrafting.savePending(p);
 			ItemStack wand = WandItem.heldWand(p);
 			WandItem.setSpell(wand, 0, k);
@@ -5920,9 +5920,9 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				castArs(p, arsSpell("eruption", "none", "none"));
 				// The book says what each does.
 				String wellText = com.omnispell.spell.Mechanics.account(arsWell);
-				check(wellText.contains("dragged toward its heart") && !wellText.contains("dragged toward you"), "a pulling field's book drags toward its heart: " + wellText);
+				check(wellText.contains("dragging them to its middle") && !wellText.contains("dragged toward you"), "a pulling field's book drags toward its middle: " + wellText);
 				String orbitText = com.omnispell.spell.Mechanics.account(arsSpell("orbit", "none", "mark", "flare:55:3"));
-				check(orbitText.contains("Orbs of its element circle you") && orbitText.contains("marked") && orbitText.contains("more damage to foes that are on fire"), "and an orbit's book says what it does: " + orbitText);
+				check(orbitText.contains("Orbs circle you") && orbitText.contains("marked") && orbitText.contains("more damage to foes that are on fire"), "and an orbit's book says what it does: " + orbitText);
 			});
 			context.waitTicks(50);
 			server.runOnServer(s -> {
