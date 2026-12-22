@@ -122,7 +122,7 @@ public final class ExploreEffects {
 		if (spell.fizzle) {
 			level.sendParticles(ParticleTypes.SMOKE, hand.x, hand.y, hand.z, 14, 0.2, 0.2, 0.2, 0.02);
 			level.playSound(null, p.blockPosition(), net.minecraft.sounds.SoundEvents.FIRE_EXTINGUISH, net.minecraft.sounds.SoundSource.PLAYERS, 0.7f, 1.3f);
-			c.tell("The spell fizzles. These words refuse each other.");
+			c.tell("The spell fizzles. These words don't work together.");
 			c.cooldownFactor = 0.3;
 			return true;
 		}
@@ -222,7 +222,7 @@ public final class ExploreEffects {
 					broken++;
 					pos = pos.relative(into);
 				}
-				yield broken > 0 || c.fail("The matter here will not come apart.");
+				yield broken > 0 || c.fail("This can't be broken.");
 			}
 
 			// ----- protection -----
@@ -328,7 +328,7 @@ public final class ExploreEffects {
 				// A strong invisibility (Maxima, or a tier 4 base word or better) hides armour and what you carry as well.
 				if ((spell.toggle.equals("invisibility") || spell.toggle.equals("fade")) && (power > 1 || tier >= 4)) {
 					Shroud.apply(p, ticks);
-					c.tell("You vanish entirely, armour and all.");
+					c.tell("You vanish, armor and all.");
 				}
 				forget(p, 24);
 				Fx.helix(level, p.position(), 2.0, 0.6, color, extra);
@@ -350,7 +350,7 @@ public final class ExploreEffects {
 			}
 			case "decoy", "mirage", "phantom" -> {
 				Vec3 at = Targeting.point(p, Math.min(c.range, 16));
-				if (decoy(p, at, (int) (300 * lasting), 16 * Math.sqrt(power), spell, tier) == null) yield c.fail("The illusion will not hold here.");
+				if (decoy(p, at, (int) (300 * lasting), 16 * Math.sqrt(power), spell, tier) == null) yield c.fail("There is no room for it here.");
 				Fx.burst(level, at.add(0, 1, 0), color, extra, 3);
 				yield true;
 			}
@@ -484,7 +484,7 @@ public final class ExploreEffects {
 			}
 			case "mount" -> {
 				Horse horse = EntityType.HORSE.create(level);
-				if (horse == null) yield c.fail("Nothing answers the call here.");
+				if (horse == null) yield c.fail("There is no room for it here.");
 				horse.omni$snapTo(p.getX(), p.getY(), p.getZ(), p.getYRot(), 0);
 				horse.tameWithName(p);
 				horse.equipSaddle(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SADDLE), null);
@@ -594,7 +594,7 @@ public final class ExploreEffects {
 			}
 			case "golem", "guardian" -> {
 				IronGolem golem = EntityType.IRON_GOLEM.create(level);
-				if (golem == null) yield c.fail("Nothing answers the call here.");
+				if (golem == null) yield c.fail("There is no room for it here.");
 				Vec3 at = p.position().add(look.multiply(2, 0, 2));
 				golem.omni$snapTo(at.x, p.getY(), at.z, p.getYRot(), 0);
 				golem.setPlayerCreated(true);
@@ -647,7 +647,7 @@ public final class ExploreEffects {
 				Fx.burst(level, hit.getLocation(), color, extra, 3);
 				yield changed > 0 || c.fail("This material does not answer to " + element + ".");
 			}
-			default -> c.fail("This spell has no shape in this world yet.");
+			default -> c.fail("This spell does nothing yet.");
 		};
 
 		if (ok && spell.siphon) {

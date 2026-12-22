@@ -63,18 +63,18 @@ public class WitheredGateBlock extends Block {
 			level.setBlockAndUpdate(pos, OmniItems.FOREST_GATE.defaultBlockState());
 			server.sendParticles(ParticleTypes.END_ROD, pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, 40, 0.4, 0.6, 0.4, 0.05);
 			level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1.2f, 0.8f);
-			player.omni$sendOverlayMessage(Component.literal("The gate wakes. Use it with an empty hand to cross.").withStyle(ChatFormatting.GREEN));
+			player.omni$sendOverlayMessage(Component.literal("The gate opens. Use it with an empty hand to cross.").withStyle(ChatFormatting.GREEN));
 		} else {
 			level.setBlockAndUpdate(pos, mended);
 			level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.0f, 1.0f);
-			player.omni$sendOverlayMessage(Component.literal("The gate stirs. Still missing: " + missing(mended)));
+			player.omni$sendOverlayMessage(Component.literal("Still needs: " + missing(mended)));
 		}
 		return InteractionResult.SUCCESS;
 	}
 
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-		if (!level.isClientSide()) player.omni$sendOverlayMessage(Component.literal("A withered gate. To wake it, it needs: " + missing(state)));
+		if (!level.isClientSide()) player.omni$sendOverlayMessage(Component.literal("To open, it needs: " + missing(state)));
 		return InteractionResult.SUCCESS;
 	}
 

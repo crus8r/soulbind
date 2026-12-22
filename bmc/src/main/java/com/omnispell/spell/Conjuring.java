@@ -392,7 +392,7 @@ public final class Conjuring {
 				}
 			}
 		}
-		return made > 0 || cast.fail("The conjuration finds no purchase here.");
+		return made > 0 || cast.fail("There is no room for it here.");
 	}
 
 	/** A defense spell's guardian: one creature that fights beside you and takes a share of your blows. */

@@ -50,8 +50,8 @@ public class WaypointItem extends BlockItem {
 		stack.set(DataComponents.ITEM_NAME, Component.literal(label).withStyle(s -> s.withColor(Waypoints.COLORS[c])));
 		com.omnispell.compat.Tints.set(stack, Waypoints.COLORS[c]);
 		stack.set(DataComponents.LORE, new ItemLore(List.of(
-				Component.literal("One of a pair. Place both, then use either to travel to the other.").withStyle(s -> s.withColor(ChatFormatting.GRAY).withItalic(true)),
-				Component.literal("Sneak + use a placed waypoint to rename or recolour the pair.").withStyle(s -> s.withColor(ChatFormatting.DARK_GRAY).withItalic(true)))));
+				Component.literal("Place both, then use either to travel to the other").withStyle(s -> s.withColor(ChatFormatting.GRAY).withItalic(true)),
+				Component.literal("Sneak and use a placed one to rename or recolor the pair").withStyle(s -> s.withColor(ChatFormatting.DARK_GRAY).withItalic(true)))));
 		return stack;
 	}
 

@@ -148,6 +148,12 @@ public class BookTest implements FabricClientGameTest {
 				c.options.guiScale().set(2);
 				c.resizeDisplay();
 			});
+			String faults = context.computeOnClient(c -> String.join("; ", com.omnispell.client.Guide.faults()));
+			check(faults.isEmpty(), "every page of the guide and the lore has text, and no paragraph runs too long (" + faults + ")");
+			for (String page : new String[]{"Casting", "Defense", "Exploration", "Recipes"}) {
+				context.runOnClient(c -> BookScreen.showGuide(page));
+				shot(context, 3, "guide-" + page.toLowerCase(java.util.Locale.ROOT));
+			}
 			context.runOnClient(c -> BookScreen.showGuide("Materials"));
 			shot(context, 3, "guide-materials");
 			context.runOnClient(c -> BookScreen.showGuide("Getting started"));

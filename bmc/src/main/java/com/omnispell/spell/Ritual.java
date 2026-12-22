@@ -183,7 +183,7 @@ public final class Ritual {
 			return;
 		}
 		if (BUSY.contains(player.getUUID())) {
-			tell(player, false, "The Oracle is still considering your ritual.");
+			tell(player, false, "The Oracle is still busy with your last spell.");
 			return;
 		}
 		if (!KINDS.contains(kind)) {
@@ -250,7 +250,7 @@ public final class Ritual {
 
 		readLocally(spell); // the game's own reading first: what it falls back on
 		BUSY.add(player.getUUID());
-		tell(player, true, "The Oracle considers your ritual...");
+		tell(player, true, "Asking the Oracle...");
 		PlayerStore.syncVitals(player);
 		MinecraftServer server = player.level().getServer();
 		UUID uuid = player.getUUID();
@@ -284,7 +284,7 @@ public final class Ritual {
 			if (!word.type.equals("charge")) counted++;
 			int max = word.type.equals("attribute") ? 2 : 1;
 			if (counts.merge(word.type, 1, Integer::sum) > max) return "Too many " + word.type + " words.";
-			if (word.type.equals("source")) return "Source words have no place in a ritual.";
+			if (word.type.equals("source")) return "Rituals can't use source words.";
 		}
 		if (counted > budget) return "Your wand can only hold spells of " + budget + " words.";
 		return null;

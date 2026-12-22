@@ -80,7 +80,7 @@ public final class AirWalk {
 			}
 			if (Mana.spend(player, ManaPool.PHASE, COST) < COST) {
 				WALKING.remove(id);
-				player.omni$sendOverlayMessage(Component.literal("Your Phase mana is spent. The air gives way."));
+				player.omni$sendOverlayMessage(Component.literal("Out of Phase mana."));
 				continue;
 			}
 			Vec3 motion = player.getDeltaMovement();

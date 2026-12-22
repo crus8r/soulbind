@@ -81,16 +81,16 @@ public class ArcaneWellBlock extends Block {
 			session.pos = pos.immutable();
 			session.bottlePulls = pulls;
 			SESSIONS.put(player.getUUID(), session);
-			begin(server, player, session, "You reach into the well. Wait for the surge...");
+			begin(server, player, session, "Wait for the surge...");
 			return InteractionResult.SUCCESS;
 		}
 		if (now < session.surgeAt) {
-			begin(server, player, session, "Too soon. The essence slips away.");
+			begin(server, player, session, "Too early.");
 			server.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.4f, 1.5f);
 			return InteractionResult.SUCCESS;
 		}
 		if (now > session.surgeAt + WINDOW_TICKS) {
-			begin(server, player, session, "Too late. Wait for the next surge...");
+			begin(server, player, session, "Too late. Wait for the next one...");
 			return InteractionResult.SUCCESS;
 		}
 		caught(server, player, session);
@@ -128,7 +128,7 @@ public class ArcaneWellBlock extends Block {
 			session.bottlePulls = 0;
 			PlayerStore.save(player);
 			PlayerStore.syncVitals(player);
-			String more = data.essence >= cap ? "Your essence is full. Hold a glass bottle to fill it." : "Wait for the next surge...";
+			String more = data.essence >= cap ? "Your essence is full. Use a glass bottle to store more." : "Wait for the next surge...";
 			begin(level, player, session, "Essence " + data.essence + " / " + cap + ". " + more);
 			return;
 		}
@@ -137,7 +137,7 @@ public class ArcaneWellBlock extends Block {
 				: player.getOffhandItem().is(Items.GLASS_BOTTLE) ? InteractionHand.OFF_HAND : null;
 		if (hand == null) {
 			SESSIONS.remove(player.getUUID());
-			player.omni$sendOverlayMessage(Component.literal("Your essence is full. Hold a glass bottle to fill it at the well.").withStyle(ChatFormatting.AQUA));
+			player.omni$sendOverlayMessage(Component.literal("Your essence is full. Use a glass bottle to store more.").withStyle(ChatFormatting.AQUA));
 			return;
 		}
 		session.bottlePulls++;
@@ -150,6 +150,6 @@ public class ArcaneWellBlock extends Block {
 		player.getItemInHand(hand).shrink(1);
 		ItemStack potion = new ItemStack(OmniItems.ARCANE_POTION);
 		if (!player.getInventory().add(potion)) player.drop(potion, false);
-		begin(level, player, session, "An Arcane Potion! Keep going, or walk away.");
+		begin(level, player, session, "Arcane Potion filled.");
 	}
 }

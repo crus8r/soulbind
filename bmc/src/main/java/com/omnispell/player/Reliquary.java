@@ -276,7 +276,7 @@ public final class Reliquary {
 		player.level().playSound(null, player.blockPosition(), SoundEvents.BUNDLE_DROP_CONTENTS, SoundSource.PLAYERS, 1.0f, 0.8f);
 		((net.minecraft.server.level.ServerLevel) player.level()).sendParticles(ParticleTypes.SOUL, player.getX(), player.getY() + 1, player.getZ(), 16, 0.4, 0.5, 0.4, 0.02);
 		int left = USES - empty.getDamageValue();
-		player.omni$sendOverlayMessage(Component.literal("Your Reliquary gives back what it kept. " + (left <= 0 ? "It is spent: mend it with a bundle on an anvil." : left + (left == 1 ? " use" : " uses") + " left."))
+		player.omni$sendOverlayMessage(Component.literal("Your Reliquary gives back what it kept. " + (left <= 0 ? "It is empty. Repair it with a bundle on an anvil." : left + (left == 1 ? " use" : " uses") + " left."))
 				.withStyle(ChatFormatting.LIGHT_PURPLE));
 		sendTarget(player);
 		return empty;

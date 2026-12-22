@@ -15,7 +15,7 @@ import net.minecraft.network.chat.Component;
  * no waypoint wears cannot be chosen); below, the realms it can open onto.
  */
 public class SummonedScreen extends PaperScreen {
-	private static final int PW = 284, COLS = 5, CW = 53, CH = 25;
+	private static final int PW = 304, COLS = 5, CW = 57, CH = 25;
 	private final String where;
 	private final int[] counts = new int[Waypoints.COLORS.length];
 	private final String[] names = new String[Waypoints.COLORS.length];
@@ -24,7 +24,7 @@ public class SummonedScreen extends PaperScreen {
 	private final boolean[] realmOk;
 
 	public SummonedScreen(String json) {
-		super("Where should it go?");
+		super("Travel to");
 		JsonObject o = JsonParser.parseString(json).getAsJsonObject();
 		where = o.get("x").getAsInt() + " " + o.get("y").getAsInt() + " " + o.get("z").getAsInt();
 		JsonArray colours = o.getAsJsonArray("colours");
@@ -78,13 +78,13 @@ public class SummonedScreen extends PaperScreen {
 			g.fill(cx + 2, cy + 11, cx + w - 2, cy + 19, colour);
 			if (hover) {
 				g.omni$outline(cx, cy + 9, w, 12, BookArt.TEXT);
-				tip = Component.literal(names[i] + (counts[i] == 1 ? "" : " (" + counts[i] + " waypoints, one at random)"));
+				tip = Component.literal(names[i] + (counts[i] == 1 ? "" : " (" + counts[i] + " waypoints, picks one at random)"));
 			}
 			hit(cx, cy, w, 21, () -> choose("c", index));
 		}
 		int top = realmTop();
 		g.fill(px + 8, top - 15, px + pw - 8, top - 14, BookArt.LINE);
-		g.omni$text(font, "Open a way to a realm for 20 seconds", px + 10, top - 11, BookArt.DIM, false);
+		g.omni$text(font, "Open a portal for 20 seconds", px + 10, top - 11, BookArt.DIM, false);
 		int bw = (pw - 20 - 4) / 3;
 		for (int i = 0; i < realmNames.length; i++) {
 			int realm = realmIndex[i], bx = px + 10 + (i % 3) * (bw + 2), by = top + (i / 3) * 16;

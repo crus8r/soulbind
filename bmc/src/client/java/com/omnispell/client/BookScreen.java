@@ -374,18 +374,18 @@ public class BookScreen extends Screen {
 			default -> wand(g);
 		}
 
-		// What the game last said: along the foot of the left page and on to the right one, or on a slip when it is longer
+		// What the game last said: along the foot of the left page, on a slip when it is longer than a line
 		boolean waits = ClientState.message.endsWith("..."); // the Oracle is at work: it stays until there is an answer
 		if (!ClientState.message.isEmpty() && ClientState.clientTick - ClientState.messageAtTick < (waits ? 2400 : 160)) {
 			List<FormattedCharSequence> lines = font().split(Component.literal(ClientState.message), pgw);
 			int ink = ClientState.messageOk ? GOOD : BAD;
 			int from = py + ph - 11;
-			if (lines.size() > 2) {
+			if (lines.size() > 1) {
 				from = py + ph - 1 - lines.size() * 10;
 				g.fill(lx0 - 3, from - 4, lx0 + pgw + 3, py + ph, LINE);
 				g.fill(lx0 - 2, from - 3, lx0 + pgw + 2, py + ph - 1, PAGE);
 				for (int i = 0; i < lines.size(); i++) g.omni$text(font(), lines.get(i), lx0, from + i * 10, ink, false);
-			} else for (int i = 0; i < lines.size(); i++) g.omni$text(font(), lines.get(i), i == 0 ? lx0 : rx0, from, ink, false);
+			} else if (!lines.isEmpty()) g.omni$text(font(), lines.get(0), lx0, from, ink, false);
 		}
 
 		if (search.visible) {
@@ -500,7 +500,7 @@ public class BookScreen extends Screen {
 			g.omni$text(font(), word.spelling, lx0, y, typeColor(word.type), false);
 			g.omni$text(font(), fit(word.english, pgw - font().width(word.spelling) - 8), lx0 + font().width(word.spelling) + 6, y, TEXT, false);
 			y += 11;
-			g.omni$text(font(), fit(label(word.type) + (word.category != null ? " · " + word.category : "") + (word.tier != null ? " · power " + word.tier : ""), pgw), lx0, y, DIM, false);
+			g.omni$text(font(), fit(label(word.type) + (word.category != null ? ", " + word.category : "") + (word.tier != null ? ", power " + word.tier : ""), pgw), lx0, y, DIM, false);
 			y += 13;
 			if (word.description != null && !word.description.isBlank()) {
 				g.enableScissor(lx0, y, lx0 + pgw, py + ph - 32);
@@ -519,8 +519,8 @@ public class BookScreen extends Screen {
 				sureWord = false;
 			});
 			if (over(fx, fy, fw, 14)) tooltip = List.of(
-					Component.literal(sureWord ? "Click again to forget " + word.spelling : "Strike " + word.spelling + " from your dictionary"),
-					Component.literal("Spells made with it still work. A scroll can teach it again.").withStyle(net.minecraft.ChatFormatting.GRAY));
+					Component.literal(sureWord ? "Click again to forget " + word.spelling : "Forget " + word.spelling),
+					Component.literal("Spells made with it still work.").withStyle(net.minecraft.ChatFormatting.GRAY));
 		}
 		int total = 0;
 		for (Word word : WordBank.words()) if (!word.excluded) total++;
@@ -560,7 +560,7 @@ public class BookScreen extends Screen {
 	private static List<Component> wordTooltip(Word word) {
 		List<Component> lines = new ArrayList<>();
 		lines.add(Component.literal(word.spelling + " — " + word.english));
-		String info = label(word.type) + (word.category != null ? " · " + word.category : "") + (word.tier != null ? " · power " + word.tier : "");
+		String info = label(word.type) + (word.category != null ? ", " + word.category : "") + (word.tier != null ? ", power " + word.tier : "");
 		lines.add(Component.literal(info).withStyle(net.minecraft.ChatFormatting.GRAY));
 		if (word.description != null && !word.description.isBlank()) lines.add(Component.literal(word.description).withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
 		return lines;
@@ -649,7 +649,7 @@ public class BookScreen extends Screen {
 				tooltip = new ArrayList<>();
 				tooltip.add(Component.literal(type.name));
 				tooltip.add(Component.literal(type.description).withStyle(net.minecraft.ChatFormatting.GRAY));
-				if (!unlocked) tooltip.add(Component.literal("Locked. Find the treatise.").withStyle(net.minecraft.ChatFormatting.RED));
+				if (!unlocked) tooltip.add(Component.literal("Learned from its treatise").withStyle(net.minecraft.ChatFormatting.RED));
 			}
 			i++;
 		}
@@ -664,8 +664,7 @@ public class BookScreen extends Screen {
 		if (over(rx, y, chipW, 14)) {
 			tooltip = new ArrayList<>();
 			tooltip.add(Component.literal("Rituals"));
-			tooltip.add(Component.literal("Two to four parts make one spell. The first part is the spell; each one after adds to it.").withStyle(net.minecraft.ChatFormatting.GRAY));
-			tooltip.add(Component.literal("A part is a set of words, or a spell from your book.").withStyle(net.minecraft.ChatFormatting.GRAY));
+			tooltip.add(Component.literal("Two to four parts make one large spell. The first is the main spell and the others add to it.").withStyle(net.minecraft.ChatFormatting.GRAY));
 		}
 		if (craftType.equals("ritual")) {
 			ritual(g);
@@ -727,7 +726,7 @@ public class BookScreen extends Screen {
 					ax += w + 2;
 				}
 			} else {
-				g.omni$text(font(), "add a part", sx + 24, addY + 3, DIM, false);
+				g.omni$text(font(), "Add a part", sx + 24, addY + 3, DIM, false);
 			}
 		}
 
@@ -739,17 +738,16 @@ public class BookScreen extends Screen {
 		boolean defense = craftType.equals("defense");
 		if (defense) {
 			// Cast on yourself (most defenses) or on others: a wall that drives foes back, a foe locked away, a charm, a friend healed.
-			g.omni$text(font(), "INCANTATION", sx + 4, by + 3, DIM, false);
+			g.omni$text(font(), "Incantation", sx + 4, by + 3, DIM, false);
 			String on = craftOthers ? "on others" : "on self";
 			int ow = font().width(on) + 8;
 			button(g, sx + sw - ow - 2, by + 2, ow, 11, on, true, craftOthers, () -> craftOthers = !craftOthers);
 			if (over(sx + sw - ow - 2, by + 2, ow, 11)) {
 				tooltip = new ArrayList<>();
-				tooltip.add(Component.literal("Cast on: " + (craftOthers ? "others" : "yourself")));
-				tooltip.add(Component.literal("On others, the spell is shaped for them: a wall that pushes foes back, a charm, a friend healed.").withStyle(net.minecraft.ChatFormatting.GRAY));
+				tooltip.add(Component.literal(craftOthers ? "Cast on friends or foes" : "Cast on yourself"));
 			}
 		} else {
-			centered(g, "INCANTATION", sx + sw / 2, by + 3, DIM);
+			centered(g, "Incantation", sx + sw / 2, by + 3, DIM);
 		}
 		String name = chosen.isEmpty() ? "…" : Spell.incantation(chosen);
 		centered(g, fit(name, sw - 6), sx + sw / 2, by + 16, ACCENT);
@@ -760,7 +758,7 @@ public class BookScreen extends Screen {
 		int counted = 0;
 		for (String id : chosen) if (!id.startsWith("charge:")) counted++;
 		g.omni$text(font(), counted + " / " + ClientState.maxWords + " words", sx, by + 36, counted > ClientState.maxWords ? BAD : DIM, false);
-		button(g, sx + 62, by + 33, sw - 62, 16, "CRAFT  ✦ " + cost, ready, false, () -> {
+		button(g, sx + 62, by + 33, sw - 62, 16, "Craft  ✦ " + cost, ready, false, () -> {
 			ClientPlayNetworking.send(new OmniNet.CraftSpell(craftType, String.join(",", chosen), defense && craftOthers ? "others" : ""));
 			ClientState.say(true, "...");
 		});
@@ -801,7 +799,7 @@ public class BookScreen extends Screen {
 			g.omni$text(font(), fit(word.shortName(), cw - font().width(word.spelling) - 12), cx + font().width(word.spelling) + 5, cy, suits ? DIM : FAINT, false);
 			if (hover) {
 				tooltip = wordTooltip(word);
-				if (!suits) tooltip.add(Component.literal("Unusual for this kind of spell.").withStyle(net.minecraft.ChatFormatting.GOLD));
+				if (!suits) tooltip.add(Component.literal("Unusual for this kind of spell").withStyle(net.minecraft.ChatFormatting.GOLD));
 			}
 			hit(cx - 2, cy - 1, cw - 2, rh, () -> {
 				slotWords.set(activeSlot, word.id);
@@ -815,7 +813,7 @@ public class BookScreen extends Screen {
 				search.setValue("");
 			});
 		}
-		if (list.isEmpty()) centered(g, query.isEmpty() ? "No " + wordType + " words left to use." : "No match.", lx + lw / 2, top + 30, DIM);
+		if (list.isEmpty()) centered(g, query.isEmpty() ? "No " + wordType + " words left." : "No match.", lx + lw / 2, top + 30, DIM);
 	}
 
 	private static boolean inBook(Spell spell) {
@@ -857,12 +855,12 @@ public class BookScreen extends Screen {
 			if (over(bx, py + 47, kw, 14)) {
 				tooltip = new ArrayList<>();
 				tooltip.add(Component.literal(switch (kind) {
-					case "attack" -> "Attack rituals: storms, meteors, black holes, armies. They scar the land they strike.";
-					case "defense" -> "Defense rituals: armor of light for you and your friends, sanctuaries, wards, guardians.";
-					case "conjuration" -> "Conjuration rituals: armies, titans, keeps and towers that stand 5 to 20 minutes.";
-					default -> "Exploration rituals: houses, towers, bridges, tunnels and groves that stay for good.";
+					case "attack" -> "Storms, meteors and black holes. They damage the land.";
+					case "defense" -> "Armor of light, sanctuaries and guardians";
+					case "conjuration" -> "Armies and keeps that stand 5 to 20 minutes";
+					default -> "Houses, towers, bridges and tunnels that stay for good";
 				}));
-				if (!known) tooltip.add(Component.literal("Locked. Find the treatise.").withStyle(net.minecraft.ChatFormatting.RED));
+				if (!known) tooltip.add(Component.literal("Learned from its treatise").withStyle(net.minecraft.ChatFormatting.RED));
 			}
 		}
 		// the parts
@@ -901,12 +899,12 @@ public class BookScreen extends Screen {
 				rSub = "base";
 				listScroll = 0;
 			});
-			g.omni$text(font(), "add a part", sx + 24, addY + 3, DIM, false);
+			g.omni$text(font(), "Add a part", sx + 24, addY + 3, DIM, false);
 		}
 		// the name, the cost and the craft button
 		int by = py + ph - 62;
 		inset(g, sx, by, sx + sw, by + 30);
-		centered(g, "RITUAL", sx + sw / 2, by + 3, DIM);
+		centered(g, "Ritual", sx + sw / 2, by + 3, DIM);
 		List<String> names = new ArrayList<>();
 		boolean ready = rparts.size() >= 2 && ClientState.spellTypes.contains(ritualKind);
 		for (RPart part : rparts) {
@@ -916,7 +914,7 @@ public class BookScreen extends Screen {
 		centered(g, fit(names.isEmpty() ? "…" : String.join(" · ", names), sw - 6), sx + sw / 2, by + 16, ACCENT);
 		int cost = com.omnispell.spell.Ritual.essence(rparts.size());
 		g.omni$text(font(), (rparts.size() * 3) + "s channel", sx, by + 36, DIM, false);
-		button(g, sx + 62, by + 33, sw - 62, 16, "CRAFT  ✦ " + cost, ready, false, () -> {
+		button(g, sx + 62, by + 33, sw - 62, 16, "Craft  ✦ " + cost, ready, false, () -> {
 			List<String> lines = new ArrayList<>();
 			for (RPart part : rparts) lines.add(part.book != null ? "@" + part.book : String.join(",", part.ids()));
 			ClientPlayNetworking.send(new OmniNet.CraftSpell("ritual:" + ritualKind, String.join("\n", lines), ""));
@@ -924,9 +922,7 @@ public class BookScreen extends Screen {
 		});
 		if (over(sx + 62, by + 33, sw - 62, 16)) {
 			tooltip = new ArrayList<>();
-			tooltip.add(Component.literal("Craft a ritual of " + rparts.size() + " parts for " + cost + " essence"));
-			tooltip.add(Component.literal("Channelled for " + rparts.size() * 3 + " seconds. It takes a large share of one reserve and has a cooldown of minutes.").withStyle(net.minecraft.ChatFormatting.GRAY));
-			tooltip.add(Component.literal("Each part after the first counts for less.").withStyle(net.minecraft.ChatFormatting.GRAY));
+			tooltip.add(Component.literal("Costs " + cost + " essence"));
 		}
 
 		// the right column: what the part in hand is made of
@@ -934,7 +930,7 @@ public class BookScreen extends Screen {
 		int lx = rx0, lw = pgw, listTop = py + 82, bottom = py + ph - 15;
 		String query = search.getValue().trim().toLowerCase();
 		if (part.bookMode) {
-			g.omni$text(font(), "Part " + (rActive + 1) + " · your book", lx, py + 51, GOLD, false);
+			g.omni$text(font(), "Part " + (rActive + 1) + ": your book", lx, py + 51, GOLD, false);
 			// the folders: the main list, the first few, and + for the rest
 			List<String> folders = new ArrayList<>();
 			folders.add(null);
@@ -1016,7 +1012,7 @@ public class BookScreen extends Screen {
 			return;
 		}
 		// words: a tab for each slot, showing what is chosen
-		g.omni$text(font(), fit("Part " + (rActive + 1) + " · " + label(rSub), lw - 74), lx, py + 51, typeColor(rSub), false);
+		g.omni$text(font(), fit("Part " + (rActive + 1) + ": " + label(rSub), lw - 74), lx, py + 51, typeColor(rSub), false);
 		int tw = lw / PART_SLOTS.length;
 		for (int t = 0; t < PART_SLOTS.length; t++) {
 			String type = PART_SLOTS[t];
@@ -1105,7 +1101,7 @@ public class BookScreen extends Screen {
 
 	private void pending(GuiGraphics g) {
 		Spell spell = ClientState.pending;
-		g.omni$text(font(), "A NEW SPELL", lx0, py + 34, DIM, false);
+		g.omni$text(font(), "New spell", lx0, py + 34, DIM, false);
 		spellHead(g, spell, lx0, py + 48, pgw, pgw);
 		int bw = (pgw - 4) / 2, by = py + ph - 36;
 		button(g, lx0, by, bw, 18, "Save", true, true, () -> send("save", ""));
@@ -1118,25 +1114,25 @@ public class BookScreen extends Screen {
 	private int spellHead(GuiGraphics g, Spell spell, int x, int y, int w, int nameW) {
 		g.omni$text(font(), fit(spell.nickname == null || spell.nickname.isBlank() ? spell.name : spell.nickname + "  (" + spell.name + ")", nameW), x, y, tierInk(spell.tier), false);
 		y += 13;
-		String typeName = spell.isRitual() ? "Ritual · " + com.omnispell.spell.Ritual.kindName(com.omnispell.spell.Ritual.kind(spell))
+		String typeName = spell.isRitual() ? "Ritual, " + com.omnispell.spell.Ritual.kindName(com.omnispell.spell.Ritual.kind(spell))
 				: WordBank.spellType(spell.type) == null ? spell.type : WordBank.spellType(spell.type).name.replace(" Spells", "");
-		String line = "Tier " + spell.tier + " · " + typeName + (spell.school == null || spell.school.isBlank() || spell.isExploration() ? "" : " · " + spell.school);
+		String line = "Tier " + spell.tier + " " + typeName + (spell.school == null || spell.school.isBlank() || spell.isExploration() ? "" : ", " + spell.school);
 		g.omni$text(font(), fit(line, w), x, y, DIM, false);
 		y += 12;
 		if (spell.forbidden()) {
-			g.omni$text(font(), fit("Forbidden: each cast corrupts you.", w), x, y, VIOLET, false);
+			g.omni$text(font(), fit("Forbidden: casting it corrupts you.", w), x, y, VIOLET, false);
 			y += 11;
 		}
 		if (spell.offline) {
-			g.omni$text(font(), fit("Unstable: crafted without the Oracle.", w), x, y, GOLD, false);
+			g.omni$text(font(), fit("Made without the Oracle.", w), x, y, GOLD, false);
 			y += 11;
 		}
 		if (spell.legacy()) {
-			g.omni$text(font(), fit("Legacy spell. It cannot be remade.", w), x, y, BAD, false);
+			g.omni$text(font(), fit("Legacy spell. It can't be made again.", w), x, y, BAD, false);
 			y += 11;
 		}
 		if (spell.fizzle) {
-			g.omni$text(font(), fit("These words refuse each other.", w), x, y, BAD, false);
+			g.omni$text(font(), fit("These words don't work together.", w), x, y, BAD, false);
 			y += 11;
 		}
 		return y;
@@ -1147,7 +1143,7 @@ public class BookScreen extends Screen {
 		g.enableScissor(x - 2, y, x + w + 2, maxY);
 		int ty = y + 2 - detailScroll * 10;
 		ty = wrapped(g, spell.shown(), x, ty, w, TEXT);
-		if (spell.effect != null && !spell.effect.isBlank()) ty = wrapped(g, spell.effect, x, ty + 4, w, 0xFF4A5A78);
+		if (!spell.shownEffect().isBlank()) ty = wrapped(g, spell.shownEffect(), x, ty + 4, w, 0xFF4A5A78);
 		StringBuilder words = new StringBuilder();
 		if (spell.isRitual() && spell.parts != null) {
 			for (int n = 0; n < spell.parts.size(); n++) {
@@ -1215,7 +1211,7 @@ public class BookScreen extends Screen {
 		button(g, x, y2, 76, 12, "Show in main", true, folder.shown, () -> send("folder_toggle", folder.name));
 		if (over(x, y2, 76, 12)) {
 			tooltip = new ArrayList<>();
-			tooltip.add(Component.literal(folder.shown ? "Its spells also show in the main list" : "Its spells show only here"));
+			tooltip.add(Component.literal(folder.shown ? "On: its spells also show in the main list" : "Off: its spells show only here"));
 		}
 		button(g, x + 78, y2, 46, 12, "Rename", !archive, false, () -> {
 			renaming = true;
@@ -1277,7 +1273,7 @@ public class BookScreen extends Screen {
 		folderBar(g, lx, bottom + 1, lw, viewing);
 		int rows = (bottom - top) / rh;
 		listScroll = Math.max(0, Math.min(listScroll, Math.max(0, spells.size() - rows)));
-		if (spells.isEmpty()) g.omni$text(font(), viewFolder == null ? "No spells yet." : "Empty. Use Move on a spell.", lx + 6, top + 4, DIM, false);
+		if (spells.isEmpty()) g.omni$text(font(), viewFolder == null ? "No spells yet." : "Empty", lx + 6, top + 4, DIM, false);
 		Spell selected = null;
 		for (Spell spell : spells) if (spell.id.equals(selectedSpell)) selected = spell;
 		if (selected == null && !spells.isEmpty()) {
@@ -1298,7 +1294,7 @@ public class BookScreen extends Screen {
 				if (over(lx + lw - 8, cy, 8, 9)) {
 					tooltip = new ArrayList<>();
 					tooltip.add(Component.literal("Legacy spell").withStyle(net.minecraft.ChatFormatting.RED));
-					tooltip.add(Component.literal("Made by the old Oracle. It cannot be remade.").withStyle(net.minecraft.ChatFormatting.GRAY));
+					tooltip.add(Component.literal("It can't be made again.").withStyle(net.minecraft.ChatFormatting.GRAY));
 				}
 			}
 			hit(lx, cy - 1, lw, rh, () -> {
@@ -1347,8 +1343,7 @@ public class BookScreen extends Screen {
 			});
 			if (!moving && !places.isEmpty() && over(mx, my, 40, 15)) {
 				tooltip = new ArrayList<>();
-				tooltip.add(Component.literal("Now in: " + (shown.folder == null ? "main list" : shown.folder)));
-				tooltip.add(Component.literal(places.size() == 1 ? "Click to move to: " + (places.get(0).isEmpty() ? "main list" : places.get(0)) : "Click to choose where it goes").withStyle(net.minecraft.ChatFormatting.GRAY));
+				tooltip.add(Component.literal(places.size() == 1 ? "Move to " + (places.get(0).isEmpty() ? "the main list" : places.get(0)) : "Move to another folder"));
 			}
 			if (moving) {
 				moveMenu = () -> {
@@ -1377,8 +1372,7 @@ public class BookScreen extends Screen {
 			});
 			if (shown.legacy() && over(dx + dw - 44, by, 44, 15)) {
 				tooltip = new ArrayList<>();
-				tooltip.add(Component.literal(confirm ? "Click again to forget it for good" : "A legacy spell: once forgotten it cannot be remade").withStyle(net.minecraft.ChatFormatting.RED));
-				tooltip.add(Component.literal("Its words can then be crafted again by the new Oracle.").withStyle(net.minecraft.ChatFormatting.GRAY));
+				tooltip.add(Component.literal(confirm ? "Click again to forget it for good" : "A legacy spell can't be made again").withStyle(net.minecraft.ChatFormatting.RED));
 			}
 		}
 
@@ -1399,7 +1393,7 @@ public class BookScreen extends Screen {
 	}
 
 	private static String onOff(boolean on) {
-		return on ? "on" : "off";
+		return on ? "On" : "Off";
 	}
 
 	/** The wand in hand with its five spells and their keys, and on the facing page your options and your costume. */
@@ -1421,7 +1415,7 @@ public class BookScreen extends Screen {
 			}
 			g.omni$text(font(), fit(wand.getHoverName().getString(), pgw - 42), lx0 + 42, y + 3, STRONG, false);
 			g.omni$text(font(), fit(com.omnispell.item.WandParts.core(WandItem.core(wand)).label + " core", pgw - 42), lx0 + 42, y + 14, DIM, false);
-			g.omni$text(font(), "up to " + ClientState.maxWords + " words", lx0 + 42, y + 25, DIM, false);
+			g.omni$text(font(), "Up to " + ClientState.maxWords + " words", lx0 + 42, y + 25, DIM, false);
 		}
 		y += 41;
 		int kw = 58;
@@ -1436,15 +1430,15 @@ public class BookScreen extends Screen {
 			if (spell != null && over(lx0, ry, pgw - kw - 3, 16)) {
 				tooltip = new ArrayList<>();
 				tooltip.add(Component.literal(spell.label()));
-				tooltip.add(Component.literal("Click to select · Right-click to clear").withStyle(net.minecraft.ChatFormatting.GRAY));
+				tooltip.add(Component.literal("Click to select, right-click to clear").withStyle(net.minecraft.ChatFormatting.GRAY));
 			}
 			// The key for this slot: click, then press the key you want.
 			boolean waiting = capturing == s;
-			button(g, lx0 + pgw - kw, ry + 1, kw, 14, waiting ? "press a key" : OmnispellClient.CAST[s].getTranslatedKeyMessage().getString(), true, waiting, () -> capturing = waiting ? -1 : slot);
+			button(g, lx0 + pgw - kw, ry + 1, kw, 14, waiting ? "Press a key" : OmnispellClient.CAST[s].getTranslatedKeyMessage().getString(), true, waiting, () -> capturing = waiting ? -1 : slot);
 			if (!waiting && over(lx0 + pgw - kw, ry + 1, kw, 14)) {
 				tooltip = new ArrayList<>();
-				tooltip.add(Component.literal("Click, then press the key for spell " + (slot + 1)));
-				tooltip.add(Component.literal("Escape cancels. Delete clears the key.").withStyle(net.minecraft.ChatFormatting.GRAY));
+				tooltip.add(Component.literal("Click, then press a key"));
+				tooltip.add(Component.literal("Escape cancels, Delete clears it").withStyle(net.minecraft.ChatFormatting.GRAY));
 			}
 		}
 
@@ -1453,36 +1447,34 @@ public class BookScreen extends Screen {
 		oy = option(g, oy, "Double-tap to cast", onOff(settings.doubleTap), settings.doubleTap, () -> {
 			settings.doubleTap = !settings.doubleTap;
 			ClientSettings.save();
-		}, "On: the first press of a spell key shows the spell, the second casts it.", "Off: one press casts.");
+		}, "On: press a spell key twice to cast. Off: once.");
 		oy = option(g, oy, "Coordinates", onOff(settings.showCoords), settings.showCoords, () -> {
 			settings.showCoords = !settings.showCoords;
 			ClientSettings.save();
 		});
-		oy = option(g, oy, "Dark sight", settings.darkSight <= 0 ? "off" : settings.darkSight < 0.45f ? "low" : "high", settings.darkSight > 0, () -> {
+		oy = option(g, oy, "Dark sight", settings.darkSight <= 0 ? "Off" : settings.darkSight < 0.45f ? "Low" : "High", settings.darkSight > 0, () -> {
 			settings.darkSight = settings.darkSight <= 0 ? 0.3f : settings.darkSight < 0.45f ? 0.6f : 0f;
 			ClientSettings.save();
-		}, "How much you can see in the dark");
+		}, "Lets you see in the dark");
 		oy = option(g, oy, "Wand sprint", onOff(ClientState.wandSprint), ClientState.wandSprint, () -> {
 			ClientState.wandSprint = !ClientState.wandSprint;
 			send("wand_sprint", ClientState.wandSprint ? "on" : "off");
-		}, "On: sprinting with a wand in hand is a third faster and spends Phase mana.");
+		}, "Sprint a third faster with a wand in hand, for Phase mana");
 		// What a Dragon Egg wand can do, once you have one.
 		if (ClientState.hasEggWand()) {
 			oy = option(g, oy, "Egg waypoint", onOff(ClientState.waypointSummon), ClientState.waypointSummon, () -> {
 			ClientState.waypointSummon = !ClientState.waypointSummon;
 			send("waypoint_summon", ClientState.waypointSummon ? "on" : "off");
-		}, "On: sneak and use a Dragon Egg wand on a block to summon a waypoint (" + (int) com.omnispell.waypoint.Summoning.COST + " Phase).");
+		}, "Sneak and right-click a block to summon a waypoint (" + (int) com.omnispell.waypoint.Summoning.COST + " Phase)");
 			oy = option(g, oy, "Egg bite", onOff(settings.eggDig), settings.eggDig, () -> {
 				settings.eggDig = !settings.eggDig;
 				ClientSettings.save();
-			}, "On: sneak and double-click with a Dragon Egg wand to bite through the plain blocks where you look (" + com.omnispell.spell.DragonEgg.DIG_COST + " Phase).",
-					"Ores and special blocks stay. A sneaking click then waits a moment to see if a second follows.");
+			}, "Sneak and double-click to dig out the plain blocks where you look (" + com.omnispell.spell.DragonEgg.DIG_COST + " Phase)");
 			oy = option(g, oy, "Egg blink", onOff(settings.eggBlink), settings.eggBlink, () -> {
 				settings.eggBlink = !settings.eggBlink;
 				ClientSettings.save();
-			}, "On: right-click with a Dragon Egg wand to blink up to " + (int) com.omnispell.spell.DragonEgg.BLINK_REACH + " blocks where you look ("
-					+ com.omnispell.spell.DragonEgg.BLINK_COST + " Phase, " + com.omnispell.spell.DragonEgg.BLINK_COOLDOWN / 20 + "s to recharge).",
-					"Holding right-click still raises the ward.");
+			}, "Right-click to blink up to " + (int) com.omnispell.spell.DragonEgg.BLINK_REACH + " blocks where you look ("
+					+ com.omnispell.spell.DragonEgg.BLINK_COST + " Phase, " + com.omnispell.spell.DragonEgg.BLINK_COOLDOWN / 20 + "s to recharge)");
 		}
 
 		// The costume an amulet gives, part by part: a part switched off lies flat, and the armor worn there shows over it.
@@ -1490,7 +1482,7 @@ public class BookScreen extends Screen {
 		if (costume == null) return;
 		int off = com.omnispell.costume.Costumes.off(minecraft.player);
 		oy += 5;
-		g.omni$text(font(), "COSTUME", rx0, oy, DIM, false);
+		g.omni$text(font(), "Costume", rx0, oy, DIM, false);
 		oy += 11;
 		var character = com.omnispell.costume.Costumes.character(costume);
 		boolean holds = character != null && character.blade() != null; // Exodus holds things as they are: nothing to switch
@@ -1499,7 +1491,7 @@ public class BookScreen extends Screen {
 			String part = com.omnispell.costume.Costumes.PARTS[i];
 			boolean on = (off & 1 << i) == 0;
 			oy = option(g, oy, names[i], onOff(on), on, () -> send("costume_part", part),
-					i == 4 ? "Off: what you hold looks like itself." : i == 0 ? "Off: a helmet or hat shows here." : i == 1 ? "Off: flat." : "Off: flat, with your armor over it.");
+					i == 4 ? "Off: what you hold looks like itself" : i == 1 ? "Off: flat" : "Off: your armor shows here");
 		}
 	}
 
@@ -1525,7 +1517,8 @@ public class BookScreen extends Screen {
 	}
 
 	private void guide(GuiGraphics g, Map<String, List<String>> sections, boolean lore) {
-		String current = lore ? loreSection : guideSection;
+		String picked = lore ? loreSection : guideSection;
+		String current = sections.containsKey(picked) ? picked : lore ? "Enchantments" : "Getting started";
 		int lx = lx0, top = py + 32, lw = pgw;
 		int bottom = py + ph - 16;
 		int rows = Math.max(1, (bottom - top) / 12);
@@ -1534,18 +1527,21 @@ public class BookScreen extends Screen {
 		for (int i = 0; i < rows && sectionScroll + i < names.size(); i++) {
 			String name = names.get(sectionScroll + i);
 			int ry = top + i * 12;
-			boolean on = name.equals(current), hover = over(lx, ry - 2, lw, 12);
-			if (on || hover) slab(g, lx, ry - 2, lx + lw, ry + 10, on);
-			ink(g, fit(name, lw - 8), lx + 4, ry, TEXT, on);
-			hit(lx, ry - 2, lw, 12, () -> {
+			if (name.startsWith(Guide.GROUP)) { // the title of the pages under it
+				g.omni$text(font(), name.substring(1), lx, ry, ACCENT, false);
+				continue;
+			}
+			boolean on = name.equals(current), hover = over(lx, ry - 2, lw - 6, 12);
+			int in = lore ? 4 : 10;
+			if (on || hover) slab(g, lx + in - 4, ry - 2, lx + lw - 6, ry + 10, on);
+			ink(g, fit(name, lw - in - 10), lx + in, ry, name.equals(Guide.LEDGER) ? BAD : TEXT, on);
+			hit(lx, ry - 2, lw - 6, 12, () -> {
 				if (lore) loreSection = name;
 				else guideSection = name;
 				detailScroll = 0;
 			});
 		}
-		// more above or below: a mark, and the mouse wheel over the list moves it
-		if (sectionScroll > 0) g.omni$text(font(), "▲", lx + lw - 8, top - 1, DIM, false);
-		if (sectionScroll + rows < names.size()) g.omni$text(font(), "▼", lx + lw - 8, top + rows * 12 - 11, DIM, false);
+		thumb(g, lx + lw - 1, top - 2, bottom, sectionScroll, names.size() - rows, rows, names.size());
 		int dx = rx0, dw = pgw;
 		List<String> paragraphs = sections.getOrDefault(current, List.of());
 		g.enableScissor(dx - 2, top - 2, dx + dw + 2, bottom);
@@ -1555,11 +1551,13 @@ public class BookScreen extends Screen {
 				y = wrapped(g, p.substring(1), dx, y, dw, BAD) + 3;
 				continue;
 			}
-			boolean heading = p.equals(p.toUpperCase()) && p.length() < 24;
-			int lines = paragraphLines.computeIfAbsent(p, t -> font().split(Component.literal(t), dw).size());
+			boolean heading = p.startsWith(Guide.HEADING);
+			String text = heading ? p.substring(1) : p;
+			if (heading && y > top - detailScroll * 10) y += 4; // a little air above a heading
+			int lines = paragraphLines.computeIfAbsent(text, t -> font().split(Component.literal(t), dw).size());
 			if (y + lines * 10 < top || y > bottom) y += lines * 10; // off the page
-			else y = wrapped(g, p, dx, y, dw, heading ? ACCENT : TEXT);
-			y += heading ? 3 : 5;
+			else y = wrapped(g, text, dx, y, dw, heading ? ACCENT : TEXT);
+			y += heading ? 2 : 4;
 		}
 		g.disableScissor();
 		scrolled(g, y + detailScroll * 10 - top, dx + dw + 4, top, bottom);
@@ -1567,54 +1565,46 @@ public class BookScreen extends Screen {
 
 	// ------------------------------------------------------------------ bosses
 
+	private static final java.util.Map<String, ItemStack> FOE_ITEMS = java.util.Map.of(
+			"razza", new ItemStack(net.minecraft.world.item.Items.CRYING_OBSIDIAN), "ender_dragon", new ItemStack(net.minecraft.world.item.Items.DRAGON_HEAD),
+			"wither", new ItemStack(net.minecraft.world.item.Items.WITHER_SKELETON_SKULL), "warden", new ItemStack(net.minecraft.world.item.Items.SCULK_SHRIEKER));
+
+	/** One boss: its item in a slot, its name, a line under it, and a tick once it is beaten. */
+	private void foe(GuiGraphics g, int x, int y, int w, ItemStack item, String name, String line, boolean done) {
+		inset(g, x, y, x + 18, y + 18);
+		g.renderItem(item, x + 1, y + 1);
+		int room = w - 24 - (done ? 12 : 0);
+		g.omni$text(font(), fit(name, room), x + 24, line.isEmpty() ? y + 5 : y, done ? STRONG : TEXT, false);
+		if (!line.isEmpty()) g.omni$text(font(), fit(line, room), x + 24, y + 10, DIM, false);
+		if (done) g.omni$text(font(), "✔", x + w - 9, y + 5, GOOD, false);
+	}
+
 	private void bosses(GuiGraphics g) {
 		int x = lx0, w = pgw, y = py + 32;
+		java.util.Set<String> beaten = new java.util.HashSet<>(ClientState.bosses);
+		boolean dragon = beaten.contains("ender_dragon"), razza = beaten.contains("razza");
+		foe(g, x, y, w, FOE_ITEMS.get("razza"), "Razza", razza ? "" : dragon ? "Use a wand on the dragon egg" : "After the Ender Dragon", razza);
+		y += 24;
+		foe(g, x, y, w, FOE_ITEMS.get("ender_dragon"), "Ender Dragon", "", dragon);
+		y += 24;
+		foe(g, x, y, w, FOE_ITEMS.get("wither"), "Wither", "", beaten.contains("wither"));
+		y += 24;
+		foe(g, x, y, w, FOE_ITEMS.get("warden"), "Warden", "", beaten.contains("warden"));
 
-		// Razza stands apart, at the top of the left page; the great foes under him.
-		boolean razza = ClientState.bosses.contains("razza");
-		inset(g, x, y, x + w, y + 30);
-		g.omni$outline(x, y, w, 30, razza ? GOLD : VIOLET);
-		g.omni$text(font(), razza ? "✔" : "?", x + 6, y + 11, razza ? GOLD : VIOLET, false);
-		g.omni$text(font(), "Razza, the Unbound", x + 20, y + 5, razza ? GOLD : VIOLET, false);
-		g.omni$text(font(), fit(razza ? "The seals are broken." : ClientState.bosses.contains("ender_dragon")
-				? "Take a wand to the dragon's egg." : "Not until the dragon falls.", w - 26), x + 20, y + 17, DIM, false);
-		y += 40;
-
-		g.omni$text(font(), "GREAT FOES", x, y, DIM, false);
-		y += 12;
-		String[][] known = {
-				{"wither", "The Wither", "Guards a word of ruin."},
-				{"warden", "The Warden", "Guards a word of the unseen."},
-				{"ender_dragon", "The Ender Dragon", "Guards one of the rarest."},
-		};
-		for (String[] foe : known) {
-			boolean done = ClientState.bosses.contains(foe[0]);
-			inset(g, x, y, x + w, y + 21);
-			if (done) g.omni$text(font(), "✔", x + 5, y + 6, GOOD, false);
-			int tx = done ? x + 16 : x + 6;
-			g.omni$text(font(), foe[1], tx, y + 2, done ? STRONG : TEXT, false);
-			g.omni$text(font(), fit(foe[2], w - 10), tx, y + 11, DIM, false);
-			y += 23;
-		}
-
-		// The lairs, down the right page
+		// The lairs, down the right page: each is known by its door until its boss has been beaten
 		x = rx0;
 		int top = py + 32, bottom = py + ph - 15;
-		g.omni$text(font(), "LAIRS", x, top, DIM, false);
-		g.enableScissor(x - 2, top + 11, x + w + 2, bottom);
-		y = top + 12 - detailScroll * 10;
+		g.enableScissor(x - 2, top - 1, x + w + 2, bottom);
+		y = top - detailScroll * 10;
 		for (com.omnispell.boss.BossDef def : com.omnispell.boss.BossDef.ALL.values()) {
 			if (def.tier >= 7) continue;
-			boolean done = ClientState.bosses.contains(def.id);
-			inset(g, x, y, x + w, y + 21);
-			if (done) g.omni$text(font(), "✔", x + 5, y + 6, GOOD, false);
-			int tx = done ? x + 16 : x + 6;
-			g.omni$text(font(), fit(done ? def.name : "Unknown", w - 20), tx, y + 2, done ? STRONG : DIM, false);
-			g.omni$text(font(), fit(com.omnispell.boss.BossDef.TIER_NAMES[def.tier] + " door" + (done ? " · " + def.lesson : ""), w - 20), tx, y + 11, done ? DIM : FAINT, false);
-			y += 23;
+			boolean done = beaten.contains(def.id);
+			String door = com.omnispell.boss.BossDef.TIER_NAMES[def.tier] + " door";
+			foe(g, x, y, w, new ItemStack(com.omnispell.boss.BossDef.door(def.tier)), done ? def.name : door, done ? "Weak to " + def.weakness : "", done);
+			y += 24;
 		}
 		g.disableScissor();
-		scrolled(g, y + detailScroll * 10 - top - 11, x + w + 4, top + 11, bottom);
+		scrolled(g, y + detailScroll * 10 - top, x + w + 4, top, bottom);
 	}
 
 	// ------------------------------------------------------------------ input

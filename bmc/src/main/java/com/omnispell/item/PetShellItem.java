@@ -68,7 +68,7 @@ public class PetShellItem extends Item {
 			return InteractionResult.SUCCESS;
 		}
 		if (!(entity instanceof LivingEntity living) || !living.isAlive() || !tamedBy(player, entity)) {
-			player.omni$sendOverlayMessage(Component.literal(com.omnispell.familiar.Familiars.isFamiliar(entity) ? "A familiar goes in its own pocket, not a shell." : "The shell only takes an animal you have tamed."));
+			player.omni$sendOverlayMessage(Component.literal(com.omnispell.familiar.Familiars.isFamiliar(entity) ? "Familiars go in your pocket, not a shell." : "The shell only takes an animal you have tamed."));
 			return InteractionResult.SUCCESS;
 		}
 		ServerLevel level = ((net.minecraft.server.level.ServerLevel) player.level());
@@ -116,7 +116,7 @@ public class PetShellItem extends Item {
 			return InteractionResult.SUCCESS;
 		}
 		if (level.getEntity(entity.getUUID()) != null) {
-			player.omni$sendOverlayMessage(Component.literal("It is already out in the world."));
+			player.omni$sendOverlayMessage(Component.literal("It is already out."));
 			return InteractionResult.SUCCESS;
 		}
 		entity.omni$snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, player.getYRot(), 0f);

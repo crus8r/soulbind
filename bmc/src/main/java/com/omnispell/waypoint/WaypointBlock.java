@@ -67,7 +67,7 @@ public class WaypointBlock extends Block {
 		if (!(user instanceof ServerPlayer player) || !(level instanceof ServerLevel server)) return InteractionResult.SUCCESS;
 		String pairId = Waypoints.pairAt(server, pos);
 		if (pairId == null) {
-			player.omni$sendOverlayMessage(Component.literal("This waypoint has lost its bond. Break it and place it again."));
+			player.omni$sendOverlayMessage(Component.literal("This waypoint lost its pair. Break it and place it again."));
 			return InteractionResult.SUCCESS;
 		}
 		Waypoints.Pair pair = Waypoints.pair(server.getServer(), pairId);
@@ -82,7 +82,7 @@ public class WaypointBlock extends Block {
 		}
 		ServerLevel target = Waypoints.levelOf(server.getServer(), other);
 		if (target == null) {
-			player.omni$sendOverlayMessage(Component.literal("Its partner is somewhere that no longer exists."));
+			player.omni$sendOverlayMessage(Component.literal("Its partner is in a realm that no longer exists."));
 			return InteractionResult.SUCCESS;
 		}
 		BlockPos to = other.pos();

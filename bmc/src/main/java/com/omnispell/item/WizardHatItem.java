@@ -159,6 +159,6 @@ public class WizardHatItem extends net.minecraft.world.item.ArmorItem {
 			}
 			lines.accept(Component.literal("  " + stack.getCount() + " x ").append(stack.getHoverName()).withStyle(ChatFormatting.GRAY));
 		}
-		lines.accept(Component.literal("Kept when you die. Never wears out. Guards nothing.").withStyle(ChatFormatting.DARK_GRAY));
+		lines.accept(Component.literal("Kept when you die").withStyle(ChatFormatting.DARK_GRAY));
 	}
 }

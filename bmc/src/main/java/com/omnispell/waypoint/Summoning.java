@@ -128,7 +128,7 @@ public final class Summoning {
 		data.summonReady = now + COOLDOWN_TICKS;
 		level.sendParticles(ParticleTypes.REVERSE_PORTAL, at.getX() + 0.5, at.getY() + 0.8, at.getZ() + 0.5, 40, 0.3, 0.5, 0.3, 0.05);
 		level.playSound(null, at, SoundEvents.END_PORTAL_FRAME_FILL, SoundSource.PLAYERS, 0.9f, 1.3f);
-		player.omni$sendOverlayMessage(Component.literal("Waypoint summoned. Use it to choose where it goes.").withStyle(ChatFormatting.LIGHT_PURPLE));
+		player.omni$sendOverlayMessage(Component.literal("Use the waypoint to choose where it goes.").withStyle(ChatFormatting.LIGHT_PURPLE));
 		PlayerStore.syncVitals(player);
 	}
 
@@ -168,7 +168,7 @@ public final class Summoning {
 		if (mine) {
 			data.summoned = null;
 			refund(player, data);
-			player.omni$sendOverlayMessage(Component.literal("Waypoint taken back. Its Phase mana is returned.").withStyle(ChatFormatting.LIGHT_PURPLE));
+			player.omni$sendOverlayMessage(Component.literal("Waypoint taken back.").withStyle(ChatFormatting.LIGHT_PURPLE));
 			PlayerStore.syncVitals(player);
 		}
 	}

@@ -77,7 +77,7 @@ public final class SpellCrafting {
 		if (creative) budget = 7;
 		int counted = 0;
 		for (String id : wordIds) if (!id.startsWith("charge:")) counted++; // a charge shapes a spell without taking one of the wand's word places
-		if (counted > budget) return "Your wand can only hold spells of " + budget + " words. A better core allows more.";
+		if (counted > budget) return "Your wand can only hold spells of " + budget + " words.";
 
 		Map<String, Integer> counts = new HashMap<>();
 		Set<String> seen = new HashSet<>();
@@ -97,7 +97,7 @@ public final class SpellCrafting {
 			if (!allowed && typeId.equals("exploration") && (word.type.equals("charge") || word.type.equals("attribute"))) allowed = true;
 			if (!allowed) return capitalize(word.type) + " words cannot go in " + type.name.toLowerCase() + ".";
 			if (word.type.equals("attribute") && !WordBank.attributeFits(typeId, word)) {
-				String hint = typeId.equals("attack") && Conjuring.creatureWord(word.english) ? " A creature has to be called up: try it in a Conjuration instead." : typeId.equals("conjuration") ? " Conjurations call creatures, armed warriors, masonry or things (Bridge, Wall, Tower, Fireplace, Door, Bed, Cloud, Chest/Box, Shield, Cloak). Try it in an Environment or Defense spell." : "";
+				String hint = typeId.equals("attack") && Conjuring.creatureWord(word.english) ? " Try it in a Conjuration." : typeId.equals("conjuration") ? " Try it in an Exploration or Defense spell." : "";
 				return word.shortName() + " does not belong in " + type.name.toLowerCase() + "." + hint;
 			}
 		}
@@ -121,7 +121,7 @@ public final class SpellCrafting {
 			return;
 		}
 		if (BUSY.contains(player.getUUID())) {
-			tell(player, false, "The Oracle is still considering your last formula.");
+			tell(player, false, "The Oracle is still busy with your last spell.");
 			return;
 		}
 		String problem = problem(player, data, typeId, wordIds, target);
@@ -131,7 +131,7 @@ public final class SpellCrafting {
 		}
 		int cost = essenceCost(wordIds.size());
 		if (data.essence < cost && !player.getAbilities().instabuild) {
-			tell(player, false, "You need " + cost + " arcane essence (you have " + data.essence + "). Draw more from an arcane well.");
+			tell(player, false, "You need " + cost + " arcane essence (you have " + data.essence + ").");
 			return;
 		}
 		if (!player.getAbilities().instabuild) data.essence -= cost;
@@ -156,7 +156,7 @@ public final class SpellCrafting {
 			}
 			// The Oracle reads the words, as it does every other kind of spell.
 			BUSY.add(player.getUUID());
-			tell(player, true, "The Oracle considers your words...");
+			tell(player, true, "Asking the Oracle...");
 			MinecraftServer explorer = player.level().getServer();
 			UUID explorerId = player.getUUID();
 			SpellGenerator.planExploration(spell, player.getName().getString()).whenComplete((planned, error) -> explorer.execute(() -> {
@@ -173,7 +173,7 @@ public final class SpellCrafting {
 		}
 
 		BUSY.add(player.getUUID());
-		tell(player, true, "The Oracle considers your words...");
+		tell(player, true, "Asking the Oracle...");
 		PlayerStore.syncVitals(player);
 		MinecraftServer server = player.level().getServer();
 		UUID uuid = player.getUUID();
@@ -352,7 +352,7 @@ public final class SpellCrafting {
 		if (entry == null) {
 			spell.fizzle = true;
 			spell.toggle = "";
-			spell.description = "These words do not answer each other.";
+			spell.description = "These words don't work together.";
 			return;
 		}
 		spell.toggle = entry.toggle;
@@ -509,8 +509,8 @@ public final class SpellCrafting {
 		PlayerStore.syncState(player);
 		PlayerStore.syncVitals(player);
 		player.level().playSound(null, player.blockPosition(), SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 1.0f, stable ? 1.0f : 0.6f);
-		tell(player, true, stable ? "Spell crafted. Save it or discard it."
-				: "The Oracle could not be reached. This spell is unstable: it works, and you can forget it and craft it again once the Oracle is back.");
+		tell(player, true, stable ? ""
+				: "The Oracle couldn't be reached. This spell works, but you can forget it and craft it again later.");
 	}
 
 	public static void savePending(ServerPlayer player) {
@@ -536,9 +536,9 @@ public final class SpellCrafting {
 		PlayerStore.save(player);
 		PlayerStore.syncState(player);
 		PlayerStore.syncVitals(player);
-		if (wand.isEmpty()) tell(player, true, spell.name + " is in your spellbook. Hold a wand and set it to a slot in the Spellbook tab.");
-		else if (placed < 0) tell(player, false, spell.name + " is in your spellbook, but your wand's five slots are full. Set it to a slot in the Spellbook tab.");
-		else tell(player, true, spell.name + " is in your spellbook and on your wand, slot " + (placed + 1) + ".");
+		if (wand.isEmpty()) tell(player, true, "Saved. No wand to put it on.");
+		else if (placed < 0) tell(player, false, "Saved. Your wand is full.");
+		else tell(player, true, "Saved to wand slot " + (placed + 1) + ".");
 	}
 
 	public static void discardPending(ServerPlayer player) {
@@ -550,7 +550,7 @@ public final class SpellCrafting {
 		PlayerStore.save(player);
 		PlayerStore.syncState(player);
 		PlayerStore.syncVitals(player);
-		tell(player, true, "Discarded. " + refund + " essence returned.");
+		tell(player, true, refund + " essence returned.");
 	}
 
 	/** Gives a spell the player's own name ("id|name"; an empty name takes it away), in the spellbook and on every wand carried. */
@@ -567,7 +567,7 @@ public final class SpellCrafting {
 		PlayerStore.save(player);
 		PlayerStore.syncState(player);
 		PlayerStore.syncVitals(player);
-		tell(player, true, name.isEmpty() ? spell.name + " goes by its own name again." : spell.name + " is now called " + name + ".");
+		tell(player, true, name.isEmpty() ? spell.name + " has its own name back." : spell.name + " renamed to " + name + ".");
 	}
 
 	public static final int MAX_FOLDERS = 12;
@@ -615,7 +615,7 @@ public final class SpellCrafting {
 		PlayerData.Folder folder = PlayerStore.get(player).folder(name);
 		if (folder == null) return;
 		folder.shown = !folder.shown;
-		folderChanged(player, folder.name + (folder.shown ? " is shown in the main list." : " is hidden from the main list."));
+		folderChanged(player, folder.name + (folder.shown ? " shows in the main list." : " no longer shows in the main list."));
 	}
 
 	/** Removes a folder. Its spells go back to the main list; nothing is forgotten. */
@@ -626,7 +626,7 @@ public final class SpellCrafting {
 		if (folder.name.equals("Archive")) return;
 		for (Spell spell : data.spells) if (folder.name.equalsIgnoreCase(spell.folder)) spell.folder = null;
 		data.folders.remove(folder);
-		folderChanged(player, "Folder " + folder.name + " removed. Its spells are back in the main list.");
+		folderChanged(player, "Folder " + folder.name + " deleted.");
 	}
 
 	/** "id|folder": puts a spell in a folder; an empty folder name takes it back to the main list. */
@@ -683,8 +683,8 @@ public final class SpellCrafting {
 			PlayerStore.save(player);
 			PlayerStore.syncState(player);
 			tell(player, true, gone.legacy()
-					? "The legacy spell is gone for good. Wands that hold it keep it. Craft its words again for the new Oracle's spell."
-					: "The spell is struck from your spellbook. Wands that hold it keep it.");
+					? "Forgotten. Wands that hold it keep it."
+					: "Forgotten. Wands that hold it keep it.");
 		}
 	}
 

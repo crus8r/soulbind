@@ -52,7 +52,7 @@ public class WordScrollItem extends Item {
 		stack.set(DataComponents.ITEM_NAME, Component.literal(RARITY_NAMES[r] + " Word Scroll"));
 		stack.set(DataComponents.RARITY, RARITY_LOOK[r]);
 		stack.set(DataComponents.LORE, new ItemLore(List.of(
-				Component.literal("Read it to learn a word of power.").withStyle(s -> s.withColor(ChatFormatting.GRAY).withItalic(true)))));
+				Component.literal("Teaches a new word").withStyle(s -> s.withColor(ChatFormatting.GRAY).withItalic(true)))));
 		return stack;
 	}
 
@@ -103,7 +103,7 @@ public class WordScrollItem extends Item {
 		String typeId = tag.omni$getStringOr(SPELL_TYPE, "");
 		if (!typeId.isEmpty()) {
 			if (data.spellTypes.contains(typeId)) {
-				serverPlayer.omni$sendOverlayMessage(Component.literal("You already know this craft."));
+				serverPlayer.omni$sendOverlayMessage(Component.literal("You already know this."));
 				return InteractionResult.FAIL;
 			}
 			data.spellTypes.add(typeId);
@@ -119,7 +119,7 @@ public class WordScrollItem extends Item {
 		if (word == null) {
 			// The dictionary is complete: the scroll's magic becomes essence instead.
 			data.essence = Math.min(Omnispell.CONFIG.essenceCap, data.essence + 15);
-			finishReading(serverPlayer, stack, Component.literal("You know every word this scroll could hold. Its magic becomes essence.").withStyle(ChatFormatting.AQUA));
+			finishReading(serverPlayer, stack, Component.literal("You know every word it could teach. It becomes essence.").withStyle(ChatFormatting.AQUA));
 			return InteractionResult.SUCCESS;
 		}
 		data.words.add(word.id);

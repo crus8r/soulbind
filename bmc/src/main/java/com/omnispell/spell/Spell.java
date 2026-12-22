@@ -31,6 +31,11 @@ public final class Spell {
 	public String shown() {
 		return clean != null && !clean.isBlank() && description != null && cleanOf == description.hashCode() ? clean : description;
 	}
+
+	/** The line under the description: an older spell's numbers. From the ninth plan on it is only how the spell sounds, so there is none. */
+	public String shownEffect() {
+		return effect == null || gameDescribes() ? "" : effect;
+	}
 	public String school = "";
 	public boolean dark;
 	public boolean offline;      // made without the generator (no connection); can be re-crafted later

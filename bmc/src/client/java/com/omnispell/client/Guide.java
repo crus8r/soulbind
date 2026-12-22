@@ -16,6 +16,32 @@ public final class Guide {
 	/** Marks a paragraph to be drawn in red: a line of the creative ledger. */
 	public static final String MARKED = "\u0001";
 	public static final String LEDGER = "⚠ Creative ledger";
+	/** Marks a paragraph as a heading. */
+	static final String HEADING = "\u0002";
+	/** Marks a name in the list of pages as the title of a group of them, not a page. */
+	static final String GROUP = "\u0003";
+
+	/** What is wrong with the pages, for a test: one with nothing on it, a heading with nothing under it, a paragraph too long to read. */
+	public static List<String> faults() {
+		List<String> faults = new ArrayList<>();
+		for (Map<String, List<String>> all : List.of(sections(), lore())) for (Map.Entry<String, List<String>> page : all.entrySet()) {
+			if (page.getKey().startsWith(GROUP)) continue;
+			if (page.getValue().isEmpty()) faults.add(page.getKey() + " is empty");
+			boolean heading = false;
+			for (String p : page.getValue()) {
+				boolean now = p.startsWith(HEADING);
+				if (heading && now) faults.add(page.getKey() + ": nothing over \"" + p.substring(1) + "\"");
+				if (p.length() > 520) faults.add(page.getKey() + ": " + p.length() + " letters in \"" + p.substring(0, 30) + "\"");
+				heading = now;
+			}
+			if (heading) faults.add(page.getKey() + " ends in a heading");
+		}
+		return faults;
+	}
+
+	private static String h(String text) {
+		return HEADING + text;
+	}
 
 	/** The guide, with the creative ledger first if anyone has used creative mode in this world. */
 	public static Map<String, List<String>> withLedger(Map<String, List<String>> guide) {
@@ -29,16 +55,15 @@ public final class Guide {
 	/** The ledger's page: every use of creative mode and operator commands in this world, as it happened. */
 	public static List<String> ledger() {
 		List<String> lines = new ArrayList<>();
-		lines.add("CREATIVE LEDGER");
 		lines.add("Creative mode or operator commands have been used in this world. This record cannot be erased.");
 		java.time.format.DateTimeFormatter dayFormat = java.time.format.DateTimeFormatter.ofPattern("MMM d, yyyy", java.util.Locale.ENGLISH);
 		java.time.format.DateTimeFormatter timeFormat = java.time.format.DateTimeFormatter.ofPattern("HH:mm", java.util.Locale.ENGLISH);
 		String lastDay = "";
 		for (com.omnispell.player.CreativeLedger.Entry e : ClientState.ledger) {
 			java.time.ZonedDateTime when = java.time.Instant.ofEpochMilli(e.t).atZone(java.time.ZoneId.systemDefault());
-			String day = when.format(dayFormat).toUpperCase(java.util.Locale.ENGLISH);
+			String day = when.format(dayFormat);
 			if (!day.equals(lastDay)) {
-				lines.add(day);
+				lines.add(h(day));
 				lastDay = day;
 			}
 			StringBuilder line = new StringBuilder(MARKED).append(when.format(timeFormat)).append(" · world day ").append(e.day + 1).append(" · ")
@@ -73,138 +98,208 @@ public final class Guide {
 
 	public static Map<String, List<String>> sections() {
 		Map<String, List<String>> s = new LinkedHashMap<>();
+		s.put(GROUP + "Basics", List.of());
 		s.put("Getting started", List.of(
-				"Razza erased the wizards before you and scattered their words across the world. You are what is left of them.",
-				"Your Soul Bind bundle holds a starter wand, this book and a pair of waypoints. They stay with you when you die, as long as they are in the bundle or soul-bound.",
-				"1. Open the Craft tab and build a spell from the words you know.",
+				"Your Soul Bind bundle holds a starter wand, this book and a pair of waypoints. Anything in the bundle stays with you when you die.",
+				"1. On the Craft page, build a spell from the words you know.",
 				"2. Save it. It goes into the first free slot of the wand you are holding.",
-				"3. Hold the wand. A bar of five squares appears above your health, one per spell, each showing its key (Z X C V B at first).",
-				"Press a spell's key once to select it and see its name; press it again quickly to cast. Pressing it again later deselects it. With no spell selected, left-click is the plain bolt.",
-				" A grey cover on the square drains away as the spell becomes ready again; stronger spells take longer.",
-				"Left-click with the wand casts the spell you last selected. Sneak + left-click steps to the next slot. If that spell is still cooling, or the slot is empty, the wand throws a plain arcane bolt instead: weak, and 5 Force mana.",
-				"Hold right-click to raise the wand's ward. It cannot be seen until something strikes it; then it flashes, turns half the blow aside and throws the attacker back hard. It drains Barrier mana while it is up, and more with each hit.",
-				"Sprint (Ctrl) with a wand in hand and you run a third faster, spending Phase mana as you go. Wand sprint on the Wand page switches it off.",
-				"In the air with a wand in hand, double-tap sprint to walk on air: the air hardens under your feet until your Phase mana runs out, a few seconds at most. Landing on it breaks most of a fall, as hay does. Double-tap again or sneak to let go.",
-				"To carry the wand in your off hand, shift-click it in your inventory as you would a shield, or sneak + right-click while holding it.",
-				"You know Maxima and Minima from the start. Every spell has a Charge slot on the Craft tab: click it, then pick Maxima for a stronger spell a tier higher, or Minima for a smaller, more exact one a tier lower. A charge does not count against your wand's word limit.",
-				"Folders: under the spell list, + makes a folder and < > step between them. Move on a spell sends it to another folder. A folder's spells can also be shown in the main list (In main), and a folder can be renamed or deleted; its spells then go back to the main list. Every spellbook has an Archive, kept out of the main list.",
-				"The Wand page shows the five slots of the wand in hand. To change a key, click the key under a slot, then press the key you want. Double-tap to cast can be switched off there, so one press casts."));
+				"3. Hold the wand and press that slot's key twice to cast. The keys start as Z, X, C, V and B.",
+				"To learn more words, look for Word Scrolls in chests or buy them from librarians.",
+				h("Folders"),
+				"The + under the spell list makes a folder, and < > steps between them. Move puts a spell in one. Deleting a folder sends its spells back to the main list."));
+		s.put("Casting", List.of(
+				h("Spell keys"),
+				"The bar above your health shows the wand's five spells and their keys. Press a key once to select the spell and see its name, and again quickly to cast it. A gray cover drains off a spell as it recharges.",
+				"Left-click casts the selected spell. Sneak + left-click moves to the next slot. With nothing selected, or while the spell recharges, left-click fires a weak bolt for 5 Force mana.",
+				"The Wand page is where you change keys or switch to one-press casting.",
+				h("Ward"),
+				"Hold right-click to raise a ward. It halves the blows that hit it and throws the attacker back. It drains Barrier mana while it is up, and more with each hit.",
+				h("Movement"),
+				"Sprinting with a wand in hand is a third faster and uses Phase mana.",
+				"In mid-air, double-tap sprint to walk on air for a few seconds. It also breaks most of a fall. Double-tap again or sneak to drop.",
+				h("Off hand"),
+				"Shift-click a wand in your inventory, or sneak + right-click while holding it, to move it to your off hand."));
 		s.put("Words of power", List.of(
-				"Every spell is made of words. You begin with a handful and must find the rest.",
-				"A Word Scroll teaches one word you do not know yet. Rarer scrolls hold rarer words.",
-				"Some villages have an Arcane Well, and a villager there with no trade becomes the Arcanist: look for the midnight-blue robe sewn with gold stars. You can also set a well beside an unemployed villager yourself. Rare scrolls, charmed gems and the like are one to a restock.",
-				" An Arcanist buys amethyst, paper, lapis and fae dust and sells word scrolls, a rarer kind at each level, with an Arcane Focus and charmed gems along the way. A master Arcanist may offer a Forbidden scroll, the Treatise on Conjuration or the Scroll of Sparsus.",
-				"Librarians sell word scrolls for emeralds too, and clerics and wandering traders sometimes do.",
-				"Scrolls are found in the chests of generated structures and, rarely, on hostile creatures. Strongholds, bastions, ancient cities and End cities hold the rarest.",
-				"The more words you know, the less often a new scroll appears.",
-				"In the Dictionary, click a word to read about it. Forget strikes it from your dictionary: spells made with it still work, and a scroll can teach it again.",
-				"There are four kinds of spell: Attack, Defense, Exploration and Conjuration. You begin with the first three. A treatise in the rarer vaults, or your first boss, teaches Conjuration.",
-				"The Wither, the Warden and the Ender Dragon each guard a word of their own.",
-				"In creative mode every word and every kind of spell is open, crafting is free, and the Omnispell tab holds a scroll for each word."));
+				h("Scrolls"),
+				"A Word Scroll teaches one word you don't know. Rarer scrolls hold rarer words.",
+				"They are in the chests of structures, and hostile creatures sometimes drop them. Strongholds, bastions, ancient cities and End cities have the rarest. They get scarcer as you learn more words.",
+				"Librarians sell them for emeralds. Clerics and wandering traders sometimes do.",
+				"The Wither drops the word Wither, the Warden drops the word Spirit, and the Ender Dragon drops one of the rarest scrolls.",
+				h("The Arcanist"),
+				"Some villages have an Arcane Well. An unemployed villager near one becomes an Arcanist, in a dark blue robe with gold stars. A well you place yourself works too.",
+				"Arcanists buy amethyst, paper, lapis and fae dust. They sell word scrolls, charmed gems and the Arcane Focus, with rarer scrolls at each level. A master may sell a Forbidden scroll, the Treatise on Conjuration or the Scroll of Sparsus.",
+				h("Forgetting a word"),
+				"Click the word in the Dictionary, then Forget. Spells made with it still work, and a scroll can teach it again."));
+		s.put("Mana", List.of(
+				"There are five reserves. Each pays for its own kind of magic and refills by itself.",
+				"Barrier: shields, the wand's ward, and damage thrown back.",
+				"Restoration: healing.",
+				"Force: attacks of fire, ice, storm, stone and nature, and the wand's bolt.",
+				"Spirit: attacks of shadow, light, void, blood and arcane, and stuns, charms, fear and confusion.",
+				"Phase: dodging, teleporting, vanishing, the wand sprint and air-walking.",
+				"The small square on a spell's slot shows which reserve it uses.",
+				h("Larger reserves"),
+				"Your wand's wood and core, your armor and its enchantments raise your reserves. The Materials page has the numbers.",
+				h("Mana potions"),
+				"Drink one to refill half of a reserve. A splash potion refills a third for everyone it lands near.",
+				"Press H to show or hide the mana bars."));
+		s.put("Arcane essence", List.of(
+				"Crafting spells costs essence. You collect it from an Arcane Well.",
+				"Use the well and wait for the chime and burst of light, then use it again before the light fades. Too early or too late gives nothing.",
+				"When your essence is full, use a glass bottle on the well. Three catches fill it, and the potion restores essence anywhere.",
+				"Wells stand in arcane shrines. You can also build one: see Recipes."));
+		s.put(GROUP + "Spells", List.of());
 		s.put("Crafting a spell", List.of(
-				"Pick the kind of spell, then fill its slots: click a slot, then click a word. Words that do not suit the spell are greyed and sorted to the bottom.",
-				"Base: the element or force. Command: what it does. Intention: why. Use + to add a Charge, Source or Attribute.",
-				"A Source is where the power comes from: Divine and Celestial are holy, Infernal fiery and dark, Nature living, Arcane raw magic. It has no fixed effect: the Oracle works it into the spell (an Infernal ward might also guard against fire, a Divine bolt burn with holy light). One per spell.",
-				"Crafting costs arcane essence: 5 for every two words. Discarding a spell returns half.",
-				"The Oracle interprets Attack, Defense and Conjuration spells. The same words give the same spell for everyone: whoever crafts them first sets it.",
-				"A spell's description says what it is and what it does: how it travels, how hard it hits or how much it gives, for how long, and what it leaves behind. The numbers are written by the game from the spell's own workings.",
-				"The Oracle reads all your words as one idea, so what is listed below is usual, not certain: a creature word may become a beast's traits, Time a slowing or a rewind, a Bridge of lightning a crackling trail.",
-				"A defense can be cast on yourself or on others: switch it at the top of the incantation before you craft. Cast on others, the Oracle shapes it for them (a wall that drives foes back, a foe shut in an igloo, a charm, a friend healed), and a spell meant for one goes to the friend you look at. The same words on yourself and on others are two different spells.",
-				"Exploration spells: the Base is what the spell is made of, and the Command and Intention decide what it does. Lightning works like wind, but it leaves the wand as bolts, and the spells that carry you (a grapple, a dash, a leap) land with a discharge that jolts the foes around you. Thunder is sound, not lightning. Light + Envelop + Concealment is invisibility.",
-				"Commands of one kind can still make different shapes: Sever bores a tunnel where Release blasts a crater, and Envelop with Warding closes a dome.",
-				"DEFENSE",
-				"Defense spells are support spells, and the shape comes from the words. Shield and the enveloping commands raise a shell of the element around you. Disperse, Scatter and the pulsing commands burst outward and shield or mend every friend near you. Release, Guide and the reaching commands cast it at the friend you look at; one that says it is a beam or ray holds as a beam while it lasts, mending them or keeping their shield up as long as they stay in sight.",
-				"Binding commands mark a sanctuary circle. Mend and Regenerate heal over time. Fortify and Statue make you immovable. Conceal and Cloak hide you.",
-				"Wall, Tower or Door raises a barrier. Driven by Repel, Throw, Release, Banish, Dismiss, Displace, Disperse, Scatter or Move, it rolls out instead as an unseen wall of the element that touches nothing but hostile creatures and shoves them back until they hit something.",
-				"A creature word in a defense calls nothing living: you take on that creature's traits. Wolf: speed, strength and a howl. Bear: a thick hide. Fox: quickness and a vanishing crouch. Eagle: glide and sight. Bird: lightness. Snake: venom. Horse: speed and leap. Cat: a sure landing, dark sight, and creepers shun you. Insect: a sting. Frog: leap and swimming.",
-				"To drive enemies off: Banish or Dismiss (or the forbidden word Fear) makes them flee; Confuse, Disrupt, Agitate, Mislead or Distort leaves them reeling; Paralyze, Detain, Stagnate, Nullify, Freeze or Quell stuns them; Enthrall charms them. These work fully on creatures of 20 health or less, less on stronger ones, and not at all on bosses or the warden.",
+				"Pick the kind of spell, click a slot, then click a word to fill it. Words that don't suit the spell are gray, at the bottom of the list.",
+				"Base: the element or force.",
+				"Command: what it does.",
+				"Intention: what it is for.",
+				"The + adds a Charge, a Source or an Attribute.",
+				"The best wand core you carry sets how many words a spell can hold.",
+				"Crafting costs 5 essence for every two words. Discarding a new spell returns half.",
+				"The Oracle reads the words as one idea, so these pages say what usually happens. The same words make the same spell for everyone.",
+				h("Learning Conjuration"),
+				"You start with Attack, Defense and Exploration. The first boss you beat behind a wooden door or better teaches Conjuration.",
+				"A Treatise on Conjuration also teaches it. About one chest in ten has one in strongholds, bastions, fortresses, woodland mansions, trial chambers, ancient cities, End cities, the harder lairs and the ruins of the Enchanted Forest."));
+		s.put("Attack", List.of(
+				h("Cost"),
+				"7 mana at tier 1, and 3 more for each tier.",
+				h("Commands"),
+				"Release throws the target into the air. Repel knocks it back. Binding commands root it. Freeze and Petrify lock it in a shell. Disintegrate and Erode crumble it.",
+				h("Elements"),
+				"Ice sometimes freezes its target in a block, wind catches it in a vortex, and fire spreads. Animals killed with fire drop cooked meat.",
+				h("Lightning"),
+				"Lightning and thunder strike as a jagged bolt. Chain lightning jumps to the next foe within six blocks, three times, or four from tier 4.",
+				h("Beams"),
+				"A spell described as a beam, ray, lance, jet, stream or torrent pierces. The first target takes full damage and the rest a little over half.",
+				h("Weapons"),
+				"Sword, Blade, Club or Spear gives your wand that weapon's strike for at least 30 seconds, on left-click. A sword also hits what stands beside the target, a blade is fast, a club knocks back, and a spear reaches further.",
+				"Arrow shoots a magic arrow. Bow shoots three.",
+				h("Waves"),
+				"An attack with Wall rolls out as a wave that carries creatures along until it hits something.",
+				h("Vortexes"),
+				"Air magic can catch a creature in a vortex, and always does with a command like Envelop, Shield or Cover. From tier 3 it pulls in others nearby. At tier 5 it holds them for five seconds."));
+		s.put("Defense", List.of(
+				h("Yourself or others"),
+				"The button beside the incantation switches between the two. A spell for others goes to the friend you look at, or acts on foes: a wall that pushes them back, a cage, a charm. The two versions are separate spells.",
 				"Friends are players, pets, golems, villagers, familiars and conjured creatures.",
-				"A defense spell's element adds a blessing: fire gives fire resistance, water gives water breathing, air a slow fall and speed, stone extra armor, nature regeneration. Maxima sometimes carries a spell meant for you out to your friends as well.",
-				"CONJURATION",
-				"Conjurations call creatures, armed warriors or masonry. Each conjured creature bites what is close and casts the spell's own magic at what is not (archers shoot element-tipped arrows instead). If its description says more (health flowing back to you, a burst when it dies, guarding you, mending you), it does that too. It never harms you or your friends.",
-				"A creature word picks the beast. A weapon word calls a skeleton warrior (Bow and Arrow archers, Sword, Blade, Club, Spear). A weapon word with a creature that walks (Wolf, Bear, Fox, Cat, Horse, Frog) calls the warrior riding that creature, for half as much mana again.",
-				"With a creature that flies (Bird, Eagle, Insect, Snake) there is no warrior, and the creature takes the weapon's gift instead. Bow: arrows loosed along with its breath. Sword or Blade: slashing claws that catch what stands beside its prey. Club: heavy blows that throw foes back. Spear: spears it hurls.",
-				"Bridge, Wall and Tower raise masonry of the spell's own stuff where it has one (wool from silk in its colour, iron from metal, deepslate from earth, sandstone, mud brick, obsidian from lava that Freeze quenches), otherwise its element's dressed stone. It turns to glass and fades, and breaking or blasting it gives nothing.",
-				"With no creature in the spell and a command that closes around things (Envelop, Cover, Smother and the like), it builds instead: in malice, a barred cage around the creature you look at that smothers it while it holds; otherwise a domed shelter over you, its doorway of hardened air (crouch to pass; enemies wade through slowly).",
-				"A colour word with no creature and no weapon calls a being of that colour: called to guard (Shield, Protect, Warding and the like), a hollow knight, an empty suit of armour in that colour with sword and shield; otherwise a featureless sprite. With a mighty base word (Space, Time, Void and their like) the hollow knight comes with a shelter raised around you. A creature of thunder or sound strikes with a blast of sound.",
-				"A conjured bridge does what its spell says: one that strikes raises spikes under foes on it or against it; one that protects is a covered tunnel with gates foes cannot open; one that binds holds foes fast; one that heals mends friends on it; one that hastens speeds them; one that throws flings foes off its sides; one that hides makes friends crossing it unseen; one that floats lets friends who fall drift down; one that reveals makes foes near it glow; one that shoots fires from its lamps; one that crumbles drops its deck out under foes. Otherwise it is a plain bridge.",
-				"Sparsus calls two or three at once, Sparsus with Maxima three to five; Maxima alone makes one twice the size. Duratus makes things last longer.",
-				"ATTACK",
-				"An attack's command decides how it takes hold of what it hits: Release hurls it into the air, Repel blasts it back, a binding command roots it, Freeze or Petrify locks it in a shell, Disintegrate or Erode crumbles it (earth swallows it into sand, fire burns it toward ash, anything else blinds it with its own dust). Its element adds a touch of its own now and then: ice freezes its target in a block of ice, wind catches it in a vortex, fire spreads.",
-				"A lightning or thunder spell leaves the wand as a jagged bolt. One that says it is a beam (a beam, ray, lance, jet, stream or torrent) pierces: everything in its path is struck, the first in full and the rest at a little over half, each marked by its element. Chain lightning leaps from what it strikes to the next foe within six blocks, and on, three times (four from tier 4), never to a friend; a conjured creature's blows chain the same way.",
-				"Kills made with fire magic leave their meat already cooked.",
-				"UNLOCKING CONJURATION",
-				"You do not begin with Conjuration. There are three ways to learn it.",
-				"1. Defeat any lair boss past the first tier (a wooden door or better). Your first such victory teaches it at once.",
-				"2. Find a Treatise on Conjuration. They lie, about one chest in ten, in the rarer vaults: strongholds, bastions, fortresses, woodland mansions, trial chambers, ancient cities, End cities, the harder boss lairs and the ruins of the Enchanted Forest. Read it like a scroll.",
-				"3. In creative mode it is open.",
-				"Once learned, pick Conjuration on the Craft tab. Summon, Invoke and Awaken with Creation make allies; an Attribute word such as Wolf or Bear decides what comes.",
-				"ATTRIBUTE WORDS",
-				"Colours, creatures and shapes: Blue, Sword, Wolf, Wall. Every spell has an Attribute slot on the Craft tab, and an attribute counts as one of your wand's words. Words that do not fit the kind of spell are greyed out.",
-				"Colours fit anything. Weapons fit Attack. Shield fits Defense. Wall and Tower fit Defense, Conjuration and Exploration; Wall also fits Attack, where it rolls out as a surging wall of the element that carries every creature in its path until it hits something. Creatures fit Conjuration and Defense, never Attack.",
-				"On Attack and Defense spells the Oracle works the attribute into the spell. Conjuration needs one: it decides what is called. On Exploration spells a colour word tints the hardened magic.",
-				"WEAPON WORDS",
-				"An Attack spell with Sword, Blade, Club or Spear lends your wand that weapon's way of striking for 30 seconds or more; the wand stays a wand, wrapped in a ghost of the weapon drawn in the spell's colour. Left-click strikes with the spell's element. A sword sweeps what stands beside its target, a blade strikes fast, a club hits hard and throws back, a spear reaches further. With Arrow the spell looses a magic arrow; with Bow, a spread of three.",
-				"CANTRIPS",
-				"On the Exploration tab, craft a base word with nothing else and you get its cantrip: a small, quick, cheap trick, named for the word (Ignis becomes Ignisse). Fire words give Kindle, a little fireball that lights things like a fire charge and cooks or smelts loose items where it lands. Water words give Nourish, which works as bone meal and wets farmland. Air words give Gust, a second jump in mid-air. Earth and stone words give Clod, which sets one block where you look and lifts you if you aim at your feet. Ice chills water to ice, Light hangs a light, Void blinks you a few steps, Shadow hides you for a moment, Blood closes a small wound.",
-				"VORTEXES",
-				"Air magic sometimes catches a creature in a vortex and holds it spinning off the ground; with an enveloping command (Envelop, Shield, Cover) it always does. A weak spell makes a dust devil that holds one creature for a moment. From tier 3 it is a whirlwind that gathers up others nearby, and at tier 5 a tornado that holds them for five seconds.",
-				"NO INTENTION",
-				"An Exploration spell does not need an intention. Without one, an enveloping command becomes a wild bound that flings you far and high, a bursting one a dash, a growing one a flush of growth, and so on.",
-				"SPARSUS",
-				"A rare charge word, found on Ancient scrolls. Put it in a spell's Charge slot and the spell spreads: an attack or affliction also washes over everything within a few blocks of its target at a little over half strength, and an exploration spell reaches one tier further.",
-				"WHAT SPELLS COST",
-				"Attack spells cost 7 mana at tier 1 and 3 more per tier, less with Minima. Which reserve depends on the element: fire, ice, storm, stone and nature draw on Force; shadow, light, void, blood and arcane draw on Spirit. The wand's plain bolt costs 5 Force. Shields draw on Barrier, healing on Restoration, holds and stuns on Spirit, and vanishing and stepping through space on Phase. The coloured pip on a spell's slot shows which reserve it uses, and that reserve's bar flashes when it is drawn on.",
-				"EXPLORATION SPELLS",
-				"The Oracle picks one of the game's effects for an exploration spell from its command and intention; the base word is what it is made of. If the Oracle cannot be reached, a fixed table of command and intention kinds gives the spell instead. Usually:",
-				"Harsh intentions (Malice, Banishment, Weakening, Nullification) break things: carve a tunnel, drill a shaft, blast a crater, open a pit, dig a moat, flatten the land, drive off water and snow, wither plants away, transmute blocks, or call a strike from the sky.",
-				"Guarding intentions (Warding, Fortitude, Restoration, Preservation, Soothing) build and tend: wall, ring wall, dome, platform under your feet, mend the land, quicken growth, calm the weather, or attune yourself to your element (water breathing for Water, fire immunity for Fire, slow falling for Air, and so on).",
-				"Shaping intentions (Binding, Transformation, Empowerment, Creation) work the world: harden water to ice, change the weather, gather loose items, conjure a spring or a mound, lay a path, raise a tree, shape a golem, or lay a field of your element on the ground.",
-				"Travelling intentions (Liberation, Transportation) move you: a launch straight up, a leap forward, bridge, stairs, pillar, teleport, grapple, dash, phase through a wall, a steed.",
-				"Insight shows things: living creatures, ores, hidden chests and spawners, the way to a village, a waymark to find your way back, lasting lights. Concealment hides you or fools others: invisibility, smoke, decoys, a thicket of leaves, a lull that makes hunters forget you.",
-				"Light + Envelop + Concealment makes you invisible, though what you wear and carry still shows. Add Maxima, or use a tier 4 base word or stronger, and you vanish entirely, armour and all. While you are invisible, by spell or potion, creatures lose track of you; only one you strike while unseen knows where you are, until the invisibility ends.",
-				"Rare workings: black holes, quicksand, vortices, mines and live wires, geysers, meteors, infernos, blizzards and earthquakes. The great ones need mighty words, Maxima or a long incantation.",
-				"A few exploration spells carry a second working on top of their own, some only at a high enough tier: a raging fire may become an inferno. The description says what a spell carries, and what it would gain at a higher tier.",
-				"THE ELEMENT'S MARK",
-				"Whatever the spell does, the base word's element leaves its mark on the ground and on any creature caught in it. Fire scorches, leaves flames and fuses sand to glass. Ice freezes water and settles snow. Water floods pits and moats. Wind throws things outward. Light leaves lasting lights. Shadow puts out torches and blinds. Void drags things inward. Blood withers and heals you. Stone slows.",
-				"A strike takes the element's shape too: true lightning for Lightning and Thunder, purple lightning for Void, a pillar of flame for Fire, a lance of frost for Ice.",
-				"MATERIAL AND REACH",
-				"The base word is also what you build with. Earth builds with dirt and leaves grass behind; Sand, Mud, Ice, Wood, Vine and Lava build with their own stuff, and stone-like words with cobblestone. These stay. Stranger words conjure hardened magic in their own colour that fades after a minute or so. Wind's hardened air is solid to you and your friends but crouch and you walk straight through it (standing on it, you stay up); hostile creatures wade through it slowly.",
-				"The base word's tier is the spell's reach: a tier 1 tunnel is 5 blocks long, a tier 5 tunnel 22. Maxima adds a tier, Minima takes one away. Breaking spells leave ores standing and drop nothing; harder rock needs a higher tier, and obsidian only yields to tier 5.",
-				"How many words a spell may hold depends on the best wand core you carry."));
+				h("Commands"),
+				"Shield and enveloping commands raise a shell around you. Disperse, Scatter and other bursting commands shield or heal friends near you. Release, Guide and other reaching commands go to the friend you look at.",
+				"Binding commands mark a sanctuary on the ground. Mend and Regenerate heal over time. Fortify and Statue make you immovable. Conceal and Cloak hide you.",
+				h("Walls"),
+				"Wall, Tower and Door raise a barrier. With Repel, Throw, Release, Banish, Dismiss, Displace, Disperse, Scatter or Move, the wall rolls out and pushes hostile creatures back.",
+				h("Creatures"),
+				"A creature word gives you its traits.",
+				"Wolf: speed, strength and a howl. Bear: a thick hide. Fox: speed, and you vanish when you crouch. Eagle: gliding and sight. Bird: lightness. Snake: venom. Horse: speed and jumping. Cat: safe landings, night sight, and creepers avoid you. Insect: a sting. Frog: jumping and swimming.",
+				h("Driving foes off"),
+				"Banish, Dismiss and Fear make them flee. Confuse, Disrupt, Agitate, Mislead and Distort confuse them. Paralyze, Detain, Stagnate, Nullify, Freeze and Quell stun them. Enthrall charms them.",
+				"These work fully on creatures of 20 health or less, more weakly on stronger ones, and not on bosses or the Warden.",
+				h("Elements"),
+				"Fire adds fire resistance, water adds water breathing, air adds slow falling and speed, stone adds armor, and nature adds regeneration."));
+		s.put("Conjuration", List.of(
+				"Conjured creatures fight beside you. They bite what is close and cast the spell's magic at what is not. They never harm you or your friends.",
+				h("Creatures"),
+				"An attribute word such as Wolf or Bear picks the creature.",
+				h("Warriors"),
+				"A weapon word calls a skeleton warrior: an archer for Bow or Arrow, a fighter for Sword, Blade, Club or Spear.",
+				"Add Wolf, Bear, Fox, Cat, Horse or Frog and the warrior rides it, for half again the mana.",
+				"Add Bird, Eagle, Insect or Snake and the creature fights with the weapon itself: arrows for Bow, slashing claws for Sword or Blade, knockback for Club, thrown spears for Spear.",
+				h("Colors"),
+				"A color word with no creature or weapon calls a being of that color: a hollow knight with sword and shield if the spell guards, a sprite if it doesn't.",
+				h("Buildings"),
+				"Bridge, Wall and Tower build with the spell's own material. The blocks fade in time and drop nothing.",
+				"Envelop, Cover or Smother with no creature builds a dome over you. Crouch to pass through its doorway. With Malice, it builds a cage around the creature you look at.",
+				"A bridge can also do what its spell says: raise spikes under foes, hold them, throw them off, heal or hide friends, or close into a tunnel with gates.",
+				h("Number and size"),
+				"Sparsus calls two or three, and Sparsus with Maxima three to five. Maxima alone makes one twice the size."));
+		s.put("Exploration", List.of(
+				"The base word is the material. The command and intention decide the effect, and the intention can be left out.",
+				h("Intentions"),
+				"Malice, Banishment, Weakening, Nullification: break things. Tunnels, shafts, craters, pits, moats, flattened land.",
+				"Warding, Fortitude, Restoration, Preservation, Soothing: build and tend. Walls, domes, platforms, repairs, faster growth, calm weather, water breathing, fire immunity.",
+				"Binding, Transformation, Empowerment, Creation: change things. Ice, weather, springs, paths, trees, golems.",
+				"Liberation, Transportation: move you. Launches, leaps, bridges, stairs, grapples, dashes, teleports, steeds.",
+				"Insight: find things. Creatures, ores, hidden chests, the way to a village, lasting lights.",
+				"Concealment: hide you. Invisibility, smoke, decoys.",
+				h("Reach"),
+				"The base word's tier sets the reach. A tunnel is 5 blocks long at tier 1 and 22 at tier 5.",
+				"Digging spells leave ores in place and drop nothing. Harder rock needs a higher tier, and obsidian needs tier 5.",
+				h("Materials"),
+				"Earth builds with dirt, stone words with cobblestone, and Sand, Mud, Ice, Wood, Vine and Lava with their own blocks. These stay.",
+				"Other words make colored blocks that fade after about a minute. Crouch to walk through blocks of hardened air.",
+				h("Elements"),
+				"Fire burns and turns sand to glass. Ice freezes water. Water floods pits. Wind throws things outward. Light leaves lights. Shadow puts out torches and blinds. Void pulls things in. Blood heals you. Stone slows. Lightning jolts the foes around you.",
+				h("Invisibility"),
+				"Light + Envelop + Concealment makes you invisible, but your armor and held items still show. Maxima or a tier 4 base word hides those too. Creatures lose track of you until you strike one.",
+				h("Cantrips"),
+				"A base word on its own makes a small, cheap spell.",
+				"Fire: a fireball that lights things and smelts loose items. Water: bone meal. Air: a second jump. Earth: places a block. Ice: freezes water. Light: hangs a light. Void: a short blink. Shadow: hides you for a moment. Blood: heals a little.",
+				h("Great spells"),
+				"Black holes, meteors, blizzards, earthquakes and the like need the strongest words, Maxima or a long incantation."));
+		s.put("Charges and attributes", List.of(
+				h("Charges"),
+				"Maxima: stronger, one tier higher.",
+				"Minima: smaller and cheaper, one tier lower.",
+				"Duratus: lasts longer.",
+				"Sparsus: spreads out. An attack also hits everything near its target at a little over half strength, a conjuration calls several, and an exploration spell reaches a tier further. It comes from Ancient scrolls.",
+				"You know Maxima and Minima from the start. A charge doesn't count toward your word limit.",
+				h("Sources"),
+				"A Source says where the power comes from. Divine and Celestial are holy, Infernal is fiery and dark, Nature is living, and Arcane is raw magic. One per spell.",
+				h("Attributes"),
+				"Colors, creatures, weapons and shapes, such as Blue, Wolf, Sword or Wall. They count toward your word limit.",
+				"Colors fit any spell. Weapons fit Attack and Conjuration. Shield fits Defense. Creatures fit Defense and Conjuration. Wall and Tower fit Defense, Conjuration and Exploration, and Wall also fits Attack."));
+		s.put("Rituals", List.of(
+				"A ritual joins two to four parts into one large spell. On the Craft page choose Ritual, then the kind.",
+				"Each part is its own set of words, or a spell from your book.",
+				"The first part is the main spell and the others add to it, so order matters. Walls, fire, cats makes a keep with a lava ravine and fire cats. Cats, fire, walls makes an army of armored fire cats.",
+				"Crafting one costs 50, 65 or 80 essence for two, three or four parts.",
+				h("Casting"),
+				"You need to wear a wizard's hat, robe or boots.",
+				"Hold still with your wand raised for three seconds per part. Moving, lowering the wand or taking a heavy hit stops it, and only the finished parts stay.",
+				"It uses 60%, 75% or 90% of one reserve and takes minutes to recharge. While what it made still stands, that reserve holds half as much.",
+				h("Kinds"),
+				"Attack: storms, meteors and black holes. They damage the land.",
+				"Defense: armor of light for you and your friends, sanctuaries and guardians.",
+				"Conjure: armies and keeps that stand 5 to 20 minutes. Casting it again restarts the time.",
+				"Explore: houses, towers, bridges and tunnels that stay for good."));
+		s.put("Dark magic", List.of(
+				"Spells made with Void, Blood, Death, Decay, Marrow, Fear, Pain, Flesh or Hollow are forbidden. They are very strong, and each cast fills your Corruption bar.",
+				"Corruption drains from full to empty in about ten minutes.",
+				h("Half full"),
+				"Dark veins show on your body, and your surroundings dim.",
+				h("From 60%"),
+				"Your hearts turn purple and fall away, down to half your health when the bar is full. Purple hearts take up to half as much damage from anything but melee.",
+				h("Full"),
+				"If a forbidden spell's reserve runs short, a tenth of every other reserve pays for it."));
+		s.put(GROUP + "Items", List.of());
 		List<String> wands = new ArrayList<>();
-		wands.add("Recipe: a core between two of the wand's base, in a vertical line in a crafting grid: two planks of the same wood, or two bones, two end rods or two lightning rods." + (WandParts.AETHER ? " A Golden Oak wand takes two golden oak logs from the Aether." : ""));
-		wands.add("A wand holds five spells. The spells stay on the wand, so a second wand is a second loadout. Your mana does not reset when you switch.");
-		wands.add("A wand named on an anvil shows its name on the Wand page.");
-		wands.add("WOODS");
-		wands.add("The numbers for each are on the Materials page.");
+		wands.add("Recipe: a core between two of the wand's base, in a column. The base is two planks of the same wood, two bones, two end rods or two lightning rods." + (WandParts.AETHER ? " A Golden Oak wand takes two golden oak logs from the Aether." : ""));
+		wands.add("Each wand holds five spells of its own.");
+		wands.add(h("Woods"));
 		for (WandParts.Wood wood : WandParts.WOODS.values()) wands.add(wood.label + ": " + wood.blurb);
-		wands.add("CORES");
+		wands.add(h("Cores"));
 		for (WandParts.Core core : WandParts.CORES.values()) {
 			if (core.id.equals("nether_star") || core.id.equals("warden_heart")) continue; // boss cores are for you to discover
 			String from = WandParts.MOD_NAMES.get(WandParts.CORE_MODS.getOrDefault(core.id, "")); // where another mod's core comes from
-			StringBuilder sb = new StringBuilder(core.label + " (" + (from == null ? "" : "from " + from + ", ") + core.words + " words): " + core.blurb);
+			StringBuilder sb = new StringBuilder(core.label + " (" + (from == null ? "" : from + ", ") + core.words + " words): " + core.blurb);
 			for (Map.Entry<ManaPool, Integer> e : core.mana.entrySet()) sb.append(" +").append(e.getValue()).append("% ").append(e.getKey().label).append('.');
 			wands.add(sb.toString());
 		}
-		wands.add("Any core also makes an amulet (two string above it), which gives half its numbers and all its powers while worn. See Amulets and costumes.");
-		wands.add("Boss cores are not listed here.");
-		wands.add("THE WANDWRIGHT'S BENCH");
-		wands.add("Recipe: three amethyst shards along the top; obsidian, a smithing table, obsidian in the middle; three obsidian along the bottom.");
-		wands.add("A beacon wand has two sockets for more cores. Hold the wand, a core in your other hand, and use the bench: the core is set in and the wand gains all it does (its reserves, its strength, its powers). With both sockets full, the core set first comes back to you whole. Use the bench with your other hand empty to take the last core out.");
-		wands.add("Sneak and use the bench twice to take any wand apart. Each of its cores comes back 60% of the time, and the rarest always do (Beacon, Warden's Heart, Nether Star, Dragon Egg, Dragon Head, Conduit, Heavy Core, Enchanted Apple, Heart of the Sea, Netherite, Wither Skull, Totem); the wood and the rest are lost.");
+		wands.add(h("Wandwright's Bench"));
+		wands.add("A beacon wand has two sockets for more cores. Hold the wand with a core in your other hand and use the bench to set it in. With both sockets full, the older core comes back. An empty other hand takes the last core out.");
+		wands.add("Sneak and use the bench twice to take a wand apart. Each core comes back 60% of the time. The rarest always do: Beacon, Warden's Heart, Nether Star, Dragon Egg, Dragon Head, Conduit, Heavy Core, Enchanted Apple, Heart of the Sea, Netherite, Wither Skull and Totem.");
 		s.put("Wands", wands);
 		List<String> materials = new ArrayList<>();
-		materials.add("Four worn pieces of the same material give four times as much.");
-		materials.add("ARMOR, PER PIECE WORN");
-		materials.add("Wizard's hat, robe or boots: +20% to every mana reserve.");
-		materials.add("Gold: +15% to every reserve, and mana refills 8% faster. It wears out fastest.");
+		materials.add(h("Armor, for each piece worn"));
+		materials.add("Wizard's hat, robe or boots: +20% to every reserve.");
+		materials.add("Gold: +15% to every reserve, and mana refills 8% faster.");
 		materials.add("Leather: +12% to every reserve.");
-		materials.add("Chainmail: +8% to every reserve, and spells are ready again 3% sooner. A turtle shell also gives +8%.");
+		materials.add("Chainmail: +8% to every reserve, and spells are ready again 3% sooner.");
+		materials.add("Turtle shell: +8% to every reserve.");
 		materials.add("Copper: +6% to every reserve, and mana refills 10% faster.");
 		materials.add("Iron: +3% to every reserve, and shields and healing are 5% stronger.");
-		materials.add("Diamond: no mana, but a 4% better chance for a spell to strike twice as hard.");
-		materials.add("Netherite: no mana, but spells hit 5% harder.");
+		materials.add("Diamond: a 4% better chance for a spell to strike twice as hard.");
+		materials.add("Netherite: spells hit 5% harder.");
 		// Other mods' armour that is in this game, in the order of the table: weakest armour first.
 		java.util.Set<com.omnispell.player.Mana.Gear> modded = new java.util.HashSet<>();
 		for (net.minecraft.world.item.Item item : net.minecraft.core.registries.BuiltInRegistries.ITEM) {
@@ -217,7 +312,7 @@ public final class Guide {
 		for (Map.Entry<String, com.omnispell.player.Mana.Gear> entry : com.omnispell.player.Mana.GEAR.entrySet()) {
 			com.omnispell.player.Mana.Gear gear = entry.getValue();
 			if (own.contains(entry.getKey()) || !modded.contains(gear) || !told.add(gear.label())) continue;
-			if (!heading) materials.add("ARMOR FROM OTHER REALMS, PER PIECE WORN (weakest armor first)");
+			if (!heading) materials.add(h("Armor from other realms"));
 			heading = true;
 			List<String> parts = new ArrayList<>();
 			if (gear.mana() > 0) parts.add("+" + gear.mana() + "% to every reserve");
@@ -233,8 +328,19 @@ public final class Guide {
 			}
 			materials.add(gear.label() + ": " + String.join(", and ", parts) + ".");
 		}
-		materials.add("TRIMS (on any armour, the wizard's hat, robe and boots too): a trimmed piece also gives half of what its trim's material gives as armour. Gold trim: +7.5% to every reserve and mana refills 4% faster. Copper: +3% and 5% faster. Iron: +1.5% and shields and healing 2.5% stronger. Diamond: a 2% better chance to strike twice as hard. Netherite: spells hit 2.5% harder. Emerald: shields and healing 3% stronger. Lapis: spells ready 2% sooner. Redstone: mana refills 4% faster. Amethyst: +5% to every reserve. Quartz: spells hit 2% harder. Resin: +3% to every reserve.");
-		materials.add("WAND BASES (planks of a wood, or bones, end rods or lightning rods)");
+		materials.add(h("Armor trims"));
+		materials.add("Gold: +7.5% to every reserve, and mana refills 4% faster.");
+		materials.add("Copper: +3% to every reserve, and mana refills 5% faster.");
+		materials.add("Iron: +1.5% to every reserve, and shields and healing are 2.5% stronger.");
+		materials.add("Diamond: a 2% better chance for a spell to strike twice as hard.");
+		materials.add("Netherite: spells hit 2.5% harder.");
+		materials.add("Emerald: shields and healing are 3% stronger.");
+		materials.add("Lapis: spells are ready again 2% sooner.");
+		materials.add("Redstone: mana refills 4% faster.");
+		materials.add("Amethyst: +5% to every reserve.");
+		materials.add("Quartz: spells hit 2% harder.");
+		materials.add("Resin: +3% to every reserve.");
+		materials.add(h("Wand bases"));
 		for (WandParts.Wood wood : WandParts.WOODS.values()) {
 			StringBuilder sb = new StringBuilder(wood.label + ":");
 			for (Map.Entry<ManaPool, Integer> e : wood.mana.entrySet()) sb.append(" +").append(e.getValue()).append("% ").append(e.getKey().label).append(',');
@@ -244,151 +350,127 @@ public final class Guide {
 			if (sb.charAt(sb.length() - 1) == ':') sb.append(" nothing extra");
 			materials.add(sb.append('.').toString());
 		}
-		materials.add("WAND CORES");
-		materials.add("See the Wands page.");
-		materials.add("ENCHANTMENTS (armor, the wizard's attire, and wands)");
-		materials.add("Reservoir: +10% to every reserve per level. Wellspring: mana refills 15% faster per level. Alacrity: spells are ready again 4% sooner per level. Attunement: one more charm slot per level.");
-		materials.add("Cooldowns can be shortened by at most 60% in all.");
+		materials.add(h("Enchantments, for each level"));
+		materials.add("Reservoir: +10% to every reserve.");
+		materials.add("Wellspring: mana refills 15% faster.");
+		materials.add("Alacrity: spells are ready again 4% sooner.");
+		materials.add("Attunement: one more charm slot.");
+		materials.add("Everything together can shorten a cooldown by 60% at most.");
 		s.put("Materials", materials);
-
-		s.put("Mana", List.of(
-				"You have five mana reserves. Each pays for one kind of magic and refills on its own.",
-				"Barrier pays for shields, the wand's ward and damage thrown back. Restoration pays for healing. Force pays for attacks of fire, ice, storm, stone and nature, and for the wand's bolt. Spirit pays for attacks of shadow, light, void, blood and the arcane, and for stuns, charms, fear and confusion. Phase pays for dodging, teleporting, vanishing, the wand sprint and air-walking.",
-				"Every spell also has a cooldown: stronger spells take longer to be ready again. Some wand cores and armor shorten it.",
-				"Your reserves grow with what you carry. The wand's wood raises some of them. Gold and leather armor hold the most mana, chainmail and copper some, iron a little, diamond and netherite none. The Materials page has the numbers.",
-				"Mana potions refill one reserve. Drink one for half the pool, or throw a splash one to refill a third of it for everyone it lands near, you and your friends alike. They are brewed: see Potions.",
-				"Press H to show or hide the mana display."));
-		s.put("Rituals", List.of(
-				"A ritual is two to four parts read as one great spell. Choose Ritual on the Craft page, then its kind: Attack, Defense, Conjure or Explore.",
-				"Each part is words of its own, or a spell from your book: in a part's Base list, choose Spellbook, then a folder, then the spell.",
-				"Order matters. The first part is the working, what the ritual mainly is; each part after it adds to it, and counts for less. Walls, then fire, then cats is a keep with a lava ravine guarded by fire cats; cats, then fire, then walls is an army of armored fire cats.",
-				"Crafting one costs 50, 65 or 80 essence, for two, three or four parts.",
-				"A ritual is channelled three seconds a part: hold still with your wand raised. Move, lower the wand or take a heavy blow and it breaks off; the parts already finished stay, the rest are lost.",
-				"It takes 60%, 75% or 90% of one reserve, and its cooldown runs to minutes.",
-				"While what it made still stands, that reserve holds half as much: a quarter with two standing, an eighth with three.",
-				"Conjured buildings and armies stand 5 to 20 minutes (Duratus always draws it out to 20). You are told a minute before one fades; cast it again while it stands and its time begins anew instead of making a second.",
-				"Exploration rituals make what stays: houses, towers, bridges, tunnels, stairways, walls, groves and clearings, plain and cheap. Their guardians are real tamed animals.",
-				"Attack rituals scar the land they strike: some blocks fall loose as themselves, others are lost. A black hole tears blocks out of the ground.",
-				"Defense rituals can clad you and the friends beside you in see-through armor of light, netherite, gold, diamond, iron or a wizard's colour, with boons such as strength or haste."));
-		s.put("Arcane essence", List.of(
-				"Essence is spent only when crafting a spell.",
-				"Draw it from an Arcane Well: use the well, wait for the surge (a chime and a burst of light), then use the well again before the surge fades. Too early or too late and you get nothing.",
-				"When your essence is full, hold a glass bottle at the well. Three catches fill it into an Arcane Potion, which restores essence anywhere. Potions stack to 16.",
-				"Wells stand in arcane shrines across the world. One can also be built: stone bricks around an amethyst shard (top middle) and a water bucket (centre)."));
+		s.put("Amulets", List.of(
+				"Recipe: two string above any wand core, in a column. Flint makes a plain one.",
+				"Wear it in the necklace slot of the Accessories menu. Without the Accessories mod, hold it in your off hand.",
+				"It gives half of the core's numbers and all of its powers, whether or not your wand is out. It never adds words and has no sockets.",
+				"The same core in your wand and your amulet counts once. Two different cores add together.",
+				"Totem and Dragon Egg amulets stay with you when you die. A Totem amulet and a totem wand share one save every ten minutes."));
+		s.put("Costumes", List.of(
+				"Rename any amulet at an anvil to Savior, Dauntless, Ava, Snapshot or Exodus, and wear it. Everyone sees you as that character.",
+				"Armor under a costume still protects you but isn't drawn. The Wand page has a switch for each part of the costume. With a part off, your armor shows there.",
+				h("Savior and Dauntless"),
+				"Whatever they hurt is thrown back much further. Any sword hits for at least 8. Tools and swords look like the Aegis Blade. Spells are green.",
+				h("Ava"),
+				"She has the owl totem while the amulet is worn. Use it to become an owl, which can fly (double-tap jump) but can't fight, mine or cast. Use it again or hold something else to turn back. Tools and swords look like the Nightborn Blade. Spells are black and white.",
+				h("Snapshot"),
+				"Sprints four times as fast, gets hungry more slowly and jumps a little higher. Tools and swords look like a spray can. Spells are pink and baby blue.",
+				h("Exodus"),
+				"The same speed and jump. Spells are green and turquoise."));
 		s.put("Waypoints", List.of(
-				"Waypoints come in pairs. Place both ends, then use either one to travel to the other.",
-				"Recipe (makes a pair): an ender pearl on top; amethyst shard, stone bricks, amethyst shard in the middle row; three stone bricks along the bottom.",
-				"Each pair you make takes the next of twenty colours, so you can tell your pairs apart.",
-				"Sneak and use a placed waypoint to name the pair or change its colour. Both ends change together.",
-				"Travel costs Phase mana: 1 within 500 blocks, 2 within 2,000, 3 within 8,000, 4 beyond. With no Phase mana left, an ender pearl pays instead.",
-				"Crossing between worlds always takes an ender pearl.",
-				"Breaking a waypoint returns it, still bonded to its partner. A lone waypoint from an odd stack has no partner and cannot be placed.",
-				"No waypoint can be placed in the End.",
-				"SUMMONED WAYPOINTS",
-				"A wand with a Dragon Egg core (its own, or set into a beacon) can summon a waypoint: sneak and use the wand on a block. It costs 3 Phase mana, and the egg needs twenty seconds before it can do it again. Not in the End. Sneak and use it again on the summoned waypoint to take it back, and the Phase comes back to you. Egg waypoint on the Wand page switches this on and off.",
-				"Use the summoned waypoint to choose where it goes. Your waypoints' colours are shown as boxes with their names above them; pick one and you are taken to a waypoint of that colour (one of them at random, if there are several) and the summoned one is spent. If you land at the wrong one, use the waypoint you arrived at.",
-				"Below the colours are the realms of this world, other than the one you stand in. Pick one and the summoned waypoint becomes a way there for twenty seconds. Anyone may step onto it or use it before it closes."));
+				"Waypoints come in pairs. Place both, then use either one to travel to the other. They can't be placed in the End.",
+				"Sneak and use one to rename or recolor the pair. Breaking one returns it, still paired.",
+				"Travel costs Phase mana: 1 within 500 blocks, 2 within 2,000, 3 within 8,000 and 4 beyond. An ender pearl pays instead if you run out, and always pays for travel between realms.",
+				h("Dragon Egg wands"),
+				"Sneak and use the wand on a block to summon a waypoint for 3 Phase mana, once every twenty seconds. Do it again on the waypoint to take it back.",
+				"Use the summoned waypoint to pick a destination. A color takes you to one of your waypoints of that color, at random if there are several. A realm opens a portal for twenty seconds that anyone can use."));
 		s.put("Potions", List.of(
-				"Brewing uses an Alchemy Cauldron, not a brewing stand: a cauldron, a blaze rod and an amethyst shard.",
-				"1. Charge it with blaze powder. Each powder is good for four brews.",
-				"2. Pour in a liquid. It decides the potion's character.",
-				"3. Add up to three ingredients. Almost anything gathered can be brewed.",
-				"4. Add up to two catalysts if the brew needs them.",
-				"5. Mind the heat under the cauldron.",
-				"6. Use a glass bottle on the cauldron. Each brew fills three bottles.",
-				"Empty hand on the cauldron shows what is inside and how steady it is. Sneak + empty hand tips it out.",
-				"MANA POTIONS",
-				"Charge the cauldron, pour in water, add glowstone dust, then one ingredient for the reserve you want.",
-				"Iron ingot: Barrier. Glistering melon slice: Restoration. Amethyst shard: Spirit. Feather: Phase. Magma cream: Force.",
-				"Bottle it and you have three potions that each refill half of that reserve. Add gunpowder as well and they become splash potions: throw one at your feet, or at a friend, and everyone it lands near gets a third of that reserve back. These come out the same at any heat.",
-				"LIQUIDS",
-				"Water is versatile. Honey heals. Milk soothes and cleanses. Powder snow (Frostmelt) is cold and still. Mushroom stew (Fungal Broth) is earthy; rabbit stew or beetroot soup (Hunter's Stock) is hearty and hot.",
-				"Bottled experience (Liquid Memory) is arcane and a little unruly. Lava destroys. Dragon's breath and ominous bottles are the strongest and the most dangerous to brew with.",
-				"CATALYSTS",
-				"Honeycomb is the harmonizer: it lets flora and fauna mix and steadies a volatile brew. Lapis draws out an ingredient's nature. Redstone makes it last. Fermented spider eye turns a brew into a weapon. Sugar makes a harsh liquid safe. Prismarine crystals cancel the heat.",
-				"Catalysts act on ingredients. They are not ingredients themselves.",
-				"HEAT",
-				"Fire, a campfire, lava or magma underneath is high heat. Soul fire, a soul campfire or ice is low heat. Anything else is room heat. Many ingredients prefer one heat.",
-				"WAYS TO RUIN A BREW",
-				"Sludge: catalysts with nothing to act on, the same ingredient three times, or more catalyst than substance. A liquid and a pile of lapis is sludge.",
-				"Boiling over: wrong heat, flora mixed raw with fauna, very potent ingredients, a dangerous liquid, a weaponizer. Each adds volatility. Too much without honeycomb and the cauldron bursts, the brew is lost, and you are burned.",
-				"An uneasy brew still works, but comes out with a side effect.",
-				"The same recipe at the same heat always makes the same potion. Gunpowder makes a potion for throwing. Glowstone dust makes potions that restore or drain mana.",
-				"Use a potion to drink it. Its effect lasts a minute for each turn it names: a three-turn draught lasts three minutes. Harmful potions are thrown where you look instead. Potions stack to 16 and there is no limit on how many you carry."));
-		s.put("Recipes", List.of(
-				"Rows are read top to bottom, left to right. A dash is an empty space.",
-				"WAND",
-				"Plank / core / plank, in one column, both planks the same wood. Woods and cores are listed under Wands. The wood sets mana, the core sets how many words a spell may hold.",
-				"BOOK OF WORDS",
-				"Book + amethyst shard + lapis lazuli, anywhere in the grid. The book also stays with you when you die.",
-				"WAYPOINTS (makes a bonded pair)",
-				"-  ender pearl  -   /   amethyst shard  stone bricks  amethyst shard   /   stone bricks x3",
-				"ARCANE WELL",
-				"stone bricks  amethyst shard  stone bricks   /   stone bricks  water bucket  stone bricks   /   stone bricks x3",
-				"ALCHEMY CAULDRON",
-				"Cauldron + blaze rod + amethyst shard, anywhere in the grid. Abandoned ones also stand over old campfires in swamps, dark forests, mushroom fields and the Enchanted Forest.",
-				"ARCANE FOCUS",
-				"-  gold ingot  -   /   amethyst shard  lapis lazuli  amethyst shard   /   -  gold ingot  -. Held in the off hand it is a wizard's shield: 40% of every hit is paid from your Barrier mana instead of your health.",
-				"FOREST GATE",
-				"moss block  emerald  moss block   /   amethyst shard  ender pearl  amethyst shard   /   moss block  glow berries  moss block",
-				"FAEWOOD PLANKS",
-				"One faewood log makes four.",
-				"RUNIC BOOKSHELF",
-				"faewood planks x3   /   book x3   /   faewood planks x3. Stand it within two blocks of an enchanting table to charm gems.",
-				"FAMILIAR EGGS",
-				"Not crafted: found in faewood blossom or on what hunts in the Enchanted Forest. Soak in a lava, powder snow or water cauldron, or an Arcane Well. See Familiars under Lore.",
-				"CHARMED ARMOR",
-				"Anvil: armor on the left, an enchanted gem on the right."));
-		s.put("Magic creatures", List.of(
-				"Some creatures spawn with magic. You can tell them by their colour, the motes around them, and sometimes their size. A hex stops their spells, as it stops any special attack.",
-				"Troll Witch (a witch, shorter and green): cages you in mossy stone, or lays a cursed bog of soul sand under you that poisons.",
-				"Ice Drowned (pale blue): throws frost that chills and slows you; its blows freeze.",
-				"Blood Zombie Villager (deep red, rare, in the rags of an arcanist's robe): drinks your health to heal itself, and steps through the dark to your side when you keep away, or away from you when struck. An arcanist bitten by a zombie rises as one. It always drops a rare scroll, and sometimes a wizard's robe.",
-				"Magic Bunny (lilac): leaps very high and blinks away when struck.",
-				"Grave Zombie (grey-green, a little bigger): roots you in place when close. Weaver Spider (white): snares you in cobwebs. Sand Husk (sandy): blinds you with a blast of sand.",
-				"Hex Archer (violet): every arrow it looses carries an element of its own. Flash Creeper (pale blue): blinks in behind you. Void EnderMan (deep purple): drags you toward it. Storm Pillager: calls lightning down where you stand.",
-				"Any of them may drop a common word scroll when you defeat it."));
-		s.put("Shrines and lairs", List.of(
-				"Arcane shrines stand in the open across the world: a stone platform, four amethyst-crowned pillars, and an arcane well at the centre. Draw your essence there.",
-				"Boss lairs are white domes of snow and ice, like great igloos, with a single sealed door.",
-				"The door's material tells you how dangerous the lair is: hay, then wood, stone, iron, gold, diamond, and netherite for the worst of them. A sealed lair cannot be broken into by hand, and no phase, blink or teleport will carry you through its walls. Carve or blast the door with an exploration spell: tier 1 opens hay and wood, tier 2 stone, tier 3 iron and gold, tier 4 diamond, tier 5 netherite. Once the boss wakes the seal is gone and the lair is ordinary blocks again.",
-				"Inside is a dark seal. Step close and the boss breaks out. It has a boss bar, an element it resists and one it is weak to, and tricks of its own.",
-				"Each boss drops word scrolls, rarer for harder lairs. Your first victory also teaches Conjuration.",
-				"The Bosses tab keeps count.",
-				"Razza is not in this world. When the Ender Dragon is dead, take a wand to its egg. The egg is not used up, so bring your friends. A Dragon Egg wand can also open a way to his prison (see Realms and gates)."));
-		s.put("A world that fights back", List.of(
-				"Horde nights, blood moons and monsters in armour come at a fifth of their full rate to a new player, and more often as you grow in power, up to the full rate.",
-				"Power is counted from the bosses you have beaten (eight for all of it), the best wand core you carry, the armour you wear and the hours you have played. A blood moon goes by the strongest player in the world; a horde night by each player separately. You are told when a horde night skips you.",
-				"Fleets of illager and villager ships sail the oceans, raids are stronger, and monsters fight one another as well as you."));
-		s.put("Dark magic", List.of(
-				"Spells made with forbidden words (Void, Blood, Death, Decay, Marrow, Fear, Pain, Flesh, Hollow) are dark magic, and so is anything the Oracle calls dark. They are very strong. Each cast fills your Corruption bar, which shows beside your mana whenever a forbidden spell is on the wand in hand.",
-				"Corruption drains away by itself, from full to nothing in about ten minutes, and is gone at once after ten minutes without a forbidden cast.",
-				"From half full, dark veins creep over your body for everyone to see, and a faint darkness clings to you. From 60%, your hearts turn purple and fall away, down to half your health when the bar is full. Purple hearts shrug off much of any harm that is not a blow struck by hand: arrows, falls, fire, magic and blasts do up to half as much.",
-				"When the bar is full, forbidden spells no longer need their own reserve. If it runs short, the spell takes a tenth of every other reserve to pay for itself."));
+				"Potions are brewed in an Alchemy Cauldron.",
+				"1. Charge it with blaze powder. One powder lasts four brews.",
+				"2. Pour in a liquid.",
+				"3. Add up to three ingredients. Almost anything you gather works.",
+				"4. Add up to two catalysts.",
+				"5. Use a glass bottle on it. Each brew fills three.",
+				"Use an empty hand to see what is inside, or sneak with an empty hand to tip it out.",
+				"Harmful potions are thrown. Effects last a minute for each turn the potion names.",
+				h("Mana potions"),
+				"Water, glowstone dust and one ingredient: iron ingot for Barrier, glistering melon for Restoration, amethyst shard for Spirit, feather for Phase, magma cream for Force. Gunpowder makes them splash potions.",
+				h("Liquids"),
+				"Water: works with anything. Honey: heals. Milk: cleanses. Powder snow: cold. Mushroom stew: earthy. Rabbit stew or beetroot soup: hearty and hot. Bottled experience: arcane and a little unstable. Lava: destroys. Dragon's breath and ominous bottles: strongest and most dangerous.",
+				h("Catalysts"),
+				"Honeycomb: steadies a brew and lets plants and meats mix. Lapis: strengthens an ingredient. Redstone: longer. Fermented spider eye: makes it harmful. Sugar: makes a harsh liquid safe. Prismarine crystals: cancel the heat. Gunpowder: makes it a splash potion.",
+				h("Heat"),
+				"Fire, a campfire, lava or magma underneath is high heat. Soul fire, a soul campfire or ice is low heat. Many ingredients prefer one or the other.",
+				h("Ruined brews"),
+				"Sludge comes from catalysts with no ingredient, the same ingredient three times, or more catalysts than ingredients.",
+				"The wrong heat, plants mixed with meats, very strong ingredients and dangerous liquids make a brew unstable. A little gives a side effect. Too much and the cauldron bursts and burns you, unless there is honeycomb in it."));
 		s.put("The Reliquary", List.of(
-				"A bundle and a Totem of Undying, crafted together, make a Reliquary. Keep it loose in your inventory: not in a bundle, not in the hat.",
-				"When you die, it catches everything that falls from you, and half the experience you would have lost, and lies where you fell. What Soul Bind keeps (the bound bundle, the book, the wizard's hat and what is in it, the robe and boots, a totem wand) stays with you.",
-				"It never burns, is never blasted apart and never despawns, and only you can pick it up. When you do, everything comes back into your inventory, and what does not fit lands at your feet. Armor goes back on if the slot is free.",
-				"A small diamond on your experience bar points to it. From another realm it points to the nearest portal that leads there (a nether portal, the stronghold for the End, a Forest Gate); with no portal near, it waits until you are in the same realm. Its coordinates are also told to you when you die.",
-				"It holds six deaths. Mend it with a bundle on an anvil, one use per bundle."));
-		s.put("Amulets and costumes", List.of(
-				"Recipe: two string above any wand core, in a vertical line in a crafting grid. Flint makes a plain one.",
-				"Wear it in your necklace slot (the Accessories menu). Without the Accessories mod, hold it in your off hand instead.",
-				"A worn amulet gives half of its core's numbers (spell damage, critical strikes, healing, quicker spells, mana refill, deeper reserves, its element) and all of its powers, with your wand put away or out. A power that says 'while it is in hand' works while the amulet is worn.",
-				"It never adds words to a spell and has no sockets: a Beacon amulet gives Haste, Speed and half the beacon's numbers. The same core in your wand and at your neck counts once; two different cores add together.",
-				"A Totem amulet stays with you when you die, and its save (a killing blow leaves you standing, once every ten minutes) works while worn. A totem wand shares that one save. A Dragon Egg amulet stays with you too.",
-				"COSTUMES",
-				"Rename any amulet at an anvil to Savior, Dauntless (Savior with his hood up over his helmet), Ava, Snapshot or Exodus and wear it. You are dressed as that character, cape and all, for everyone who sees you. The name sets the look; the core sets what it gives.",
-				"Armor worn under a costume still protects you but is not drawn. Each part of the costume (hair or hood, head, chest and arms, legs, blade) can be switched off on the Wand page. That part of the outfit then lies flat, and the armor you wear there shows over it.",
-				"Any sword, axe, pickaxe, shovel, hoe or mace you hold is drawn as the Aegis Blade (Savior, Dauntless), the Nightborn Blade (Ava) or a spray can (Snapshot). Only its look in your hand changes. Exodus holds things as they are.",
-				"A character's spells take their colours: the dust of Savior's spells is green, Ava's black and white, Snapshot's pink and baby blue, Exodus's green and turquoise. Shapes, flames, snow and sparks stay as the spell made them.",
-				"Whatever Savior or Dauntless hurts, by hand, weapon, arrow or spell, is thrown back much further. Any sword in his hand hits for at least 8, as a plain netherite sword does; a stronger sword keeps its own.",
-				"Snapshot and Exodus sprint four times as fast, tire from it far more slowly, and jump a little higher.",
-				"Ava has the owl totem while the amulet is worn. Hold it in your main hand and use it to become an owl: half your height, able to fly (double-tap jump), unable to fight, mine or cast. Use it again, or hold anything else, to turn back; in the air you are let down gently."));
+				"Recipe: a bundle and a Totem of Undying.",
+				"Keep it loose in your inventory. When you die it catches everything you drop and half the experience you would have lost, and waits where you fell. It can't burn, blow up or despawn, and only you can pick it up.",
+				"A small diamond on your experience bar points to it. From another realm, it points to the nearest portal that leads there.",
+				"It lasts six deaths. Each bundle added on an anvil repairs one."));
 		s.put("Soul Bind", List.of(
-				"Soul-bound items stay with you when you die, at a cost. Your starter bundle is soul-bound, and so is everything inside it.",
-				"Books drop from endermen and lie in dungeon chests. Combine two of the same level in an anvil for the next level.",
-				"Gear loses durability each time it is kept. A bundle, shulker box or ender chest loses one level instead."));
+				"Soul-bound items stay with you when you die. Each time, gear loses some durability, and a bundle, shulker box or ender chest loses one level.",
+				"Endermen drop the books, and they are in dungeon chests. Combine two of the same level on an anvil for the next level."));
+		s.put("Recipes", List.of(
+				h("Wand"),
+				"Plank, core, plank, in a column. Both planks are the same wood.",
+				h("Book of Words"),
+				"Book, amethyst shard and lapis lazuli, anywhere.",
+				h("Pair of waypoints"),
+				"Top: ender pearl in the middle.",
+				"Middle: amethyst shard, stone bricks, amethyst shard.",
+				"Bottom: three stone bricks.",
+				h("Arcane Well"),
+				"Top: stone bricks, amethyst shard, stone bricks.",
+				"Middle: stone bricks, water bucket, stone bricks.",
+				"Bottom: three stone bricks.",
+				h("Alchemy Cauldron"),
+				"Cauldron, blaze rod and amethyst shard, anywhere. Abandoned ones stand in swamps, dark forests, mushroom fields and the Enchanted Forest.",
+				h("Wandwright's Bench"),
+				"Top: three amethyst shards.",
+				"Middle: obsidian, smithing table, obsidian.",
+				"Bottom: three obsidian.",
+				h("Arcane Focus"),
+				"Top and bottom: gold ingot in the middle.",
+				"Middle: amethyst shard, lapis lazuli, amethyst shard.",
+				"In your off hand it pays 40% of every hit from Barrier mana.",
+				h("Runic Bookshelf"),
+				"Top and bottom: three faewood planks.",
+				"Middle: three books.",
+				h("Forest Gate"),
+				"Top: moss block, emerald, moss block.",
+				"Middle: amethyst shard, ender pearl, amethyst shard.",
+				"Bottom: moss block, glow berries, moss block.",
+				h("Amulet"),
+				"Two string above a wand core, in a column.",
+				h("Reliquary"),
+				"Bundle and Totem of Undying, anywhere.",
+				h("Pet Shell"),
+				"Four nautilus shells in a square."));
+		s.put(GROUP + "The world", List.of());
+		s.put("Shrines and lairs", List.of(
+				"Arcane shrines are stone platforms with four amethyst-topped pillars and an Arcane Well.",
+				h("Lairs"),
+				"Boss lairs are domes of snow and ice with one sealed door. The door shows how dangerous the boss is: hay, wood, stone, iron, gold, diamond, then netherite.",
+				"Break the door with an exploration spell. Tier 1 opens hay and wood, tier 2 stone, tier 3 iron and gold, tier 4 diamond, and tier 5 netherite. The lair can't be mined or teleported into until then.",
+				"Step up to the dark seal inside to wake the boss. Each is weak to one element and resists another. They drop word scrolls, rarer behind harder doors.",
+				h("Razza"),
+				"Once the Ender Dragon is dead, use a wand on its egg to call him. The egg isn't used up."));
+		s.put("Magic creatures", List.of(
+				"Some creatures spawn with magic. They have odd colors and particles around them, and may drop a common word scroll.",
+				"Troll Witch, short and green: cages you in stone or puts a poison bog under you.",
+				"Ice Drowned, pale blue: slows and freezes you.",
+				"Blood Zombie Villager, deep red and rare: drains your health and teleports. It always drops a rare scroll and sometimes a wizard's robe. Arcanists bitten by zombies become one.",
+				"Magic Bunny, lilac: jumps high and blinks away.",
+				"Grave Zombie, gray-green: roots you in place.",
+				"Weaver Spider, white: traps you in cobwebs.",
+				"Sand Husk, sandy: blinds you.",
+				"Hex Archer, violet: every arrow has an element.",
+				"Flash Creeper, pale blue: teleports behind you.",
+				"Void Enderman, deep purple: drags you to it.",
+				"Storm Pillager: calls lightning on you."));
+		s.put("Hordes and raids", List.of(
+				"Horde nights, blood moons and armored monsters come at a fifth of their full rate for a new player and reach it as you get stronger.",
+				"Your strength counts bosses beaten, your best wand core, your armor and hours played. A blood moon goes by the strongest player in the world, and a horde night by each player.",
+				"Illager and villager ships sail the oceans, raids are bigger, and monsters fight each other."));
 		return s;
 	}
 
@@ -396,121 +478,117 @@ public final class Guide {
 	public static Map<String, List<String>> lore() {
 		Map<String, List<String>> s = new LinkedHashMap<>();
 		s.put("Enchantments", List.of(
-				"These join the vanilla enchantments. All but the charm enchantments can come from an ordinary enchanting table.",
-				"SOUL BIND",
-				"Soul Bind I-III. The item stays with you when you die, at a cost in durability or levels. Books drop from endermen and lie in dungeon chests.",
-				"WAYFINDER",
-				"Wayfinder, on helmets and filled maps. Hold a map and a trail of golden dots, seen only by you, runs toward the place it marks: an explorer map's structure, a treasure map's X, or a plain map's middle. Sneak to read how far it is. On a map it is free and is used up on arrival; on a helmet it works with every map and wears the helmet a little. A wand with a Spyglass core does the same for free, and follows a marked map carried on your hotbar too. Cartographer villagers sell explorer maps.",
-				"RESERVOIR",
-				"Reservoir I-III, on armor. +10% to every mana reserve per level, per piece.",
-				"WELLSPRING",
-				"Wellspring I-III, on armor. +15% mana refill speed per level, per piece.",
-				"ALACRITY",
-				"Alacrity I-III, on armor. -4% spell cooldown per level, per piece.",
-				"ATTUNEMENT",
-				"Attunement I-II, on armor. One more charm slot per level. Every piece of armor has one slot without it."));
+				"An ordinary enchanting table can give all of these.",
+				h("Soul Bind"),
+				"I to III. The item stays with you when you die, at a cost in durability or levels.",
+				h("Wayfinder"),
+				"For helmets and filled maps. Hold a map and a golden trail leads to the place it marks: a structure, a treasure or the map's center. Sneak to read the distance.",
+				"On a map it is used up when you arrive. On a helmet it works with every map and wears the helmet a little.",
+				h("Reservoir"),
+				"I to III, for armor and wands. +10% to every reserve per level.",
+				h("Wellspring"),
+				"I to III, for armor and wands. Mana refills 15% faster per level.",
+				h("Alacrity"),
+				"I to III, for armor and wands. Spells are ready again 4% sooner per level.",
+				h("Attunement"),
+				"I and II, for armor and wands. One more charm slot per level."));
 		List<String> charms = new ArrayList<>();
-		charms.add("Charm enchantments only ever settle on gems. Each has three levels. However much you wear, one charm never counts for more than " + com.omnispell.charm.Charms.CAP + " levels.");
+		charms.add("Each charm has three levels, and all the copies you wear count for at most " + com.omnispell.charm.Charms.CAP + ".");
 		for (com.omnispell.charm.Charms.Charm charm : com.omnispell.charm.Charms.ALL.values()) {
 			charms.add(charm.name() + ": " + charm.effect() + ".");
 		}
 		s.put("Charm list", charms);
 		List<String> making = new ArrayList<>(List.of(
 				"A charm is an enchanted gem set into a piece of armor.",
-				"1. Bring faewood home from the Enchanted Forest and build a Runic Bookshelf: faewood planks above and below three books.",
-				"2. Stand it within two blocks of an enchanting table. Without one, the table offers a gem nothing. It also counts as a bookshelf.",
-				"3. Enchant a gem as you would a tool: one gem, lapis, levels.",
-				"4. On an anvil, put armor on the left and the enchanted gem on the right. The charm is set into the armor.",
-				"Hover over any armor to see its charm slots and what is in them. If every slot is full, a new charm pushes out the oldest.",
-				"GEMS",
-				"Each gem leans towards certain charms, though any gem can take any charm. Rarer gems often take two charms at once, and sometimes three."));
+				"1. Build a Runic Bookshelf from three books and six faewood planks. Faewood grows in the Enchanted Forest.",
+				"2. Put it within two blocks of an enchanting table.",
+				"3. Enchant a gem at the table.",
+				"4. On an anvil, put the armor on the left and the gem on the right.",
+				"Every piece of armor has one charm slot, shown in its tooltip. With no slot free, a new charm replaces the oldest.",
+				h("Gems"),
+				"Any gem can take any charm, but each leans toward a few."));
 		for (Map.Entry<net.minecraft.world.item.Item, com.omnispell.charm.Charms.Gem> gem : com.omnispell.charm.Charms.GEMS.entrySet()) {
-			StringBuilder line = new StringBuilder(gem.getValue().name() + " leans to ");
+			StringBuilder line = new StringBuilder(gem.getValue().name() +  ": ");
 			List<String> favoured = gem.getValue().favoured();
 			for (int i = 0; i < favoured.size(); i++) {
 				line.append(i == 0 ? "" : i == favoured.size() - 1 ? " and " : ", ").append(com.omnispell.charm.Charms.ALL.get(favoured.get(i)).name());
 			}
 			int second = (int) Math.round(gem.getValue().second() * 100);
-			line.append(second >= 50 ? ". Usually takes more than one." : second >= 20 ? ". Sometimes takes two." : ".");
+			line.append(second >= 50 ? ". Usually takes two or more." : second >= 20 ? ". Sometimes takes two." : ".");
 			making.add(line.toString());
 		}
 		s.put("Charms", making);
 		List<String> familiars = new ArrayList<>(List.of(
-				"Familiars hatch from eggs found in the Enchanted Forest: hidden in faewood blossom, or carried by the things that hunt there.",
-				"READING AN EGG",
-				"The name tells you the creature and its leaning: a Strong Phoenix Egg, a Blank Griffin Egg. The shell's colour is its primary stat and the band around it is its secondary. A blank egg is pale.",
-				"Red is Power: it hits harder. Green is Vitality: more health. Yellow is Swiftness: it moves and strikes faster. Blue is Spirit: your mana refills faster while it is out.",
-				"Hold the egg in one hand and use your wand with the other to read its stats exactly.",
-				"SOAKING",
-				"Use the egg on a lava cauldron for Power, a powder snow cauldron for Vitality, a water cauldron for Swiftness, or an Arcane Well for Spirit.",
-				"Each soak adds 2 to that stat and uses up the cauldron. The shell needs five minutes between soaks, and takes eight in all.",
-				"HATCHING",
-				"Sneak and use the egg on the ground. You need not finish soaking: soaks never taken go to its highest stat. An egg never soaked at all splits them 60/40 between its primary and secondary.",
-				"LIVING WITH ONE",
-				"A familiar follows you, fights what you fight and what hurts you, and cannot be hurt by you. Use a wand on it to see its stats.",
-				"Sneak and use an empty hand on it to put it in your pocket; use the pocketed familiar on the ground to let it out. It pockets itself if you leave the realm without it.",
-				"If it falls it returns to your pocket and must rest five minutes. You can keep many, but only one walks beside you.",
-				"KINDS"));
+				"Familiars hatch from eggs found in the Enchanted Forest, in faewood blossom or on hostile creatures.",
+				h("Eggs"),
+				"The shell's color is the main stat and the band is the second. A pale egg is blank.",
+				"Red: Power, harder hits.",
+				"Green: Vitality, more health.",
+				"Yellow: Swiftness, faster movement and attacks.",
+				"Blue: Spirit, faster mana while it is out.",
+				"Hold an egg and use a wand in your other hand to read its stats.",
+				h("Soaking"),
+				"Use the egg on a lava cauldron for Power, powder snow for Vitality, water for Swiftness, or an Arcane Well for Spirit. Each soak adds 2 and uses up the cauldron.",
+				"An egg takes eight soaks, five minutes apart. Any left when it hatches go to its best stat.",
+				h("Hatching"),
+				"Sneak and use the egg on the ground.",
+				h("Keeping one"),
+				"A familiar follows you and fights what you fight. Use a wand on it to see its stats.",
+				"Sneak and use an empty hand to pocket it, and use it on the ground to let it out. Only one can be out at a time.",
+				"If it dies it returns to your pocket and rests for five minutes.",
+				h("Kinds")));
 		for (com.omnispell.familiar.Familiars.Species species : com.omnispell.familiar.Familiars.SPECIES.values()) {
-			familiars.add(species.name() + ": gifted in " + species.gift().label + ".");
+			familiars.add(species.name() + ": " + species.gift().label + ".");
 		}
 		s.put("Familiars", familiars);
 		s.put("Pet Shell", List.of(
-				"Recipe: four nautilus shells in a square. A Pet Shell holds one tamed animal.",
-				"Use it on an animal you have tamed (a wolf, cat or parrot, or a horse, donkey, llama or camel you have broken in) and the animal goes inside, exactly as it is: name, health, collar, saddle, chests and all. The shell takes its name.",
-				"Use the full shell on the ground to let it out again.",
-				"A shell goes in chests and bundles, the Soul Bind bundle included, so a pet can stay with you when you die.",
-				"It takes only animals that are yours. Wild animals, other people's pets and familiars (which have a pocket of their own) will not go in."));
+				"Recipe: four nautilus shells in a square.",
+				"Use it on an animal you have tamed to put the animal inside, with its name, health, saddle and chests. Use the full shell on the ground to let it out.",
+				"In a Soul Bind bundle, the pet stays with you when you die."));
 		s.put("Wizard's attire", List.of(
-				"The Wizard's Hat, Robe and Boots give no armor. They never wear out, stay with you when you die, and each holds one more charm than ordinary armor. Each also adds a fifth to every mana reserve.",
-				"THE HAT",
-				"Holds 64 things of any kind, beds, books and totems included; use it like a bundle.",
-				"THE ROBE",
-				"While you hold the wand's ward up, it stops a blow outright instead of half of it, and throws the attacker back much harder. It is still paid for in Barrier mana, so it fails when the mana does.",
-				"THE BOOTS",
-				"While you hold the ward up, they carry you: you float up out of lava and can walk out of it, you walk on water, and a fall slows and bounces you off the ground instead of hurting. It costs Phase mana, and Barrier mana in lava and in falls.",
-				"FINDING THEM",
-				"The hat comes from the bosses of stone, iron and gold lairs now and then, always from diamond and netherite lairs and Razza, and once in a while from a witch. The robe and boots come half the time from diamond and netherite lairs and Razza, and now and then from iron and gold.",
-				"All three can be dyed in a crafting grid. When you die, each piece has a one-in-four chance to lose one of its charms.",
-				"WANDS",
-				"A wand holds up to three charms; they work while it is in your hand. A wand with a totem core is never lost when you die."));
+				"The Wizard's Hat, Robe and Boots give no armor. They never wear out, stay with you when you die and hold one more charm than other armor. Each adds 20% to every reserve. They can be dyed.",
+				"When you die, each has a one in four chance to lose a charm.",
+				h("Hat"),
+				"Holds 64 items of any kind, like a bundle.",
+				h("Robe"),
+				"Your ward stops blows completely instead of halving them, and throws attackers back harder.",
+				h("Boots"),
+				"With the ward up, you walk on water, float out of lava and bounce instead of taking fall damage. It uses Phase mana, and Barrier mana in lava and falls.",
+				h("Where to find them"),
+				"Diamond and netherite lairs and Razza always drop the hat, and drop the robe and boots half the time. Iron and gold lairs sometimes drop any of them. Stone lairs and witches sometimes drop the hat.",
+				h("Wands"),
+				"A wand holds up to three charms, which work while it is in your hand."));
 		List<String> realms = new java.util.ArrayList<>(List.of(
-				"Each realm unlocks part of the craft, and the further out you go, the rarer the scrolls.",
-				"THE NETHER",
-				"Gate: a frame of obsidian, four wide and five tall, lit with flint and steel.",
-				"Opens potions: the Alchemy Cauldron needs a blaze rod, and nether wart, blaze powder, magma cream and ghast tears are strong ingredients. Crimson and warped wood and quartz make wands and charms. Scrolls found here are one step rarer.",
-				"THE ENCHANTED FOREST",
-				"A portal, built like the Nether's:",
-				"1. Build a standing frame of mossy stone, four blocks wide and five tall. Moss blocks, mossy cobblestone and mossy stone bricks all work, mixed as you like. The corners can be left out, so ten blocks is enough.",
-				"2. Leave the inside, two wide and three tall, empty.",
-				"3. Use an ender pearl on any block of the frame. The pearl is spent and the inside fills with green and violet light.",
-				"4. Walk into it. A portal back is raised where you arrive. Break the frame and the portal goes out.",
-				"It works from the overworld only.",
-				"A RUINED GATE",
-				"Old woods sometimes hold a ruin: mossy stones with honey pooled in the floor, a chest, and a Withered Forest Gate. Use an emerald, an ender pearl and glow berries on the withered block, in any order, and it wakes as a Forest Gate: a single block you use with an empty hand to cross.",
-				"A Forest Gate block can also be made at a crafting table (moss block, emerald, moss block / amethyst shard, ender pearl, amethyst shard / moss block, glow berries, moss block), but the portal is cheaper.",
-				"Opens charms and familiars: faewood for the Runic Bookshelf, familiar eggs in the blossom, fae dust from what you slay. Everything hostile there is half again as strong. Scrolls are two steps rarer."));
+				h("The Nether"),
+				"Scrolls here are one step rarer. Blaze rods make the Alchemy Cauldron.",
+				h("The Enchanted Forest"),
+				"Scrolls are two steps rarer, and everything hostile is half again as strong. It has faewood, familiar eggs and fae dust.",
+				"1. In the overworld, build a standing frame four blocks wide and five tall from moss blocks, mossy cobblestone or mossy stone bricks. The corners can be left out.",
+				"2. Use an ender pearl on the frame and walk in.",
+				h("Withered gates"),
+				"Old forests sometimes hold a ruined gate. Use an emerald, an ender pearl and glow berries on it to wake it, then use it with an empty hand to cross. You can also craft a Forest Gate: see Recipes."));
 		if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("aerialhell")) realms.addAll(List.of(
-				"THE AERIAL HELL",
+				h("The Aerial Hell"),
 				"Gate: look for a ruined sky portal in the overworld; its chest often holds a Stellar Lighter. Or mine Stellar Debris, smelt it into Stellar Portal Bricks, craft four into a Stellar Portal Frame, build a frame like a nether portal, and light the inside with a Stellar Lighter (fluorite and ruby).",
 				"Rarely, in snowy or high country, a ruined Stellar portal stands in drifts of powder snow and ice. Its frame is broken, and some of it is raw Stellar Debris that must be mined, smelted into bricks and crafted back into frame before the portal can be finished. Its chest may hold fluorite or a ruby toward a Stellar Lighter. Aerial Hell's own abandoned portals also float on clouds high in the sky.",
 				"A realm of floating islands, dungeons and bosses of its own. Scrolls are two steps rarer."));
 		realms.addAll(List.of(
-				"THE END",
-				"Gate: find a stronghold with eyes of ender (blaze powder and an ender pearl) and fill the portal's frame with them.",
-				"The Ender Dragon guards a word, and its egg is how Razza is called. End cities hold the rarest scrolls, and dragon's breath is the strongest liquid to brew with.",
-				"The first dragon leaves the only egg the game gives. Call a dragon back with four end crystals on the exit portal and slay it again, and it leaves another egg: the only way to have more than one.",
-				"RAZZA'S PRISON",
-				"Opened by a Dragon Egg wand's summoned waypoint, once you have slain the Ender Dragon. A floor of black stone hangs in the dark there, and Razza waits at its centre whenever he is not already loose. The crying obsidian block past where you arrive leads back out to where you came in.",
-				WandParts.AETHER ? "Mythwood grows there, and only there: a fine wood for a wand (every reserve +10%, every spell +5% damage). The trees grow back whenever someone arrives. The strongest wood of all is not here: it is the Aether's Golden Oak (every reserve +20%, every spell +10% damage). Golden oaks stand here and there among the Aether's skyroot trees, about one tree in a hundred, and the Valkyrie Queen keeps saplings in her hall. Cut the logs with Silk Touch or they fall as plain skyroot; two logs make the wand."
-						: "Mythwood grows there, and only there: the strongest wood for a wand (every reserve +20%, every spell +10% damage). The trees grow back whenever someone arrives.",
-				"Razza leaves a scroll of his own word, Mythicus, for each of you who does not know it. Mythicus is not dark magic, and a spell made with it costs what a middling spell costs, however strong it is."));
+				h("The End"),
+				"End cities hold the rarest scrolls.",
+				"Call the dragon back with four end crystals on the exit portal, and it leaves another egg each time you kill it.",
+				h("Razza's prison"),
+				"Once the Ender Dragon is dead, a Dragon Egg wand's summoned waypoint can open a way there. The crying obsidian where you arrive leads back out.",
+				WandParts.AETHER ? "Mythwood grows there: +10% to every reserve and +5% damage as a wand." : "Mythwood grows there, the best wood for a wand: +20% to every reserve and +10% damage.",
+				"Razza drops a scroll of Mythicus for everyone who doesn't know it. Spells made with it cost about a third less."));
+		if (WandParts.AETHER) realms.addAll(List.of(
+				h("The Aether"),
+				"Golden oak is the best wood for a wand: +20% to every reserve and +10% damage. About one Aether tree in a hundred is a golden oak, and the Valkyrie Queen's hall has saplings. Cut the logs with Silk Touch."));
 		s.put("Realms and gates", realms);
 		s.put("The world", List.of(
-				"Razza erased the wizards who came before you. He took their magic apart word by word and scattered the words, so that no one could use them against him.",
-				"The words ended up in chests and on monsters. The wizards' shrines still stand, with their wells of essence. Razza's strongest servants are sealed in domes of ice, and the door of each dome shows how dangerous the one inside is.",
-				"The erased wizards went to the Enchanted Forest. The familiars there were theirs, and faewood holds what they knew, which is why only a faewood bookshelf can charm a gem.",
-				"Razza himself is sealed in his prison. You are what is left of the wizards. Gather the words, kill the Ender Dragon, and take a wand to its egg to break his seals."));
+				"Razza killed the wizards and took their magic apart word by word. He scattered the words so nobody could use them against him.",
+				"The words ended up in chests and on monsters. The wizards' shrines are still standing. Razza's strongest servants are sealed in domes of ice.",
+				"The wizards' spirits went to the Enchanted Forest. The familiars there were theirs, and their knowledge is in the faewood.",
+				"Razza is sealed in his prison. You are the last wizard. Gather the words, kill the Ender Dragon, and use a wand on its egg to break his seals."));
 		return s;
 	}
 }

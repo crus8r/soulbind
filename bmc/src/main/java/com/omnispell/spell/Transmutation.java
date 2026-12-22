@@ -137,7 +137,7 @@ public final class Transmutation {
 			case "transmute_kind" -> transmuteKind(c);
 			case "transfigure" -> Transfigure.castTransfigure(c);
 			case "petrify" -> Transfigure.castPetrify(c);
-			default -> c.fail("This spell has no shape in this world yet.");
+			default -> c.fail("This spell does nothing yet.");
 		};
 	}
 

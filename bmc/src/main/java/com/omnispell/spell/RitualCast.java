@@ -179,7 +179,7 @@ public final class RitualCast {
 	public static void begin(ServerPlayer player, ItemStack wand, Spell spell) {
 		if (alreadyChannelling(player)) return;
 		if (attireRequired && !wearsAttire(player) && !player.getAbilities().instabuild) {
-			say(player, "A ritual needs a wizard's hat, robe or boots to be cast.", ChatFormatting.GRAY);
+			say(player, "You need to wear a wizard's hat, robe or boots.", ChatFormatting.GRAY);
 			return;
 		}
 		long left = Casting.cooldownLeft(player, spell.id);
@@ -217,7 +217,7 @@ public final class RitualCast {
 	public static void afterHurt(LivingEntity entity, float amount) {
 		if (!(entity instanceof ServerPlayer player)) return;
 		Channel ch = CHANNELS.get(player.getUUID());
-		if (ch != null && amount >= player.getMaxHealth() * 0.25f) interrupt(player, ch, "A blow breaks your concentration.");
+		if (ch != null && amount >= player.getMaxHealth() * 0.25f) interrupt(player, ch, "You were hit, and the ritual breaks off.");
 	}
 
 	public static void tick(MinecraftServer server) {

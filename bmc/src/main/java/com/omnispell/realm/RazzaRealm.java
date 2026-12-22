@@ -124,7 +124,7 @@ public final class RazzaRealm {
 		Entity razza = Bosses.spawn(realm, new Vec3(0.5, FLOOR_Y + 1, 0.5), BossDef.ALL.get("razza"));
 		if (razza == null) return;
 		remember(realm.getServer(), razza);
-		for (ServerPlayer p : realm.players()) p.sendSystemMessage(Component.literal("Razza, the Unbound, turns to face you.").withStyle(ChatFormatting.DARK_PURPLE));
+		for (ServerPlayer p : realm.players()) p.sendSystemMessage(Component.literal("Razza has seen you.").withStyle(ChatFormatting.DARK_PURPLE));
 	}
 
 	/** Razza is slain: the next to come finds a new one waiting. */
@@ -293,6 +293,5 @@ public final class RazzaRealm {
 		player.setPortalCooldown();
 		player.fallDistance = 0;
 		to.sendParticles(ParticleTypes.REVERSE_PORTAL, at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5, 40, 0.3, 0.6, 0.3, 0.05);
-		player.omni$sendOverlayMessage(Component.literal("Out of the dark.").withStyle(ChatFormatting.LIGHT_PURPLE));
 	}
 }

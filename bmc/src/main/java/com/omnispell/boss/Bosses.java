@@ -282,7 +282,7 @@ public final class Bosses {
 		// A hexed boss cannot use its abilities; a ward that disrupts monsters' special attacks may unravel one before it lands.
 		if (com.omnispell.spell.Hex.hexed(mob) || com.omnispell.spell.Modifiers.wardUnravels(level, near)) {
 			level.sendParticles(ParticleTypes.SMOKE, mob.getX(), mob.getY() + mob.getBbHeight() * 0.7, mob.getZ(), 30, 0.5, 0.5, 0.5, 0.05);
-			String why = com.omnispell.spell.Hex.hexed(mob) ? boss.def.name + " is hexed: its attack comes to nothing." : "A ward unravels " + boss.def.name + "'s attack.";
+			String why = com.omnispell.spell.Hex.hexed(mob) ? boss.def.name + " is hexed and can't attack." : "A ward unravels " + boss.def.name + "'s attack.";
 			for (ServerPlayer p : near) p.omni$sendOverlayMessage(net.minecraft.network.chat.Component.literal(why).withStyle(net.minecraft.ChatFormatting.LIGHT_PURPLE));
 			return;
 		}
@@ -347,14 +347,14 @@ public final class Bosses {
 				for (ServerPlayer p : near) {
 					if (p.distanceToSqr(mob) > 100) continue;
 					Casting.lengthenCooldowns(p, 100);
-					p.omni$sendOverlayMessage(Component.literal("Silenced: your spells are slow to return.").withStyle(ChatFormatting.DARK_PURPLE));
+					p.omni$sendOverlayMessage(Component.literal("Silenced: your spells recharge slowly.").withStyle(ChatFormatting.DARK_PURPLE));
 				}
 			}
 			case "reflect" -> {
 				boss.reflectUntil = Tasks.now() + 80;
 				mob.addEffect(new MobEffectInstance(MobEffects.GLOWING, 80, 0, false, false));
 				Fx.helix(level, at, 3, 1.4, Fx.color("light"), ParticleTypes.END_ROD);
-				for (ServerPlayer p : near) p.omni$sendOverlayMessage(Component.literal(boss.def.name + " shines like a mirror. Hold your fire.").withStyle(ChatFormatting.YELLOW));
+				for (ServerPlayer p : near) p.omni$sendOverlayMessage(Component.literal(boss.def.name + " reflects your spells.").withStyle(ChatFormatting.YELLOW));
 			}
 			case "exhaust" -> {
 				Fx.ring(level, at, 9, Fx.color("dark"), ParticleTypes.SMOKE);
@@ -585,7 +585,7 @@ public final class Bosses {
 				mob.addEffect(new MobEffectInstance(MobEffects.GLOWING, 120, 0, false, false));
 				Fx.helix(level, at, 3.5, 1.6, Fx.color("arcane"), ParticleTypes.END_ROD);
 				Fx.ring(level, at.add(0, 1, 0), 3, Fx.color("light"), ParticleTypes.ENCHANT);
-				for (ServerPlayer p : near) p.omni$sendOverlayMessage(Component.literal(boss.def.name + " becomes a mirror for six seconds: what you strike it with comes back to you.").withStyle(ChatFormatting.LIGHT_PURPLE));
+				for (ServerPlayer p : near) p.omni$sendOverlayMessage(Component.literal(boss.def.name + " reflects your attacks for six seconds.").withStyle(ChatFormatting.LIGHT_PURPLE));
 			}
 			case "cage" -> {
 				for (ServerPlayer p : near) {
@@ -598,7 +598,7 @@ public final class Bosses {
 					}
 					com.omnispell.spell.TempBlocks.place(level, c.above(2), glass, 70);
 					Fx.impact(level, p.position(), "arcane", 4);
-					p.omni$sendOverlayMessage(Component.literal("Sealed. Break out or blink away.").withStyle(ChatFormatting.DARK_PURPLE));
+					p.omni$sendOverlayMessage(Component.literal("Caged. Break out or teleport.").withStyle(ChatFormatting.DARK_PURPLE));
 				}
 			}
 			default -> {
@@ -663,7 +663,7 @@ public final class Bosses {
 			if (player.distanceToSqr(entity) > 64 * 64) continue;
 			PlayerData data = PlayerStore.get(player);
 			if (data.bosses.add(def.id)) {
-				player.sendSystemMessage(Component.literal(def.name + " is defeated. " + def.lesson).withStyle(ChatFormatting.GOLD));
+				player.sendSystemMessage(Component.literal(def.name + " is defeated.").withStyle(ChatFormatting.GOLD));
 				// Each first victory teaches the next kind of spell, in the website's order.
 				for (String type : new String[]{"conjuration"}) {
 					if (tier >= 1 && data.spellTypes.add(type)) {

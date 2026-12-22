@@ -300,6 +300,12 @@ public class AmuletTest implements FabricClientGameTest {
 					spell.description = spell.oracle + " A beam pierces everything in a line, hitting for about 4 hearts.";
 					String two = spell.description;
 					com.omnispell.spell.Scribe.transport = null;
+					com.omnispell.spell.Spell told = new com.omnispell.spell.Spell();
+					told.effect = "Deals 30 damage.";
+					check(told.shownEffect().equals("Deals 30 damage."), "an older spell shows its effect under its description");
+					told.plan = new com.omnispell.spell.Spell.Plan();
+					told.plan.version = 9;
+					check(told.shownEffect().isEmpty(), "a spell the game describes has no second text about how it sounds");
 					check(!com.omnispell.spell.Scribe.wants(spell) && two.equals(spell.shown()), "with no Scribe, a spell shows its two texts as before");
 					com.omnispell.spell.Scribe.transport = body -> java.util.concurrent.CompletableFuture.failedFuture(new IllegalStateException("down"));
 					check(com.omnispell.spell.Scribe.wants(spell) && !com.omnispell.spell.Scribe.write(spell).join() && two.equals(spell.shown()), "a Scribe that cannot be reached leaves them as they are");

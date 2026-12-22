@@ -89,7 +89,7 @@ public final class Lairs {
 	}
 
 	public static String sealedMessage(int tier) {
-		return "A sealed lair turns the spell aside. Only an environment spell of tier " + tier + " or stronger breaks its door.";
+		return "The lair is sealed. Its door opens to an exploration spell of tier " + tier + " or stronger.";
 	}
 
 	/** After something moved a player at random (a void ward, a displacing blow): if it put them inside a sealed lair, put them back. */
@@ -97,7 +97,7 @@ public final class Lairs {
 		if (!(who instanceof ServerPlayer player) || !(who.level() instanceof ServerLevel level)) return;
 		if (sealedBetween(level, from, who.position()) > 0) {
 			player.teleportTo(from.x, from.y, from.z);
-			player.omni$sendOverlayMessage(Component.literal("A sealed lair turns you aside."));
+			player.omni$sendOverlayMessage(Component.literal("The lair is sealed."));
 		}
 	}
 
@@ -107,7 +107,7 @@ public final class Lairs {
 			int needed = new Guard(serverLevel).tierNeeded(pos);
 			if (needed == 0) return true;
 			if (player instanceof ServerPlayer serverPlayer) {
-				serverPlayer.omni$sendOverlayMessage(Component.literal("The lair is sealed. Only an environment spell of tier " + needed + " or stronger will open it."));
+				serverPlayer.omni$sendOverlayMessage(Component.literal("The lair is sealed. Its door opens to an exploration spell of tier " + needed + " or stronger."));
 			}
 			return false;
 		});

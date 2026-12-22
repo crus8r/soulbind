@@ -112,6 +112,7 @@ the Dictionary (click it, then Forget twice); a scroll teaches it again.
 A finished spell has two texts, the Oracle's picture and the game's own account. The
 Scribe (`minecraft-scribe`, a separate edge function in the website repository) writes
 them as one; the game keeps both originals and shows the Scribe's text when it has one.
+The Oracle's `effect` line (how a spell sounds) is not shown for spells the game describes.
 `useScribe` in `config/omnispell.json` turns it off.
 
 An **Arcanist** is a villager whose workstation is an Arcane Well: they sell word

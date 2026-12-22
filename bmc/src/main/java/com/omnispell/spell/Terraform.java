@@ -1485,7 +1485,7 @@ public final class Terraform {
 		if (job.sealed > 0) {
 			c.tell("The lair's seal holds. It would take an environment spell of tier " + job.sealed + " to open it; this one is tier " + tier + ".");
 		}
-		if (job.changed == 0) return c.fail(job.sealed > 0 ? "The seal does not give." : "The land does not answer here.");
+		if (job.changed == 0) return c.fail(job.sealed > 0 ? "The seal holds." : "Nothing here changes.");
 		return true;
 	}
 

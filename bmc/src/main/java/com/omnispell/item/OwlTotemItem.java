@@ -30,8 +30,7 @@ public class OwlTotemItem extends Item {
 
 	@Override
 	public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-		tooltip.add(Component.literal("Ava's. Hold it and use it to become an owl, and again to turn back.").withStyle(ChatFormatting.LIGHT_PURPLE));
-		tooltip.add(Component.literal("An owl flies, but cannot fight, mine or cast. Holding anything else turns you back.").withStyle(ChatFormatting.GRAY));
-		tooltip.add(Component.literal("It is gone when the amulet comes off.").withStyle(ChatFormatting.DARK_GRAY));
+		tooltip.add(Component.literal("Use it to become an owl, and again to turn back.").withStyle(ChatFormatting.LIGHT_PURPLE));
+		tooltip.add(Component.literal("An owl can fly, but can't fight, mine or cast.").withStyle(ChatFormatting.GRAY));
 	}
 }

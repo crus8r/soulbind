@@ -66,7 +66,7 @@ public class WandBenchBlock extends Block {
 	public static void use(ServerPlayer player, BlockPos pos) {
 		ItemStack wand = player.getMainHandItem();
 		if (!WandItem.isWand(wand)) {
-			say(player, "Hold a wand. A beacon wand takes two more cores here; sneak to take a wand apart.", false);
+			say(player, "Hold a wand to use the bench.", false);
 			return;
 		}
 		if (player.isShiftKeyDown()) {
@@ -74,14 +74,14 @@ public class WandBenchBlock extends Block {
 			return;
 		}
 		if (!"beacon".equals(WandItem.core(wand))) {
-			say(player, "Only a beacon core has sockets for more cores. Sneak and use the bench to take this wand apart.", false);
+			say(player, "Only beacon wands have sockets. Sneak to take this wand apart.", false);
 			return;
 		}
 		List<String> sockets = new java.util.ArrayList<>(WandItem.sockets(wand));
 		ItemStack other = player.getOffhandItem();
 		if (other.isEmpty()) {
 			if (sockets.isEmpty()) {
-				say(player, "Hold a wand core in your other hand to set it into the beacon.", false);
+				say(player, "Hold a wand core in your other hand.", false);
 				return;
 			}
 			String out = sockets.remove(sockets.size() - 1);
@@ -119,7 +119,7 @@ public class WandBenchBlock extends Block {
 		Long armed = ARMED.get(player.getUUID());
 		if (armed == null || now - armed > 100) {
 			ARMED.put(player.getUUID(), now);
-			say(player, "Sneak and use the bench again to take this wand apart. Each core comes back 60% of the time (the rarest always); the rest is lost.", false);
+			say(player, "Do it again to take this wand apart. Each core has a 60% chance to come back.", false);
 			return;
 		}
 		ARMED.remove(player.getUUID());

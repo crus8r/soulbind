@@ -337,8 +337,8 @@ public class AlchemyCauldronBlock extends Block {
 			if (!player.getAbilities().instabuild) vat.charges--;
 			Brew sludge = new Brew();
 			sludge.name = "Sludge";
-			sludge.description = "A grey, purposeless mess.";
-			sludge.effect = sludgeReason + ". Brewing needs an ingredient with a purpose.";
+			sludge.description = "A gray sludge.";
+			sludge.effect = sludgeReason + ".";
 			sludge.codeType = "sludge";
 			sludge.type = "sludge";
 			sludge.tier = 1;
@@ -347,7 +347,7 @@ public class AlchemyCauldronBlock extends Block {
 			Vats.save(level.getServer());
 			level.playSound(null, pos, SoundEvents.SLIME_BLOCK_BREAK, SoundSource.BLOCKS, 1.0f, 0.6f);
 			level.sendParticles(ParticleTypes.ITEM_SLIME, pos.getX() + 0.5, pos.getY() + 1.1, pos.getZ() + 0.5, 16, 0.25, 0.1, 0.25, 0.02);
-			player.sendSystemMessage(Component.literal("The brew curdles into sludge. " + sludgeReason + ".").withStyle(ChatFormatting.GRAY));
+			player.sendSystemMessage(Component.literal("The brew turns to sludge. " + sludgeReason + ".").withStyle(ChatFormatting.GRAY));
 			return InteractionResult.SUCCESS;
 		}
 		int volatility = volatility(base, ingredients, heat);
@@ -365,7 +365,7 @@ public class AlchemyCauldronBlock extends Block {
 				near.omni$hurtServer(level, level.damageSources().magic(), 6f);
 				if (base.temperature.equals("high")) near.igniteForSeconds(3);
 			}
-			player.sendSystemMessage(Component.literal("The brew boils over: too volatile. Honeycomb would have steadied it.").withStyle(ChatFormatting.RED));
+			player.sendSystemMessage(Component.literal("The brew was too unstable and burst. Honeycomb steadies it.").withStyle(ChatFormatting.RED));
 			return InteractionResult.SUCCESS;
 		}
 		if (volatility >= UNSTABLE) warnings.add("The brew is volatile and has no harmonizer to steady it");
