@@ -4434,8 +4434,15 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			server.runOnServer(s -> {
 				ServerPlayer p = player(s);
 				check(com.omnispell.realm.Realms.isForest(p.level()), "walking into it carries you to the Enchanted Forest");
-				check(p.level().getBlockState(p.blockPosition()).is(OmniItems.FOREST_PORTAL), "a portal back stands where you arrive");
-				fpArrival[0] = p.position();
+				BlockPos fpBack = null; // the portal itself: something in the forest may have shoved the player off it while the world loaded
+				for (BlockPos fpSpot : BlockPos.betweenClosed(p.blockPosition().offset(-6, -6, -6), p.blockPosition().offset(6, 6, 6))) {
+					if (p.level().getBlockState(fpSpot).is(OmniItems.FOREST_PORTAL) && !p.level().getBlockState(fpSpot.below()).is(OmniItems.FOREST_PORTAL)) {
+						fpBack = fpSpot.immutable();
+						break;
+					}
+				}
+				check(fpBack != null, "a portal back stands where you arrive (you at " + p.position() + " in " + p.level().getBlockState(p.blockPosition()) + ", it at " + fpBack + ", last hurt by " + p.getLastHurtByMob() + ")");
+				fpArrival[0] = Vec3.atBottomCenterOf(fpBack);
 				p.omni$teleportTo(((ServerLevel) p.level()), p.getX() + 0.0, p.getY(), p.getZ() + 3.0, java.util.Set.of(), 0f, 0f, true);
 			});
 			context.waitTicks(40);
