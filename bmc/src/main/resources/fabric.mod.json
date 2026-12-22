@@ -11,6 +11,11 @@
 		"soulbind"
 	],
 	"entrypoints": {
+		"preLaunch": [
+			{
+				"value": "com.omnispell.client.PauseLayout"
+			}
+		],
 		"main": [
 			"com.soulbind.SoulBind",
 			"com.omnispell.Omnispell"

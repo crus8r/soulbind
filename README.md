@@ -166,7 +166,7 @@ a waypoint realm) and falls back to other bodies without it. The changes to Bett
 - Lithium's collision shortcut is off, so petrified mobs stay solid to stand on.
 - Enhanced Celestials' advert screen no longer opens on every world join.
 - Modpack Update Checker is left out: its button lay over Singleplayer, and offered plain Better MC.
-- Better MC's own pause menu layout is off, since its buttons overlapped. The game's normal one shows.
+- Better MC's own pause menu layout is off, since its buttons overlapped. The game's normal one shows. Omnispell also switches it off by itself in an instance installed before that change, before the menu is read.
 - You're in Grave Danger graves keep what Soul Bind keeps (bound items, the book, attire, a
   totem wand) with you, and a Reliquary you carry catches your things instead of a grave.
 

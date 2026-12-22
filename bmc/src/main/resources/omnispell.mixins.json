@@ -51,6 +51,8 @@
     "SharedKeyMixin",
     "CelestialsAdMixin",
     "DarkSightMixin",
+    "ShaderDarkSightMixin",
+    "DarkSightNowMixin",
     "ConjureTintMixin",
     "CorruptHeartsMixin",
     "WandNameMixin",
