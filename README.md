@@ -257,8 +257,9 @@ A character is more than a look:
   eighth of the hunger, and they jump a little higher (+0.1 jump strength). Their sprint
   leaves a thin trail of dust in their colours.
 - **Ava's owl.** While her amulet is worn she has the Owl Totem (it is gone when the amulet
-  comes off). Used in the main hand it turns her into an owl: half her height, able to fly,
-  unable to fight, mine or cast. Using it again, or holding anything else, turns her back.
+  comes off). Used in the main hand it turns her into an owl: half her height,
+  unable to fight, mine or cast. She glides for nothing (sinking about 1.8 blocks a second) and each
+  wingbeat, jump in the air, lifts her a little for 0.2 Phase mana. Using it again, or holding anything else, turns her back.
 
 Characters are listed in one table, `Costumes.ALL` (`bmc/src/main/java/com/omnispell/costume/Costumes.java`):
 the costume's id, the names an amulet may carry, what they hold, the spell colours, the extra

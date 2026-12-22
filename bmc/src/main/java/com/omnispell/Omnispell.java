@@ -63,6 +63,8 @@ public class Omnispell implements ModInitializer {
 		// Conjured masonry gives nothing when broken: the block simply goes.
 		net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, blockEntity) ->
 				!(level instanceof net.minecraft.server.level.ServerLevel server) || com.omnispell.spell.Masonry.breakBlock(server, pos));
+		// An owl flies on its own wings, not an elytra's.
+		net.fabricmc.fabric.api.entity.event.v1.EntityElytraEvents.ALLOW.register(entity -> !com.omnispell.costume.OwlForm.is(entity));
 		// An owl does not fight or mine.
 		net.fabricmc.fabric.api.event.player.AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) ->
 				com.omnispell.costume.OwlForm.hindered(player) ? net.minecraft.world.InteractionResult.FAIL : net.minecraft.world.InteractionResult.PASS);
@@ -110,6 +112,10 @@ public class Omnispell implements ModInitializer {
 	private static void registerMessages() {
 		ServerPlayNetworking.registerGlobalReceiver(OmniNet.CastSpell.TYPE, (payload, context) -> {
 			ServerPlayer player = context.player();
+			if (payload.slot() == -6) {
+				com.omnispell.costume.OwlForm.flap(player);
+				return;
+			}
 			ItemStack wand = WandItem.heldWand(player);
 			if (wand.isEmpty() || com.omnispell.costume.OwlForm.hindered(player)) return;
 			if (payload.slot() == -4) {

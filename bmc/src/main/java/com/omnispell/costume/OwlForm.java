@@ -2,7 +2,11 @@ package com.omnispell.costume;
 
 import com.omnispell.Omnispell;
 import com.omnispell.item.OmniItems;
+import com.omnispell.player.Mana;
+import com.omnispell.player.ManaPool;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
@@ -26,8 +30,12 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * The owl's shape. A character who carries the owl totem (Ava) is given one while her amulet is worn; it is gone when
- * the amulet comes off. Holding it in her main hand and using it, she becomes an owl: half her height, able to fly,
- * and unable to fight, mine or cast. Using it again, or holding anything else, turns her back.
+ * the amulet comes off. Holding it in her main hand and using it, she becomes an owl: half her height, and unable to
+ * fight, mine or cast. Using it again, or holding anything else, turns her back.
+ *
+ * <p>In the air an owl always glides, for nothing: she sinks slowly, moves on where she looks and lands unhurt. Each
+ * beat of her wings lifts her a little and costs a little Phase mana. Her own game steers the glide
+ * ({@link #glide}); the beat is asked of the server ({@link #flap}), which holds the mana.
  *
  * <p>An owl is marked by a change to her size that the game itself tells every player about, so everyone sees the owl
  * and nothing of it is saved: after leaving the world she is herself again.
@@ -39,9 +47,15 @@ public final class OwlForm {
 	public static final ResourceLocation ID = Omnispell.id("owl_form");
 	/** How much smaller an owl is than the player. */
 	private static final double SHRINK = -0.5;
-	/** Set while flight is lent, so it is taken back even after a crash. */
+	/** Phase mana for one wingbeat: a plain full reserve holds 25 of them. */
+	public static final double FLAP_COST = 0.2;
+	/** Ticks from one wingbeat to the next while jump is held. */
+	public static final int FLAP_EVERY = 8;
+	private static final double LIFT = 0.5, SINK = -0.09, DIVE = -0.9, FORWARD = 0.02;
+	/** Earlier builds lent creative flight, marked by this tag; it is taken back from anyone who still has it. */
 	private static final String FLIGHT_TAG = "omnispell.owl_flight";
 	private static final Set<UUID> CARRIERS = new HashSet<>();
+	private static final Map<UUID, Integer> BEAT_AT = new HashMap<>();
 
 	public static boolean is(LivingEntity entity) {
 		AttributeInstance scale = entity.getAttribute(Attributes.SCALE);
@@ -72,22 +86,43 @@ public final class OwlForm {
 		if (scale == null) return;
 		scale.addOrUpdateTransientModifier(new AttributeModifier(ID, SHRINK, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
 		player.refreshDimensions();
-		lendFlight(player);
-		if (!player.onGround() && player.getAbilities().mayfly) {
-			player.getAbilities().flying = true;
-			player.onUpdateAbilities();
-		}
 		puff(player);
-		player.omni$sendOverlayMessage(Component.literal("You are an owl. Double-tap jump to fly; use the totem again to turn back.").withStyle(ChatFormatting.LIGHT_PURPLE));
+		player.omni$sendOverlayMessage(Component.literal("You are an owl. Press jump in the air to flap; use the totem again to turn back.").withStyle(ChatFormatting.LIGHT_PURPLE));
 	}
 
-	private static void lendFlight(ServerPlayer player) {
-		if (player.isCreative() || player.isSpectator()) return;
-		if (!player.getAbilities().mayfly) { // flight something else gave stays its own
-			player.addTag(FLIGHT_TAG);
-			player.getAbilities().mayfly = true;
-			player.onUpdateAbilities();
+	/** Whether she is an owl on the wing: in open air, and not flying by some other means. */
+	public static boolean aloft(Player player) {
+		return is(player) && !player.onGround() && !player.isInWater() && !player.isInLava() && !player.isPassenger() && !player.onClimbable()
+				&& !player.getAbilities().flying && !player.isSpectator();
+	}
+
+	/** Each tick, in her own game: a slow fall, and a push the way she looks while she holds forward. Crouching dives. */
+	public static void glide(Player player, boolean forward, boolean dive) {
+		if (!aloft(player)) return;
+		Vec3 v = player.getDeltaMovement();
+		double yaw = Math.toRadians(player.getYRot());
+		double push = forward ? FORWARD : 0;
+		player.setDeltaMovement(v.x - Math.sin(yaw) * push, Math.max(v.y, dive ? DIVE : SINK), v.z + Math.cos(yaw) * push);
+	}
+
+	/** One wingbeat, if she has the Phase mana for it. */
+	public static void flap(ServerPlayer player) {
+		if (!aloft(player)) return;
+		int now = player.tickCount;
+		Integer last = BEAT_AT.get(player.getUUID());
+		if (last != null && now >= last && now - last < FLAP_EVERY - 3) return; // a little slack for a late message
+		if (!player.isCreative()) {
+			if (Mana.available(player, ManaPool.PHASE) < FLAP_COST) {
+				player.omni$sendOverlayMessage(Component.literal("Out of Phase mana."));
+				return;
+			}
+			Mana.spend(player, ManaPool.PHASE, FLAP_COST);
 		}
+		BEAT_AT.put(player.getUUID(), now);
+		Vec3 v = player.getKnownMovement();
+		player.setDeltaMovement(v.x, LIFT, v.z);
+		player.hurtMarked = true;
+		player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.PARROT_FLY, SoundSource.PLAYERS, 0.6f, 0.7f);
 	}
 
 	private static void takeFlight(ServerPlayer player) {
@@ -132,10 +167,9 @@ public final class OwlForm {
 	public static void tick(ServerPlayer player) {
 		if (is(player)) {
 			if (!carrier(player) || !player.getMainHandItem().is(OmniItems.OWL_TOTEM) || !player.isAlive() || player.isSpectator() || player.isSleeping()) revert(player);
-			else lendFlight(player);
-		} else if (player.getTags().contains(FLIGHT_TAG)) {
-			takeFlight(player);
+			else player.resetFallDistance();
 		}
+		takeFlight(player);
 		if (player.tickCount % 10 == 0 && player.isAlive() && !player.isSpectator()) upkeep(player);
 	}
 
@@ -199,6 +233,7 @@ public final class OwlForm {
 	public static void forget(ServerPlayer player) {
 		if (is(player)) revert(player);
 		CARRIERS.remove(player.getUUID());
+		BEAT_AT.remove(player.getUUID());
 	}
 
 	/** An owl does not fight, mine or cast. */

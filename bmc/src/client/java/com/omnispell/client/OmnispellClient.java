@@ -26,6 +26,7 @@ public class OmnispellClient implements ClientModInitializer {
 	private static boolean sprintWasDown;
 	private static final boolean[] castDown = new boolean[WandItem.SLOTS];
 	private static int sprintTicks = 100;
+	private static int flapIn = 0;
 	/** A Dragon Egg wand's click waiting a moment to see if a second follows (-1 plain, -2 sneaking; 0 none). */
 	private static int pendingClick;
 	private static long pendingAt;
@@ -81,6 +82,19 @@ public class OmnispellClient implements ClientModInitializer {
 				}
 			}
 			sprintWasDown = down;
+			// An owl glides, and beats its wings while jump is held. The press that leaves the ground is a jump, not a beat.
+			boolean aloft = !client.isPaused() && com.omnispell.costume.OwlForm.aloft(client.player);
+			boolean jump = client.player.input.jumping;
+			if (!jump) flapIn = 0;
+			else if (!aloft) flapIn = com.omnispell.costume.OwlForm.FLAP_EVERY;
+			else if (flapIn > 0) flapIn--;
+			if (aloft) {
+				if (jump && flapIn == 0) {
+					ClientPlayNetworking.send(new OmniNet.CastSpell(-6));
+					flapIn = com.omnispell.costume.OwlForm.FLAP_EVERY;
+				}
+				com.omnispell.costume.OwlForm.glide(client.player, client.player.input.forwardImpulse > 0, client.player.input.shiftKeyDown);
+			}
 			// A lone click on a Dragon Egg wand, once no second has followed: it does what a click always does.
 			if (pendingClick != 0 && ClientState.clientTick - pendingAt > DOUBLE_CLICK) {
 				ClientPlayNetworking.send(new OmniNet.CastSpell(pendingClick));

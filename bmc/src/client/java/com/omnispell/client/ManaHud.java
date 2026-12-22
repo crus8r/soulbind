@@ -34,6 +34,10 @@ public final class ManaHud {
 		}
 		locator(g, client);
 		ItemStack wand = WandItem.heldWand(client.player);
+		if (com.omnispell.costume.OwlForm.is(client.player)) { // her wings draw on Phase
+			phase(g, client.font, g.guiHeight());
+			return;
+		}
 		if (wand.isEmpty()) return;
 		Font font = client.font;
 		int w = g.guiWidth();
@@ -177,6 +181,15 @@ public final class ManaHud {
 		if (full > 0) g.blitSprite(front, 182, 5, 0, 0, x, y, Math.min(full, w - 2), 5);
 		if (full > w - 2) g.blitSprite(front, 182, 5, 180, 0, x + w - 2, y, full - (w - 2), 5);
 		g.setColor(1f, 1f, 1f, 1f);
+	}
+
+	/** The Phase reserve alone, where it stands among the others. */
+	private static void phase(GuiGraphics g, Font font, int h) {
+		int i = ManaPool.PHASE.ordinal(), x = 5, w = 50;
+		int by = h / 2 - ManaPool.values().length * 10 / 2 + i * 10;
+		float fraction = (float) Math.max(0, Math.min(1, ClientState.mana[i] / ClientState.manaMax[i]));
+		bar(g, ManaPool.PHASE.color, x, by + 2, w, fraction);
+		g.omni$text(font, ManaPool.PHASE.label, x + w + 4, by, fraction < 0.2f ? 0xFFFF5555 : 0xFFAAAAAA, true);
 	}
 
 	/** The mana reserves. With them switched off, one still shows for a moment whenever it is drawn on. */

@@ -14,7 +14,7 @@ import org.joml.Quaternionf;
 /**
  * Draws a player in the owl's shape (see OwlForm): the owl made by bmc/tools/costumes/owl.py, in four pieces. The body
  * faces where the player's does and leans into its flight; the head turns with their gaze; the wings lie folded on the
- * ground and spread and beat in the air.
+ * ground, lie spread in a glide and beat as it climbs.
  */
 public final class OwlRenderer {
 	private OwlRenderer() {
@@ -26,7 +26,7 @@ public final class OwlRenderer {
 	/** How big the owl is drawn: about nine tenths of a block tall. */
 	private static final float SIZE = 0.95f;
 
-	/** Per player: how far into the air (0..1), how far into a forward lean (0..1), and when that was last worked out. */
+	/** Per player: how far into the air (0..1), how far into a forward lean (0..1), how hard the wings beat (0..1), and when that was last worked out. */
 	private static final WeakHashMap<AbstractClientPlayer, float[]> EASED = new WeakHashMap<>();
 
 	public static void render(AbstractClientPlayer player, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
@@ -35,17 +35,18 @@ public final class OwlRenderer {
 		boolean airborne = !player.onGround() && !player.isPassenger();
 		double dx = player.getX() - player.xo, dz = player.getZ() - player.zo;
 		float speed = (float) Math.sqrt(dx * dx + dz * dz);
-		float[] eased = EASED.computeIfAbsent(player, p -> new float[]{airborne ? 1f : 0f, 0f, age});
+		float[] eased = EASED.computeIfAbsent(player, p -> new float[]{airborne ? 1f : 0f, 0f, age, 0f});
 		float step = 1f - (float) Math.pow(0.7, Mth.clamp(age - eased[2], 0f, 5f));
 		eased[2] = age;
 		eased[0] += ((airborne ? 1f : 0f) - eased[0]) * step;
 		eased[1] += ((airborne ? Mth.clamp(speed * 5f, 0f, 1f) : 0f) - eased[1]) * step;
+		eased[3] += ((airborne && player.getY() - player.yo > 0.02 ? 1f : 0f) - eased[3]) * step;
 		float air = eased[0], lean = eased[1];
 
 		float bodyYaw = Mth.rotLerp(partialTick, player.yBodyRotO, player.yBodyRot);
 		float headYaw = Mth.wrapDegrees(Mth.rotLerp(partialTick, player.yHeadRotO, player.yHeadRot) - bodyYaw);
 		float headPitch = Mth.lerp(partialTick, player.xRotO, player.getXRot());
-		float beat = Mth.sin(age * 0.55f);
+		float beat = Mth.sin(age * 0.8f) * eased[3] + 0.08f * Mth.sin(age * 0.15f);
 
 		VertexConsumer out = buffers.getBuffer(RenderType.entityCutoutNoCull(CostumeLayer.WHITE));
 		int overlay = LivingEntityRenderer.getOverlayCoords(player, 0f);

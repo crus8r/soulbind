@@ -373,7 +373,7 @@ public final class Guide {
 				h("Savior and Dauntless"),
 				"Whatever they hurt is thrown back much further. Any sword hits for at least 8. Tools and swords look like the Aegis Blade. Spells are green.",
 				h("Ava"),
-				"She has the owl totem while the amulet is worn. Use it to become an owl, which can fly (double-tap jump) but can't fight, mine or cast. Use it again or hold something else to turn back. Tools and swords look like the Nightborn Blade. Spells are black and white.",
+				"She has the owl totem while the amulet is worn. Use it to become an owl, which can't fight, mine or cast. Gliding is free. Jump in the air to flap upward, which costs a little Phase mana. Crouch to dive. Use it again or hold something else to turn back. Tools and swords look like the Nightborn Blade. Spells are black and white.",
 				h("Snapshot"),
 				"Sprints four times as fast, gets hungry more slowly and jumps a little higher. Tools and swords look like a spray can. Spells are pink and baby blue.",
 				h("Exodus"),

@@ -31,6 +31,6 @@ public class OwlTotemItem extends Item {
 	@Override
 	public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
 		tooltip.add(Component.literal("Use it to become an owl, and again to turn back.").withStyle(ChatFormatting.LIGHT_PURPLE));
-		tooltip.add(Component.literal("An owl can fly, but can't fight, mine or cast.").withStyle(ChatFormatting.GRAY));
+		tooltip.add(Component.literal("Gliding is free. Flapping (jump) costs Phase mana. An owl can't fight, mine or cast.").withStyle(ChatFormatting.GRAY));
 	}
 }

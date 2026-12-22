@@ -203,6 +203,18 @@ public class CostumeTest implements FabricClientGameTest {
 		context.runOnClient(c -> c.options.setCameraType(CameraType.FIRST_PERSON));
 	}
 
+	private static void phase(ServerPlayer p, double amount) {
+		com.omnispell.player.PlayerStore.get(p).mana[com.omnispell.player.ManaPool.PHASE.ordinal()] = amount;
+	}
+
+	/** Height, Phase mana, x and z. */
+	private static double[] flight(TestServerContext server) {
+		return server.computeOnServer(s -> {
+			ServerPlayer p = player(s);
+			return new double[] {p.getY(), com.omnispell.player.PlayerStore.get(p).mana[com.omnispell.player.ManaPool.PHASE.ordinal()], p.getX(), p.getZ()};
+		});
+	}
+
 	/** A character's blade, colours and powers: the Aegis and Nightborn blades, spell dust, Savior's strength, Ava's owl. */
 	/** Snapshot and Exodus: a sprint four times as fast that tires them far less, a higher jump, and a view that does not turn inside out. */
 	private static void speed(ClientGameTestContext context, TestServerContext server) {
@@ -424,7 +436,7 @@ public class CostumeTest implements FabricClientGameTest {
 		server.runOnServer(s -> player(s).getInventory().add(new ItemStack(OmniItems.OWL_TOTEM)));
 		context.waitTicks(25);
 		check(server.computeOnServer(s -> player(s).getInventory().countItem(OmniItems.OWL_TOTEM)) == 1, "she never holds more than one");
-		// used in the main hand: an owl, who can fly
+		// used in the main hand: an owl, on her own wings and not in creative flight
 		String owl = server.computeOnServer(s -> {
 			ServerPlayer p = player(s);
 			var inv = p.getInventory();
@@ -438,7 +450,7 @@ public class CostumeTest implements FabricClientGameTest {
 			p.gameMode.useItem(p, p.level(), totem, InteractionHand.MAIN_HAND);
 			return (before ? "already " : "") + (com.omnispell.costume.OwlForm.is(p) ? "owl" : "not owl") + (p.getAbilities().mayfly ? " flies" : " grounded") + String.format(" %.2f", p.getBbHeight());
 		});
-		check(owl.startsWith("owl flies 0.9"), "using the totem in hand turns her into an owl, half her height, who can fly (" + owl + ")");
+		check(owl.startsWith("owl grounded 0.9"), "using the totem in hand turns her into an owl, half her height, without creative flight (" + owl + ")");
 		context.waitTicks(10);
 		check(context.computeOnClient(c -> com.omnispell.costume.OwlForm.is(c.player)), "everyone's game is told she is an owl");
 		check(server.computeOnServer(s -> com.omnispell.costume.OwlForm.hindered(player(s))), "an owl cannot fight or mine");
@@ -469,17 +481,65 @@ public class CostumeTest implements FabricClientGameTest {
 		// in the air: wings out and beating
 		server.runOnServer(s -> {
 			ServerPlayer p = player(s);
-			p.teleportTo(p.getX(), p.getY() + 4, p.getZ());
-			p.getAbilities().flying = true;
-			p.onUpdateAbilities();
+			p.teleportTo(p.getX(), p.getY() + 20, p.getZ());
+			phase(p, 3);
 		});
 		context.runOnClient(c -> c.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
 		context.waitTicks(12);
-		check(server.computeOnServer(s -> player(s).getAbilities().flying && !player(s).onGround()), "she flies as an owl");
+		// gliding: a slow fall that costs nothing
+		double[] a = flight(server);
+		context.waitTicks(40);
+		double[] b = flight(server);
+		check(a[0] - b[0] > 2 && a[0] - b[0] < 5, "an owl sinks slowly (" + String.format("%.1f", a[0] - b[0]) + " blocks in two seconds)");
+		check(b[1] >= a[1], "gliding costs no mana (" + a[1] + " to " + b[1] + ")");
+		context.getInput().holdKey(o -> o.keyUp);
+		context.waitTicks(30);
+		context.getInput().releaseKey(o -> o.keyUp);
+		double[] c1 = flight(server);
+		check(Math.hypot(c1[2] - b[2], c1[3] - b[3]) > 6, "and it carries her forward (" + String.format("%.1f", Math.hypot(c1[2] - b[2], c1[3] - b[3])) + " blocks in a second and a half)");
+		// flapping: up, for a little Phase mana a beat
+		context.waitTicks(10);
+		a = flight(server);
+		context.getInput().holdKey(o -> o.keyJump);
+		context.waitTicks(40);
+		context.getInput().releaseKey(o -> o.keyJump);
+		b = flight(server);
+		check(b[0] - a[0] > 3, "holding jump beats her wings and lifts her (" + String.format("%.1f", b[0] - a[0]) + " blocks)");
+		check(a[1] - b[1] > 0.5 && a[1] - b[1] < 1.3, "each beat costs a little Phase mana (" + String.format("%.2f", a[1] - b[1]) + " for two seconds)");
+		// with none left she can only glide
+		for (int i = 0; i < 2; i++) {
+			server.runOnServer(s -> phase(player(s), 0));
+			if (i == 0) a = flight(server);
+			context.getInput().holdKey(o -> o.keyJump);
+			context.waitTicks(15);
+		}
+		context.getInput().releaseKey(o -> o.keyJump);
+		b = flight(server);
+		check(b[0] < a[0], "without Phase mana she can't climb (" + String.format("%.1f", b[0] - a[0]) + ")");
+		// diving: faster, and still unhurt on landing
+		server.runOnServer(s -> player(s).setHealth(player(s).getMaxHealth()));
+		a = flight(server);
+		context.getInput().holdKey(o -> o.keyShift);
+		context.waitTicks(20);
+		b = flight(server);
+		check(a[0] - b[0] > 5, "crouching dives (" + String.format("%.1f", a[0] - b[0]) + " blocks in a second)");
+		context.waitTicks(80);
+		context.getInput().releaseKey(o -> o.keyShift);
+		check(server.computeOnServer(s -> player(s).onGround() && player(s).getHealth() >= player(s).getMaxHealth()), "she lands unhurt");
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			p.teleportTo(p.getX(), p.getY() + 14, p.getZ());
+			phase(p, 3);
+		});
+		context.waitTicks(20);
+		context.getInput().holdKey(o -> o.keyJump);
 		for (int i = 0; i < 3; i++) {
 			context.takeScreenshot("owl-flying-" + (char) ('a' + i));
 			context.waitTicks(3);
 		}
+		context.getInput().releaseKey(o -> o.keyJump);
+		context.waitTicks(15);
+		context.takeScreenshot("owl-gliding");
 		turn(context, 40f);
 		context.getInput().holdKey(o -> o.keyUp);
 		context.waitTicks(12);
