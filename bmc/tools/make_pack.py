@@ -16,7 +16,8 @@ GAME, LOADER = '1.21.1', 'fabric'
 LOADER_VERSION = '0.19.5'
 FABRIC_API = 'fabric-api'
 # Better MC mods left out of the combined pack (file name prefixes).
-DROP = ()
+# The update checker lays its button over Singleplayer and offers plain Better MC, which would replace this pack.
+DROP = ('modpack-update-checker-',)
 BMC_URL = 'https://cdn.modrinth.com/data/NHUidpfR/versions/OdTbhRit/Better%20MC%20%5BFABRIC%5D%20BMC3%20v30.mrpack'
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, '..')
