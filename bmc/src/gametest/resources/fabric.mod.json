@@ -15,6 +15,7 @@
 			"com.omnispell.test.AmuletTest",
 			"com.omnispell.test.BookTest",
 			"com.omnispell.test.MenuTest",
+			"com.omnispell.test.PortalTest",
 			"com.omnispell.test.PiecesTest"
 		]
 	},

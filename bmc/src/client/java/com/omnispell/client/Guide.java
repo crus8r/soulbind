@@ -170,6 +170,8 @@ public final class Guide {
 				"Ice sometimes freezes its target in a block, wind catches it in a vortex, and fire spreads. Animals killed with fire drop cooked meat.",
 				h("Lightning"),
 				"Lightning and thunder strike as a jagged bolt. Chain lightning jumps to the next foe within six blocks, three times, or four from tier 4.",
+				h("Effects"),
+				"Stuns, fear, poison and the like last in full on creatures of 20 health or less, less on stronger ones, and never on bosses.",
 				h("Beams"),
 				"A spell described as a beam, ray, lance, jet, stream or torrent pierces. The first target takes full damage and the rest a little over half.",
 				h("Weapons"),

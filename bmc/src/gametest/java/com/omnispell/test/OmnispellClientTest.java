@@ -6372,7 +6372,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				com.omnispell.spell.SpellCrafting.refresh(ninthNeedles);
 				check(ninthNeedles.description.startsWith("A sweeping wave of razor ice needles slows everything it reaches.") && ninthNeedles.description.contains("throws back everything it reaches")
 						&& ninthNeedles.description.contains("about 4 hearts") && !ninthNeedles.description.contains("9 hearts") && !ninthNeedles.description.contains("of sound")
-						&& ninthNeedles.description.contains("For 15 seconds after the cast, a 25% chance to strike twice"),
+						&& ninthNeedles.description.contains("For 15 seconds, a 25% chance to strike twice"),
 						"a ninth-plan spell is the Oracle's picture and the game's own account: " + ninthNeedles.description);
 				String ninthOnce = ninthNeedles.description;
 				com.omnispell.spell.SpellCrafting.refresh(ninthNeedles);

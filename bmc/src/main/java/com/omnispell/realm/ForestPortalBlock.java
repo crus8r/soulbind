@@ -105,7 +105,7 @@ public class ForestPortalBlock extends Block {
 	}
 
 	@Override
-	protected void entityInside(BlockState state, Level world, BlockPos pos, Entity entity) {
+	protected void entityInside(BlockState state, Level world, BlockPos at, Entity entity) {
 		if (!(entity instanceof ServerPlayer player) || !(world instanceof ServerLevel level)) return;
 		if (player.isOnPortalCooldown()) {
 			player.setPortalCooldown(); // standing in it does not send you back and forth
@@ -119,16 +119,24 @@ public class ForestPortalBlock extends Block {
 			player.setPortalCooldown();
 			return;
 		}
+		player.setPortalCooldown();
+		BlockPos pos = at.immutable();
+		// once the step is over: the rest of it would set the player down at the old coordinates in the new realm until the world has loaded
+		com.omnispell.spell.Tasks.later(1, () -> {
+			if (player.isAlive() && !player.hasDisconnected() && player.level() == level) cross(player, level, target, pos, state.getValue(AXIS));
+		});
+	}
+
+	private static void cross(ServerPlayer player, ServerLevel level, ServerLevel target, BlockPos pos, Direction.Axis axis) {
 		target.getChunk(pos.getX() >> 4, pos.getZ() >> 4);
 		BlockPos there = existing(target, pos);
-		if (there == null) there = raise(target, pos, state.getValue(AXIS));
+		if (there == null) there = raise(target, pos, axis);
 		level.playSound(null, pos, SoundEvents.PORTAL_TRAVEL, SoundSource.BLOCKS, 0.3f, 1.4f);
-		player.setPortalCooldown();
 		player.omni$teleportTo(target, there.getX() + 0.5, there.getY(), there.getZ() + 0.5, java.util.Set.of(), player.getYRot(), player.getXRot(), true);
 		player.setPortalCooldown();
 		player.fallDistance = 0;
 		Fx.helix(target, Vec3.atCenterOf(there), 2.5, 0.8, 0xB48CFF, ParticleTypes.END_ROD);
-		player.omni$sendOverlayMessage(Component.literal(inForest ? "The overworld" : "The Enchanted Forest").withStyle(ChatFormatting.LIGHT_PURPLE));
+		player.omni$sendOverlayMessage(Component.literal(level.dimension() == Realms.FOREST ? "The overworld" : "The Enchanted Forest").withStyle(ChatFormatting.LIGHT_PURPLE));
 	}
 
 	/** The foot of a portal already standing near here on the other side, if there is one. */

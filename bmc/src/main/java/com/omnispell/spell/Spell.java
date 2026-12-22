@@ -27,9 +27,18 @@ public final class Spell {
 	public String clean;         // the Scribe's one description, written from the two above (null until it has been)
 	public int cleanOf;          // the description it was written from, by its hash: once that changes, the Scribe's text is stale
 
-	/** What the book shows: the Scribe's text while it still matches the description, else the description itself. */
+	public int cleanRev;         // the Scribe that wrote it: 2 and later write short; an earlier one's text is shown until a later one replaces it
+
+	/**
+	 * What the book shows, always one text: the Scribe's while it still matches the description; else, where the game
+	 * gives its own whole account after the Oracle's picture, that account alone; else the description.
+	 */
 	public String shown() {
-		return clean != null && !clean.isBlank() && description != null && cleanOf == description.hashCode() ? clean : description;
+		if (clean != null && !clean.isBlank() && description != null && cleanOf == description.hashCode()) return clean;
+		if (description == null || oracle == null || oracle.isBlank() || !(gameDescribes() || isRitual() && ritual != null)) return description;
+		String picture = oracle.trim(), whole = description.trim();
+		String account = whole.startsWith(picture) ? whole.substring(picture.length()).trim() : "";
+		return account.isEmpty() ? description : account;
 	}
 
 	/** The line under the description: an older spell's numbers. From the ninth plan on it is only how the spell sounds, so there is none. */

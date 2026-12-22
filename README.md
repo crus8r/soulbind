@@ -111,7 +111,8 @@ the Dictionary (click it, then Forget twice); a scroll teaches it again.
 
 A finished spell has two texts, the Oracle's picture and the game's own account. The
 Scribe (`minecraft-scribe`, a separate edge function in the website repository) writes
-them as one; the game keeps both originals and shows the Scribe's text when it has one.
+them as one short description. The game keeps both originals, and shows the Scribe's text
+when it has one and its own account alone when it doesn't. Rituals always show the account.
 The Oracle's `effect` line (how a spell sounds) is not shown for spells the game describes.
 `useScribe` in `config/omnispell.json` turns it off.
 
@@ -164,6 +165,8 @@ a waypoint realm) and falls back to other bodies without it. The changes to Bett
   hide. Xaero's world map moves from M to the comma key.
 - Lithium's collision shortcut is off, so petrified mobs stay solid to stand on.
 - Enhanced Celestials' advert screen no longer opens on every world join.
+- Modpack Update Checker is left out: its button lay over Singleplayer, and offered plain Better MC.
+- Better MC's own pause menu layout is off, since its buttons overlapped. The game's normal one shows.
 - You're in Grave Danger graves keep what Soul Bind keeps (bound items, the book, attire, a
   totem wand) with you, and a Reliquary you carry catches your things instead of a grave.
 

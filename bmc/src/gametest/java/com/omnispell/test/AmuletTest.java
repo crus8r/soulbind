@@ -308,14 +308,26 @@ public class AmuletTest implements FabricClientGameTest {
 					told.plan = new com.omnispell.spell.Spell.Plan();
 					told.plan.version = 9;
 					check(told.shownEffect().isEmpty(), "a spell the game describes has no second text about how it sounds");
-					check(!com.omnispell.spell.Scribe.wants(spell) && two.equals(spell.shown()), "with no Scribe, a spell shows its two texts as before");
+					check(!com.omnispell.spell.Scribe.wants(spell) && two.equals(spell.shown()), "with no Scribe, an older spell shows its description as before");
+					String[] account = {"A beam pierces everything in a line, hitting for about 4 hearts."};
+					spell.plan = new com.omnispell.spell.Spell.Plan();
+					spell.plan.version = 9;
+					check(account[0].equals(spell.shown()), "and one the game describes shows the game's account alone (" + spell.shown() + ")");
 					com.omnispell.spell.Scribe.transport = body -> java.util.concurrent.CompletableFuture.failedFuture(new IllegalStateException("down"));
-					check(com.omnispell.spell.Scribe.wants(spell) && !com.omnispell.spell.Scribe.write(spell).join() && two.equals(spell.shown()), "a Scribe that cannot be reached leaves them as they are");
+					check(com.omnispell.spell.Scribe.wants(spell) && !com.omnispell.spell.Scribe.write(spell).join() && account[0].equals(spell.shown()), "a Scribe that cannot be reached changes nothing");
+					com.omnispell.spell.Scribe.transport = body -> {
+						com.google.gson.JsonObject early = new com.google.gson.JsonObject();
+						early.addProperty("text", "A long text from the first Scribe.");
+						early.addProperty("rev", "1.0");
+						return java.util.concurrent.CompletableFuture.completedFuture(early);
+					};
+					check(!com.omnispell.spell.Scribe.write(spell).join() && account[0].equals(spell.shown()) && com.omnispell.spell.Scribe.wants(spell), "nor does the first Scribe, whose texts run long");
 					com.google.gson.JsonObject[] asked = new com.google.gson.JsonObject[1];
 					com.omnispell.spell.Scribe.transport = body -> {
 						asked[0] = body;
 						com.google.gson.JsonObject reply = new com.google.gson.JsonObject();
 						reply.addProperty("text", "A lance of light pierces everything in a line, hitting for about 4 hearts.");
+						reply.addProperty("rev", "2.0");
 						return java.util.concurrent.CompletableFuture.completedFuture(reply);
 					};
 					check(com.omnispell.spell.Scribe.write(spell).join() && spell.shown().startsWith("A lance of light pierces") && two.equals(spell.description),
@@ -331,12 +343,13 @@ public class AmuletTest implements FabricClientGameTest {
 					com.omnispell.spell.Scribe.transport = body -> java.util.concurrent.CompletableFuture.failedFuture(new IllegalStateException("down"));
 					check(com.omnispell.spell.Scribe.write(again).join() && again.shown().equals(spell.shown()), "the same two texts get the same description from the copy kept here, with the Scribe down");
 					spell.description = spell.oracle + " A beam pierces everything in a line, hitting for about 5 hearts.";
-					check(spell.shown().equals(spell.description) && com.omnispell.spell.Scribe.wants(spell), "once the game's account changes, the old text is dropped and the spell is due a new one");
+					check(spell.shown().equals("A beam pierces everything in a line, hitting for about 5 hearts.") && com.omnispell.spell.Scribe.wants(spell), "once the game's account changes, the old text is dropped and the spell is due a new one");
 					com.omnispell.spell.Spell ritual = new com.omnispell.spell.Spell();
 					ritual.type = "ritual";
 					ritual.oracle = "A keep rises.";
 					ritual.description = "A keep rises. It stands a minute.";
-					check(!com.omnispell.spell.Scribe.wants(ritual), "rituals are left as they are");
+					ritual.ritual = new com.omnispell.spell.Spell.RitualPlan();
+					check(!com.omnispell.spell.Scribe.wants(ritual) && ritual.shown().equals("It stands a minute."), "a ritual shows the game's account alone, and is not sent to the Scribe");
 				} finally {
 					com.omnispell.spell.Scribe.transport = kept;
 				}

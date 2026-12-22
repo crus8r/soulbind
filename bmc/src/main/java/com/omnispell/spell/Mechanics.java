@@ -103,8 +103,7 @@ public final class Mechanics {
 				if (!forms.isEmpty()) sb.append(' ').append(forms);
 				String left = left(code.status);
 				double lasts = "float".equals(code.status) ? Math.min(Math.max(1, code.duration), 0.6) : Math.max(1, code.duration);
-				if (left != null) sb.append(" What survives ").append(left).append(" for ").append(secondsWord(lasts))
-						.append(" (fully the weak, less the strong, never bosses).");
+				if (left != null) sb.append(" What survives ").append(left).append(" for ").append(secondsWord(lasts)).append('.');
 			}
 			case "defense" -> {
 				sb.append(Defenses.describe(spell));
@@ -142,24 +141,24 @@ public final class Mechanics {
 	private static String otherWay(Spell spell, String way, double base) {
 		String full = hearts(base);
 		return switch (way) {
-			case "touch" -> "It lands on what you touch, at arm's reach (about four blocks), hitting for about " + hearts(base * Deliveries.share("touch")) + ", a quarter harder than a bolt.";
-			case "seeker" -> "It goes out as a seeking bolt that curves after the nearest foe ahead of you, even when your aim is off, hitting for about " + full + ".";
-			case "volley" -> "It goes out as a volley of three bolts, fanned at up to three foes ahead of you, each hitting for about " + hearts(base * Deliveries.share("volley")) + ".";
-			case "nova" -> "It bursts out from you in a ring about " + Math.round(Deliveries.novaRadius(spell)) + " blocks wide, hitting everything around you: the nearest for about " + full + ", the rest for about " + hearts(base * 0.75) + ".";
-			case "orbit" -> "Orbs of its element circle you for " + secondsWord(Deliveries.orbitSeconds(spell) / Omnispell.CONFIG.turnSeconds) + ", striking any hostile creature that comes close for about " + hearts(base * Deliveries.share("orbit")) + " (each at most every second and a half).";
+			case "touch" -> "Hits what you touch for about " + hearts(base * Deliveries.share("touch")) + ".";
+			case "seeker" -> "A seeking bolt curves after the nearest foe ahead of you, hitting for about " + full + ".";
+			case "volley" -> "Three bolts fan out at up to three foes ahead of you, each hitting for about " + hearts(base * Deliveries.share("volley")) + ".";
+			case "nova" -> "Bursts out from you in a ring about " + Math.round(Deliveries.novaRadius(spell)) + " blocks wide, hitting the nearest foe for about " + full + " and the rest for about " + hearts(base * 0.75) + ".";
+			case "orbit" -> "Orbs circle you for " + secondsWord(Deliveries.orbitSeconds(spell) / Omnispell.CONFIG.turnSeconds) + ", hitting any hostile creature that comes close for about " + hearts(base * Deliveries.share("orbit")) + ".";
 			case "field" -> {
 				String form = AttackForms.commandForm(spell);
-				yield "It leaves a field about " + Math.round(Deliveries.fieldRadius(spell)) + " blocks wide where it lands, lingering " + secondsWord(Deliveries.fieldSeconds(spell) / Omnispell.CONFIG.turnSeconds)
-						+ ": every hostile creature inside is struck for about " + hearts(base * Deliveries.share("field")) + " every second"
-						+ ("pull".equals(form) || "slam".equals(form) ? ", and all of them are dragged toward its heart." : ".");
+				yield "Leaves a field about " + Math.round(Deliveries.fieldRadius(spell)) + " blocks wide for " + secondsWord(Deliveries.fieldSeconds(spell) / Omnispell.CONFIG.turnSeconds)
+						+ ", hitting every hostile creature inside for about " + hearts(base * Deliveries.share("field")) + " a second"
+						+ ("pull".equals(form) || "slam".equals(form) ? " and dragging them to its middle." : ".");
 			}
-			case "rune" -> "It lays a rune on the ground where you aim (three at most). For about " + secondsWord(Deliveries.runeSeconds(spell) / Omnispell.CONFIG.turnSeconds)
-					+ " it waits; the first hostile creature to step on it takes about " + full + ", and those beside it half as much.";
-			case "breath" -> "It pours out of the wand for two seconds in a cone about " + Math.round(Barrages.breathReach(spell)) + " blocks long that turns as you turn, hitting everything in it for about " + hearts(base * Deliveries.share("breath")) + " up to " + Barrages.BREATHS + " times.";
-			case "boomerang" -> "It spins out along your aim and back to your hand, hitting everything it passes for about " + hearts(base * Deliveries.share("boomerang")) + " each way.";
-			case "ricochet" -> "It strikes one foe for about " + hearts(base * Deliveries.share("ricochet")) + " and bounces on to up to " + Barrages.bounces(spell) + " more hostile creatures near it, a little weaker each time.";
-			case "rain" -> "Shards rain down for three seconds over a patch about " + Math.round(Barrages.rainRadius(spell) * 2) + " blocks across where you aim, each hitting a hostile creature beneath for about " + hearts(base * Deliveries.share("rain")) + ".";
-			default -> Deliveries.eruptionOf(AttackForms.element(spell)) + " from the ground in a line toward what you aim at, one after another, striking everything along it for about " + full + " and tossing it up.";
+			case "rune" -> "Lays a rune where you aim (three at most) for about " + secondsWord(Deliveries.runeSeconds(spell) / Omnispell.CONFIG.turnSeconds)
+					+ ". The first hostile creature to step on it takes about " + full + ", and those beside it half.";
+			case "breath" -> "Pours from the wand for two seconds in a cone about " + Math.round(Barrages.breathReach(spell)) + " blocks long, hitting everything in it for about " + hearts(base * Deliveries.share("breath")) + " up to " + Barrages.BREATHS + " times.";
+			case "boomerang" -> "Spins out and back to your hand, hitting everything it passes for about " + hearts(base * Deliveries.share("boomerang")) + " each way.";
+			case "ricochet" -> "Hits one foe for about " + hearts(base * Deliveries.share("ricochet")) + " and bounces to up to " + Barrages.bounces(spell) + " more, a little weaker each time.";
+			case "rain" -> "Shards rain for three seconds on a patch about " + Math.round(Barrages.rainRadius(spell) * 2) + " blocks across where you aim, each hitting a hostile creature for about " + hearts(base * Deliveries.share("rain")) + ".";
+			default -> Deliveries.eruptionOf(AttackForms.element(spell)) + " from the ground in a line toward what you aim at, hitting everything along it for about " + full + " and tossing it up.";
 		};
 	}
 
@@ -196,7 +195,7 @@ public final class Mechanics {
 		return v > 0 ? v : fallback;
 	}
 
-	/** The toggles a cast switches on, plainly: "For 15 seconds after the cast, ...". */
+	/** The toggles a cast switches on, plainly: "For 15 seconds, ...". */
 	static String togglesText(Spell spell) {
 		java.util.Map<Long, List<String>> byTime = new java.util.LinkedHashMap<>();
 		for (String text : spell.code.modifiers) {
@@ -210,7 +209,7 @@ public final class Mechanics {
 		StringBuilder sb = new StringBuilder();
 		for (var e : byTime.entrySet()) {
 			if (sb.length() > 0) sb.append(' ');
-			sb.append("For ").append(secondsWord(e.getKey())).append(" after the cast, ").append(String.join(", and ", e.getValue())).append('.');
+			sb.append("For ").append(secondsWord(e.getKey())).append(", ").append(String.join(", and ", e.getValue())).append('.');
 		}
 		return sb.toString();
 	}
@@ -240,7 +239,7 @@ public final class Mechanics {
 			case "quickstep" -> "each spell you cast gives you a burst of speed";
 			case "wind_shear" -> v + "% more damage to foes in the air";
 			case "conduct" -> v + "% more damage to foes that are wet";
-			case "counter_spell" -> "what you hit cannot use its special attacks for a while";
+			case "counter_spell" -> "what you hit cannot use its special attacks";
 			case "damage_reflection" -> v + "% of each blow you take is turned back on the attacker";
 			case "thorns" -> "attackers are hurt back";
 			case "evasion" -> "a " + v + "% chance to dodge a blow";

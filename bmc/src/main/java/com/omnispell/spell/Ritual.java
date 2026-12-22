@@ -809,38 +809,27 @@ public final class Ritual {
 
 	/** What the ritual really does, part by part, written by the game so the book never promises more. */
 	public static String account(Spell spell) {
-		StringBuilder sb = new StringBuilder();
-		int n = parts(spell);
-		sb.append("A ritual of ").append(n).append(" parts, channelled for ").append(channelTicks(n) / 20).append(" seconds: hold still with your wand raised.");
-		sb.append(" First, ").append(partName(spell, 0)).append(' ').append(workingText(spell)).append('.');
+		StringBuilder sb = new StringBuilder(sentence(workingText(spell)));
 		if (spell.ritual != null) {
 			for (Spell.Layer l : spell.ritual.layers) {
 				String t = layerText(spell, l);
-				if (t.isEmpty()) continue;
-				sb.append(' ').append(l.part == n ? "Last, " : "Then ").append(partName(spell, l.part - 1)).append(' ').append(t).append('.');
+				if (!t.isEmpty()) sb.append(' ').append(sentence(t));
 			}
 		}
 		int secs = seconds(spell);
 		String pool = pool(spell).label;
-		if (kind(spell).equals("exploration")) {
-			sb.append(" What it makes stays for good.");
-		} else if (kind(spell).equals("conjuration")) {
-			sb.append(" It stands ").append(minutes(spell)).append(" minutes, and you are told a minute before it fades; cast it again while it stands and its time begins anew.");
-		} else {
-			sb.append(" It lasts ").append(secs >= 120 ? (secs / 60) + " minutes" : secs + " seconds").append(".");
-		}
-		if (secs > 0) sb.append(" While it lasts, your ").append(pool).append(" reserve holds half as much.");
-		if (kind(spell).equals("attack")) sb.append(" It scars the land it strikes: some blocks fall loose, others are lost.");
+		// how any ritual is channelled, broken off and paid for is on the Guide's Rituals page, once
+		sb.append(switch (kind(spell)) {
+			case "exploration" -> " It stays for good.";
+			case "conjuration" -> " It stands for " + minutes(spell) + " minutes.";
+			default -> " It lasts " + (secs >= 120 ? (secs / 60) + " minutes" : secs + " seconds") + ".";
+		});
 		sb.append(" Costs ").append(Math.round(manaShare(spell) * 100)).append("% of your ").append(pool).append(" reserve; ready again after ").append(cooldownSeconds(spell) / 60).append(" minutes.");
-		if (RitualCast.attireRequired) sb.append(" Wear a wizard's hat, robe or boots to cast it.");
-		sb.append(" Broken off, what was finished stays, and the rest is lost.");
 		return sb.toString();
 	}
 
-	private static String partName(Spell spell, int index) {
-		if (index < 0 || index >= parts(spell)) return "it";
-		String label = spell.parts.get(index).label;
-		return label == null || label.isBlank() ? "it" : label;
+	private static String sentence(String words) {
+		return Character.toUpperCase(words.charAt(0)) + words.substring(1) + ".";
 	}
 
 	private static String creatureName(String body, int count) {

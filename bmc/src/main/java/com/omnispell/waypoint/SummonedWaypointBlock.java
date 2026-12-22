@@ -60,7 +60,12 @@ public class SummonedWaypointBlock extends Block {
 	@Override
 	public void stepOn(Level level, BlockPos pos, BlockState state, Entity entity) {
 		if (state.getValue(REALM) > 0 && entity instanceof ServerPlayer player && level instanceof ServerLevel server && !player.isOnPortalCooldown()) {
-			Summoning.through(player, server, pos, state.getValue(REALM));
+			player.setPortalCooldown();
+			BlockPos at = pos.immutable();
+			int realm = state.getValue(REALM);
+			com.omnispell.spell.Tasks.later(1, () -> { // once the step is over, as for the forest portal
+				if (player.isAlive() && !player.hasDisconnected() && player.level() == server) Summoning.through(player, server, at, realm);
+			});
 		}
 		super.stepOn(level, pos, state, entity);
 	}
