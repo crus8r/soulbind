@@ -176,7 +176,8 @@ a waypoint realm) and falls back to other bodies without it. The changes to Bett
 Everything Omnispell has is in it, alongside Better MC's content: the bosses and Razza,
 the enchanted forest, rituals, familiars and Soul Bind. A Dragon Egg wand's summoned
 waypoint reaches every realm the world has: the Overworld, the Nether, the Enchanted Forest,
-Razza's Prison, the Aether, the Otherside, the Bumblezone and the Void. What 1.21.1 cannot
+Razza's Prison, the Aether, the Otherside, the Bumblezone and the Void. It can be summoned
+in the End, to leave by. What 1.21.1 cannot
 carry:
 
 - Pale Oak wands and the Resin and Creaking Heart cores (those items came after 1.21.1).
@@ -246,21 +247,22 @@ A character is more than a look:
 
 - **What they hold.** Any sword, axe, pickaxe, shovel, hoe or mace held by someone in costume
   is drawn as the character's own: the Aegis Blade for Savior and Dauntless, the Nightborn
-  Blade for Ava, a spray can for Snapshot. Exodus has none, so his are drawn as they are.
+  Blade for Ava (which drips crying obsidian's tears), a spray can for Snapshot. Exodus has none, so his are drawn as they are.
   Only the drawing in the hand changes; in the inventory and in every other way it is the
   same item.
 - **Their colours.** The coloured dust of their spells takes the character's colours (green
   for Savior and Dauntless, black and white for Ava, pink and baby blue for Snapshot, green
   and turquoise for Exodus). Shapes and every other particle
   (flames, snow, sparks) are untouched. The Wand page can switch the colours off.
-- **Savior's strength.** Whatever Savior or Dauntless hurts is thrown back much further, and
-  any sword in his hand hits for at least 8 (a plain netherite sword), its enchantments
-  counted; a sword that already hits harder keeps its own.
+- **Savior's strength.** Whatever Savior or Dauntless hurts is thrown back much further and
+  glows for eight seconds. Any sword in his hand counts as three levels of Sharpness higher
+  (Sharpness III with none of its own). The Aegis Blade is drawn at full brightness.
 - **Savior's leap.** His leap key (Left Alt) carries Savior or Dauntless in an arc to whoever is nearest his
-  crosshair and in plain sight, and sets him down softly beside them, for 0.5 Phase mana. Mobs: 24 blocks,
-  15 degrees off; players: 48 blocks, 30 degrees. It starts from the ground, water or a ladder.
+  crosshair and in plain sight, and sets him down softly beside them, for 0.5 Phase mana. Mobs: 48 blocks,
+  15 degrees off; players: 96 blocks, 30 degrees; in the far half of either, half as many degrees. With no one there
+  he leaps the way he faces, up to 32 blocks: to the spot he looks at, or a ledge up to 4 blocks above it. It starts from the ground, water or a ladder.
 - **Snapshot's and Exodus's speed.** They sprint four times as fast, the sprint costs an
-  eighth of the hunger, and they jump a little higher (+0.1 jump strength). Their sprint
+  eighth of the hunger, and they jump a little higher (+0.1 jump strength); Exodus, sprinting, jumps three blocks. Their sprint
   leaves a thin trail of dust in their colours.
 - **Ava's owl.** While her amulet is worn she has the Owl Totem (it is gone when the amulet
   comes off). Used in the main hand it turns her into an owl: half her height,
@@ -269,7 +271,7 @@ A character is more than a look:
 
 Characters are listed in one table, `Costumes.ALL` (`bmc/src/main/java/com/omnispell/costume/Costumes.java`):
 the costume's id, the names an amulet may carry, what they hold, the spell colours, the extra
-knockback, the sword floor, the sprint, the jump, whether they can leap and whether they carry the owl totem. Adding
+knockback, the sharper swords, the glow on what they hit, the sprint, the jump, the running jump, whether they can leap and whether they carry the owl totem. Adding
 a character is a costume drawn in `bmc/tools/costumes` and listed in `build.py`, a sprite in
 `items.py` if they hold something of their own, and one line there.
 

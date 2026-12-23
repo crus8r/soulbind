@@ -5707,8 +5707,10 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				com.omnispell.waypoint.Summoning.summon(p, lv, sw);
 				check(lv.getBlockState(sw).isAir(), "and the egg waits twenty seconds before it summons again");
 				data.summonReady = 0;
-				com.omnispell.waypoint.Summoning.summon(p, lv.getServer().getLevel(net.minecraft.world.level.Level.END), new BlockPos(100, 70, 100));
-				check(data.summoned == null, "no waypoint can be summoned in the End");
+				ServerLevel theEnd = lv.getServer().getLevel(net.minecraft.world.level.Level.END);
+				com.omnispell.waypoint.Summoning.summon(p, theEnd, new BlockPos(100, 70, 100));
+				check(theEnd.getBlockState(new BlockPos(100, 70, 100)).is(OmniItems.SUMMONED_WAYPOINT) && data.summoned != null, "the egg's waypoint can be summoned in the End");
+				com.omnispell.waypoint.Summoning.dismiss(p, theEnd, new BlockPos(100, 70, 100));
 				// A colour: it takes you to a waypoint of that colour, and is spent.
 				data.summonReady = 0;
 				data.mana[com.omnispell.player.ManaPool.PHASE.ordinal()] = full;

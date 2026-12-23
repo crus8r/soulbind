@@ -43,7 +43,7 @@
     "LedgerSlotMixin",
     "LedgerCommandMixin",
     "GemEnchantMixin",
-    "SwordFloorMixin",
+    "SharpSwordMixin",
     "SprintHungerMixin",
     "TeleportMixin",
     "LeavingMixin"

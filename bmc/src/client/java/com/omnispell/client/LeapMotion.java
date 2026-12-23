@@ -15,7 +15,7 @@ public final class LeapMotion {
 
 	/** The slowest and fastest he sinks once the arc is done, in blocks a tick. */
 	private static final double SINK = -0.15;
-	private static final double FOLLOW = 5;
+	private static final double FOLLOW = 8;
 
 	private static LocalPlayer flyer; // the player this leap belongs to: a new one (a death, a new world) ends it
 	private static Entity target;
@@ -33,7 +33,7 @@ public final class LeapMotion {
 		target = flyer.level().getEntity(leap.entityId());
 		targetFrom = target == null ? null : target.position();
 		height = leap.height();
-		length = Mth.clamp((int) Math.round(8 + from.distanceTo(to) * 0.55), 10, 34);
+		length = Mth.clamp((int) Math.round(8 + from.distanceTo(to) * 0.55), 10, 44);
 		age = stuck = 0;
 		settling = false;
 		usedAt = ClientState.clientTick;
@@ -48,7 +48,7 @@ public final class LeapMotion {
 	/** After each of the player's own ticks: sets the speed that carries them through the next. */
 	public static void tick(Minecraft client) {
 		if (flyer == null || client.isPaused()) return;
-		if (client.player != flyer || !flyer.isAlive() || flyer.isPassenger() || flyer.isSpectator() || flyer.getAbilities().flying || flyer.isInLava() || age > 260) {
+		if (client.player != flyer || !flyer.isAlive() || flyer.isPassenger() || flyer.isSpectator() || flyer.getAbilities().flying || flyer.isInLava() || age > Leap.LONGEST) {
 			flyer = null;
 			return;
 		}

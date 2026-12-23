@@ -3,8 +3,10 @@ package com.omnispell.mixin;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.omnispell.client.costume.HeldBlade;
 import com.omnispell.costume.OwlForm;
+import com.omnispell.item.OmniItems;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.ItemInHandRenderer;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -24,6 +26,12 @@ public abstract class CostumeHandMixin {
 	@ModifyVariable(method = "renderItem", at = @At("HEAD"), argsOnly = true)
 	private ItemStack omnispell$blade(ItemStack stack, LivingEntity entity, ItemStack same, ItemDisplayContext context, boolean leftHand, PoseStack pose, MultiBufferSource buffers, int light) {
 		return HeldBlade.shown(entity, stack, context);
+	}
+
+	/** The Aegis Blade shines by its own light. */
+	@ModifyVariable(method = "renderItem", at = @At("HEAD"), argsOnly = true)
+	private int omnispell$shine(int light, LivingEntity entity, ItemStack stack, ItemDisplayContext context) {
+		return HeldBlade.shown(entity, stack, context).is(OmniItems.AEGIS_BLADE) ? LightTexture.FULL_BRIGHT : light;
 	}
 
 	@Inject(method = "renderHandsWithItems", at = @At("HEAD"), cancellable = true)

@@ -4,8 +4,8 @@
   - spray_can (16x16): what Snapshot's are drawn as,
   - owl_totem (16x16): Ava's totem.
 
-A blade is described along its length (0 at the pommel) by its half width and a colour for each step across it, then
-laid on the diagonal the way the game holds swords: pommel bottom left, point top right.
+A blade is described along its length (0 at the pommel) by the colours from its middle line out to its edge, and drawn the
+same on both sides of that line. It lies on the diagonal the way the game holds swords: pommel bottom left, point top right.
 """
 import os
 import sys
@@ -22,10 +22,10 @@ def rgb(c):
 
 
 def blade(sections, size=32):
-    """sections: (length, colours across from the upper-left edge to the lower-right edge), one colour to a band.
+    """sections: (length, colours from the middle line out to the edge), mirrored across the diagonal.
 
-    Along the diagonal a step is half a pixel's worth: along = x + (size - 1 - y), across = x - (size - 1 - y). A band
-    is two steps across, which is what makes a solid diagonal stripe of pixels; a length is in steps along."""
+    Along the diagonal a step is half a pixel's worth: along = x + (size - 1 - y), off the line = |x - (size - 1 - y)|.
+    Every other step has a pixel on the line itself, the ones between have one to each side of it."""
     img = Image.new('RGBA', (size, size), (0, 0, 0, 0))
     px = img.load()
     table = []
@@ -35,12 +35,11 @@ def blade(sections, size=32):
     for x in range(size):
         for y in range(size):
             along = x + (size - 1 - y) - start
-            across = x - (size - 1 - y)
             if not 0 <= along < len(table):
                 continue
             cols = table[along]
-            i = (across + len(cols)) // 2
-            if 0 <= i < len(cols) and cols[i] != '.':
+            i = abs(x - (size - 1 - y)) // 2
+            if i < len(cols) and cols[i] != '.':
                 px[x, y] = rgb(PAL[cols[i]])
     return img
 
@@ -53,11 +52,12 @@ AEGIS = {
 }
 # pommel, wrapped grip, collar, the flared base of the blade, the long blade with its bright line, the point
 AEGIS_SECTIONS = (
-    [(4, 'sSs'), (1, 'kk')]
-    + [(2, 'Hh'), (2, 'hH')] * 3
-    + [(2, 'sSSs'), (2, 'nBLGBbn'), (3, 'nbBLGLBbn'), (3, 'nBLGBbn'), (3, 'bBLGBn')]
-    + [(26, 'LGBn')]
-    + [(4, 'LGB'), (3, 'WL'), (2, 'W')]
+    [(1, 's'), (3, 'Ss'), (1, 's')]
+    + [(2, 'Hh'), (2, 'hH')] * 2 + [(3, 'Hh')]
+    + [(1, 'S'), (2, 'Ss'), (2, 'Sss')]
+    + [(2, 'GLBb'), (2, 'GLBbn'), (2, 'GLBBbn'), (2, 'GLBbn'), (3, 'GLBn')]
+    + [(22, 'GLb')]
+    + [(4, 'GL'), (2, 'L'), (2, 'W')]
 )
 
 NIGHT = {
@@ -66,11 +66,11 @@ NIGHT = {
 }
 # spiked pommel with its gem, dark grip, the cross-guard with its gem and spikes, a notched blade with a dark, purple-lit fuller
 NIGHT_SECTIONS = (
-    [(2, 's'), (2, 'sSs'), (2, 'SPs'), (2, 'sSs')]
-    + [(3, 'Kk'), (2, 'kK')] * 2
-    + [(2, 'WSSLPLSSs'), (2, 'sSLPLSs'), (2, 'SLVLs')]
-    + [(6, 'LPs'), (2, 'SLPsS'), (8, 'LPs'), (2, 'SLKsS'), (9, 'LKs')]
-    + [(4, 'LS'), (2, 'W')]
+    [(1, 's'), (2, 'Ss'), (2, 'Ps'), (2, 's')]
+    + [(2, 'Kk'), (2, 'kK')] * 2 + [(2, 'K')]
+    + [(2, 'Ss'), (2, 'PSs'), (2, 'VPSsW'), (2, 'PSs')]
+    + [(6, 'PL'), (2, 'PLs'), (8, 'PL'), (2, 'KLs'), (9, 'KL')]
+    + [(3, 'L'), (2, 'W')]
 )
 
 TOTEM = {

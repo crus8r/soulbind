@@ -52,6 +52,40 @@ public class PortalTest implements FabricClientGameTest {
 			context.waitTicks(40);
 			server.runOnServer(s -> player(s).setPortalCooldown(0));
 			walk(context, server, Level.NETHER, "an open summoned waypoint");
+			// ---- in the End: the egg's waypoint is summoned, chosen from, and takes you out
+			BlockPos spot = new BlockPos(100, 80, 100);
+			for (String way : new String[] {"a color", "the Overworld"}) {
+				server.runOnServer(s -> {
+					ServerPlayer p = player(s);
+					ServerLevel end = s.getLevel(Level.END);
+					for (BlockPos b : BlockPos.betweenClosed(spot.offset(-3, -1, -3), spot.offset(3, -1, 3))) end.setBlockAndUpdate(b, Blocks.END_STONE.defaultBlockState());
+					p.teleportTo(end, spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, 0f, 0f);
+				});
+				context.waitTicks(40);
+				server.runOnServer(s -> {
+					ServerPlayer p = player(s);
+					var data = com.omnispell.player.PlayerStore.get(p);
+					int phase = com.omnispell.player.ManaPool.PHASE.ordinal();
+					data.summonReady = 0;
+					data.mana[phase] = com.omnispell.player.Mana.max(p, com.omnispell.player.ManaPool.PHASE);
+					BlockPos at = spot.offset(0, 0, 2);
+					Summoning.summon(p, p.serverLevel(), at);
+					check(p.serverLevel().getBlockState(at).is(OmniItems.SUMMONED_WAYPOINT), "standing in the End, the egg summons a waypoint");
+					String choice;
+					if (way.equals("a color")) {
+						BlockPos far = home[0].offset(-6, 0, 0);
+						s.overworld().setBlockAndUpdate(far, OmniItems.WAYPOINT.defaultBlockState().setValue(com.omnispell.waypoint.WaypointBlock.COLOR, 7));
+						com.omnispell.waypoint.Waypoints.place(s.overworld(), far, "end-test-pair", 7, "Way Home");
+						choice = "|c|7";
+					} else {
+						choice = "|r|1";
+					}
+					Summoning.choose(p, at.getX() + " " + at.getY() + " " + at.getZ() + choice);
+					check(p.level().dimension() == Level.OVERWORLD, "and choosing " + way + " on it takes you there from the End (" + p.level().dimension().location() + ")");
+				});
+				context.waitTicks(40);
+				check(server.computeOnServer(s -> player(s).isAlive() && player(s).level().dimension() == Level.OVERWORLD), "safely");
+			}
 		}
 	}
 

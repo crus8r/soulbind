@@ -3,7 +3,9 @@ package com.omnispell.costume;
 import com.omnispell.net.OmniNet;
 import com.omnispell.player.Mana;
 import com.omnispell.player.ManaPool;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -27,7 +29,8 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Savior's leap: a high arc to a creature or player he can see, landing softly beside them, for a little Phase mana.
- * The aim is loose for creatures and looser for players, who may also be twice as far off.
+ * The aim is loose for creatures and looser for players, who may also be twice as far off; for either it is half as
+ * loose in the far half of the reach. With no one there he leaps the way he faces.
  *
  * <p>The server picks who, finds the landing and takes the mana; his own game then flies the arc it is sent
  * (client {@code LeapMotion}), as an owl's glide is flown.
@@ -38,12 +41,16 @@ public final class Leap {
 
 	/** Phase mana for one leap: a plain full reserve holds ten. */
 	public static final double COST = 0.5;
-	public static final double REACH = 24, PLAYER_REACH = 48;
+	public static final double REACH = 48, PLAYER_REACH = 96;
+	/** How far he leaps the way he faces. */
+	public static final double AHEAD = 32;
 	/** How far off the crosshair, in degrees, the edge of a target may be. */
 	public static final double AIM = 15, PLAYER_AIM = 30;
 	private static final double NEAR = 2.5;
+	/** How far above the spot he looks at a ledge may be, and how far below him the ground, for a leap ahead. */
+	private static final int LEDGE = 4, DROP = 40;
 	/** The longest a leap and its soft landing may last, in ticks. */
-	private static final int LONGEST = 260;
+	public static final int LONGEST = 400;
 	/** Who is in the air from a leap, and the tick they left the ground. */
 	private static final Map<UUID, Integer> LEAPING = new HashMap<>();
 
@@ -62,12 +69,17 @@ public final class Leap {
 				|| player.isFallFlying() || OwlForm.is(player)) return;
 		if (!player.onGround() && !player.isInWater() && !player.onClimbable()) return;
 		LivingEntity target = target(player);
-		if (target == null) {
-			player.omni$sendOverlayMessage(Component.literal("No one in sight to leap to."));
-			return;
-		}
-		Vec3 to = landing(player, target);
+		Vec3 to = target == null ? null : landing(player, target);
 		double height = to == null ? -1 : arc(player, to);
+		if (height < 0) {
+			target = null;
+			for (Vec3 spot : ahead(player)) {
+				height = arc(player, spot);
+				if (height < 0) continue;
+				to = spot;
+				break;
+			}
+		}
 		if (height < 0) {
 			player.omni$sendOverlayMessage(Component.literal("No clear way to leap there."));
 			return;
@@ -80,7 +92,7 @@ public final class Leap {
 			Mana.spend(player, ManaPool.PHASE, COST);
 		}
 		LEAPING.put(player.getUUID(), player.tickCount);
-		ServerPlayNetworking.send(player, new OmniNet.LeapTo(target.getId(), to.x, to.y, to.z, height));
+		ServerPlayNetworking.send(player, new OmniNet.LeapTo(target == null ? -1 : target.getId(), to.x, to.y, to.z, height));
 		ServerLevel level = player.serverLevel();
 		level.playSound(null, player.blockPosition(), SoundEvents.GOAT_LONG_JUMP, SoundSource.PLAYERS, 1.0f, 0.9f);
 		puff(player);
@@ -101,7 +113,7 @@ public final class Leap {
 			double angle = Math.toDegrees(Math.acos(Mth.clamp(to.normalize().dot(look), -1, 1)));
 			double size = Math.toDegrees(Math.atan(Math.max(e.getBbWidth(), e.getBbHeight()) / 2 / far));
 			double miss = Math.max(0, angle - size);
-			if (miss > aim) continue;
+			if (miss > (far > reach / 2 ? aim / 2 : aim)) continue;
 			double score = miss / aim + 0.3 * far / reach - (friend ? 0.3 : 0);
 			if (score < least && seen(player, eye, e)) {
 				least = score;
@@ -129,12 +141,8 @@ public final class Leap {
 		for (int turn : new int[]{0, 45, -45, 90, -90, 135, -135, 180}) {
 			Vec3 at = target.position().add(back.yRot((float) Math.toRadians(turn)).scale(gap));
 			// Down from the target's height; one in the air (a phantom, a ghast) may be far above the ground.
-			BlockHitResult hit = level.clip(new ClipContext(at.add(0, 1.6, 0), new Vec3(at.x, level.getMinBuildHeight() - 1, at.z), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, player));
-			if (hit.getType() == HitResult.Type.MISS || hit.isInside()) continue; // the void, or the inside of a wall
-			BlockPos below = hit.getBlockPos();
-			if (level.getFluidState(below).is(FluidTags.LAVA) || level.getBlockState(below).is(net.minecraft.tags.BlockTags.FIRE)
-					|| level.getBlockState(BlockPos.containing(hit.getLocation().add(0, 0.1, 0))).is(net.minecraft.tags.BlockTags.FIRE)) continue;
-			Vec3 ground = hit.getLocation().add(0, 0.02, 0);
+			Vec3 ground = ground(player, at.add(0, 1.6, 0));
+			if (ground == null) continue;
 			if (target.getY() - ground.y > 5) {
 				if (air == null && level.noCollision(player, boxAt(player, at))) air = at; // beside them in the air, then softly down
 			} else if (level.noCollision(player, boxAt(player, ground))) {
@@ -144,6 +152,41 @@ public final class Leap {
 		return air;
 	}
 
+	/** The safe ground straight below a point, or null: the void, the inside of a wall, lava or fire. */
+	private static Vec3 ground(ServerPlayer player, Vec3 from) {
+		ServerLevel level = player.serverLevel();
+		BlockHitResult hit = level.clip(new ClipContext(from, new Vec3(from.x, level.getMinBuildHeight() - 1, from.z), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, player));
+		if (hit.getType() == HitResult.Type.MISS || hit.isInside()) return null;
+		BlockPos below = hit.getBlockPos();
+		if (level.getFluidState(below).is(FluidTags.LAVA) || level.getBlockState(below).is(net.minecraft.tags.BlockTags.FIRE)
+				|| level.getBlockState(BlockPos.containing(hit.getLocation().add(0, 0.1, 0))).is(net.minecraft.tags.BlockTags.FIRE)) return null;
+		return hit.getLocation().add(0, 0.02, 0);
+	}
+
+	/** Where he may come down the way he faces, best first: the spot he looks at, the ledge above it, then nearer ground. */
+	private static List<Vec3> ahead(ServerPlayer player) {
+		Vec3 eye = player.getEyePosition(), look = player.getLookAngle(), flat = Vec3.directionFromRotation(0, player.getYRot());
+		BlockHitResult hit = player.level().clip(new ClipContext(eye, eye.add(look.scale(AHEAD)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+		List<Vec3> from = new ArrayList<>();
+		if (hit.getType() != HitResult.Type.MISS) {
+			Vec3 face = Vec3.atLowerCornerOf(hit.getDirection().getNormal());
+			if (hit.getDirection().getAxis().isHorizontal()) {
+				for (int up = 1; up <= LEDGE; up++) from.add(hit.getLocation().subtract(face.scale(0.5)).add(0, up, 0));
+			}
+			from.add(hit.getLocation().add(face.scale(0.5)));
+		}
+		Vec3 end = hit.getLocation().subtract(look.scale(0.5));
+		for (double share : new double[]{1, 0.8, 0.6, 0.4, 0.25}) from.add(eye.lerp(end, share));
+		for (double far : new double[]{12, 8, 5}) from.add(eye.add(flat.scale(far)));
+		List<Vec3> out = new ArrayList<>();
+		for (Vec3 f : from) {
+			Vec3 ground = ground(player, f);
+			if (ground == null || player.getY() - ground.y > DROP || ground.distanceTo(player.position()) < NEAR) continue;
+			if (player.serverLevel().noCollision(player, boxAt(player, ground))) out.add(ground);
+		}
+		return out;
+	}
+
 	private static AABB boxAt(Player player, Vec3 at) {
 		return player.getBoundingBox().move(at.subtract(player.position()));
 	}
@@ -151,11 +194,12 @@ public final class Leap {
 	/** The height of an arc that clears what lies between, or -1 if none does. */
 	private static double arc(ServerPlayer player, Vec3 to) {
 		Vec3 from = player.position();
-		double plain = Mth.clamp(from.distanceTo(to) * 0.18, 1.2, 5);
+		double plain = Mth.clamp(from.distanceTo(to) * 0.18, 1.2, 8);
+		int steps = Math.max(24, (int) from.distanceTo(to));
 		for (double height : new double[]{plain, plain * 0.6, plain * 1.6, 0.4, 0.1}) {
 			boolean clear = true;
-			for (int i = 1; i < 24 && clear; i++) {
-				clear = player.serverLevel().noCollision(player, boxAt(player, along(from, to, height, i / 24.0)).deflate(0.1));
+			for (int i = 1; i < steps && clear; i++) {
+				clear = player.serverLevel().noCollision(player, boxAt(player, along(from, to, height, i / (double) steps)).deflate(0.1));
 			}
 			if (clear) return height;
 		}

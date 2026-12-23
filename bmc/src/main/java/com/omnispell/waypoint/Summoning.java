@@ -39,7 +39,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 
 /**
  * The Dragon Egg wand's waypoints. Sneak and use the wand on a block to summon one (Phase mana, twenty seconds
- * before the egg can do it again, never in the End); sneak and use it on the summoned one to take it back and
+ * before the egg can do it again, in the End as anywhere); sneak and use it on the summoned one to take it back and
  * have the Phase returned. Use the summoned waypoint to choose: a colour takes you to a waypoint of that colour
  * (one of them at random) and the summoned one is spent; a realm opens it as a portal for twenty seconds.
  */
@@ -101,10 +101,6 @@ public final class Summoning {
 
 	/** Summons a waypoint at a spot. A summoned waypoint you already have elsewhere is taken back first. */
 	public static void summon(ServerPlayer player, ServerLevel level, BlockPos at) {
-		if (level.dimension() == Level.END) {
-			player.omni$sendOverlayMessage(Component.literal("Waypoints cannot be placed in the End.").withStyle(ChatFormatting.RED));
-			return;
-		}
 		PlayerData data = PlayerStore.get(player);
 		boolean free = player.getAbilities().instabuild;
 		long now = time(player);

@@ -267,7 +267,7 @@ public class CostumeTest implements FabricClientGameTest {
 		return flight(server);
 	}
 
-	/** Savior's leap: loose aim, a soft landing beside whoever he looks at, a little Phase mana; nothing without a target. */
+	/** Savior's leap: loose aim, a soft landing beside whoever he looks at, a little Phase mana; with no one there, the way he faces. */
 	private static void leap(ClientGameTestContext context, TestServerContext server) {
 		server.runCommand("gamemode survival @a");
 		double[] o = server.computeOnServer(s -> {
@@ -301,26 +301,44 @@ public class CostumeTest implements FabricClientGameTest {
 		// what he can't leap to
 		ready(context, server, x, z, 40, p -> husk(p, x, LY + 1, z + 20));
 		at = press(context, server, 25);
-		check(Math.hypot(at[2] - x, at[3] - z) < 0.5 && at[1] >= 3, "a mob 40 degrees off is not leapt to, and nothing is spent");
-		ready(context, server, x, z, 0, p -> husk(p, x, LY + 1, z + 34));
+		check(at[2] < x - 3 && at[3] > z + 3 && Math.hypot(at[2] - x, at[3] - (z + 20)) > 5, "a mob 40 degrees off is not leapt to: he goes the way he faces (" + String.format("%.1f, %.1f", at[2] - x, at[3] - z) + ")");
+		ready(context, server, x, z, 0, p -> husk(p, x, LY + 1, z + 44));
+		at = press(context, server, 50);
+		check(Math.hypot(at[2] - x, at[3] - (z + 44)) < 2.5, "one 44 blocks away is leapt to (" + String.format("%.1f from it", Math.hypot(at[2] - x, at[3] - (z + 44))) + ")");
+		// with no one there: ahead, onto a ledge he looks at, and nowhere at all over the void
+		ready(context, server, x, z, 0, p -> {
+		});
+		at = press(context, server, 45);
+		check(Math.abs(at[2] - x) < 1 && at[3] - z > 28 && at[3] - z < 33 && Math.abs(at[0] - LY - 1) < 0.1, "with no one there he leaps the way he faces (" + String.format("%.1f", at[3] - z) + " blocks)");
+		check(3 - at[1] > 0.3 && 3 - at[1] <= 0.51 && server.computeOnServer(s -> player(s).getHealth() >= player(s).getMaxHealth() && player(s).onGround()), "for the same Phase mana, and lands unhurt");
+		ready(context, server, x, z, 0, p -> {
+			for (int dx = -3; dx <= 3; dx++) for (int dz = 18; dz < 24; dz++) for (int dy = 1; dy < 5; dy++) p.serverLevel().setBlock(net.minecraft.core.BlockPos.containing(x + dx, LY + dy, z + dz), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);
+		});
+		at = press(context, server, 40);
+		check(Math.abs(at[0] - LY - 5) < 0.1 && at[3] > z + 17, "a block he faces, four high, he leaps on top of (" + String.format("%.1f up, %.1f on", at[0] - LY - 1, at[3] - z) + ")");
+		server.runOnServer(s -> {
+			for (int dx = -3; dx <= 3; dx++) for (int dz = 18; dz < 24; dz++) for (int dy = 1; dy < 5; dy++) player(s).serverLevel().removeBlock(net.minecraft.core.BlockPos.containing(x + dx, LY + dy, z + dz), false);
+		});
+		ready(context, server, x, z, 180, p -> {
+		});
 		at = press(context, server, 25);
-		check(Math.hypot(at[2] - x, at[3] - z) < 0.5 && at[1] >= 3, "nor is one 34 blocks away");
+		check(Math.hypot(at[2] - x, at[3] - z) < 0.5 && at[1] >= 3, "facing a long drop he stays where he is, and nothing is spent");
 		ready(context, server, x, z, 0, p -> {
 			husk(p, x, LY + 1, z + 20);
 			for (int dx = -14; dx <= 14; dx++) for (int dy = 1; dy < 8; dy++) p.serverLevel().setBlock(net.minecraft.core.BlockPos.containing(x + dx, LY + dy, z + 16), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);
 		});
 		at = press(context, server, 25);
-		check(Math.hypot(at[2] - x, at[3] - z) < 0.5 && at[1] >= 3, "nor one behind a wall");
+		check(at[3] < z + 16, "one behind a wall is not leapt to (" + String.format("%.1f", at[3] - z) + ")");
 		server.runOnServer(s -> {
 			for (int dx = -14; dx <= 14; dx++) for (int dy = 1; dy < 8; dy++) player(s).serverLevel().removeBlock(net.minecraft.core.BlockPos.containing(x + dx, LY + dy, z + 16), false);
 		});
-		// a player: at the same 40 degrees, and at 34 blocks
+		// a player: far off, and well to the side
 		String friend = server.computeOnServer(s -> {
 			ServerPlayer p = player(s);
 			for (var e : p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(90))) e.discard();
 			var other = net.fabricmc.fabric.api.entity.FakePlayer.get(p.serverLevel());
 			StringBuilder seen = new StringBuilder();
-			for (double[] t : new double[][] {{0, 34}, {0, 45}, {13, 25}, {0, 60}}) {
+			for (double[] t : new double[][] {{0, 34}, {0, 60}, {13, 25}, {26, 60}}) {
 				other.moveTo(x + t[0], LY + 1, z + t[1], 0, 0);
 				p.serverLevel().addFreshEntity(other);
 				p.teleportTo(p.serverLevel(), x, LY + 1, z, 0, 0);
@@ -334,7 +352,7 @@ public class CostumeTest implements FabricClientGameTest {
 			other.remove(net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
 			return seen.toString();
 		});
-		check(friend.equals("yyyny"), "a player can be leapt to from 45 blocks or 27 degrees off, not from 60, and a mob dead ahead still comes first (" + friend + ")");
+		check(friend.equals("yyyny"), "a player can be leapt to from 60 blocks, or from 27 degrees off when nearer, and a mob dead ahead still comes first (" + friend + ")");
 		// one high in the air: beside it, then softly down
 		ready(context, server, x, z, 0, p -> {
 			husk(p, x, LY + 13, z + 18);
@@ -435,6 +453,31 @@ public class CostumeTest implements FabricClientGameTest {
 		check(Math.abs(numbers[0] - 0.52) < 1.0e-6, "Exodus jumps a little higher (" + numbers[0] + ")");
 		check(Math.abs(numbers[1] - 0.1) < 1.0e-6, "standing still his speed is anyone's (" + numbers[1] + ")");
 		check(Math.abs(numbers[2] - 0.125) < 1.0e-6 && numbers[3] == 1.0, "his sprint costs an eighth of the hunger; nothing else is cheaper (" + numbers[2] + ", " + numbers[3] + ")");
+		// at a run, Exodus jumps three blocks
+		server.runCommand("gamemode survival @a");
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			p.setHealth(p.getMaxHealth());
+			p.teleportTo(p.serverLevel(), p.getX(), 180, p.getZ() - Math.max(0, ran[2]) - 1, 0f, 0f);
+		});
+		context.waitTicks(15);
+		context.getInput().holdKey(o -> o.keySprint);
+		context.getInput().holdKey(o -> o.keyUp);
+		context.waitTicks(8);
+		context.getInput().holdKey(o -> o.keyJump);
+		context.waitTicks(3);
+		context.getInput().releaseKey(o -> o.keyJump);
+		double top = 0;
+		for (int t = 0; t < 14; t++) {
+			top = Math.max(top, context.computeOnClient(c -> c.player.getY()));
+			context.waitTick();
+		}
+		context.getInput().releaseKey(o -> o.keyUp);
+		context.getInput().releaseKey(o -> o.keySprint);
+		context.waitTicks(20);
+		check(top - 180 > 3.02 && top - 180 < 3.4, "running, Exodus jumps three blocks high (" + String.format("%.2f", top - 180) + ")");
+		check(server.computeOnServer(s -> player(s).getHealth() >= player(s).getMaxHealth() && player(s).onGround()), "and lands from it unhurt");
+		server.runCommand("gamemode creative @a");
 		server.runOnServer(s -> wear(player(s), amulet(null)));
 		context.waitTicks(5);
 		double[] plain = server.computeOnServer(s -> new double[]{player(s).getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.JUMP_STRENGTH),
@@ -475,7 +518,8 @@ public class CostumeTest implements FabricClientGameTest {
 				c.player.setXRot(10f);
 			});
 			turn(context, 30f);
-			context.waitTicks(6);
+			if (b[0].equals("Savior")) server.runCommand("time set midnight");
+			context.waitTicks(b[0].equals("Ava") ? 60 : 6); // time for the Nightborn Blade to drip
 			context.takeScreenshot("blade-" + b[0].toLowerCase(java.util.Locale.ROOT) + "-held");
 			turn(context, 0f);
 			context.runOnClient(c -> {
@@ -483,8 +527,9 @@ public class CostumeTest implements FabricClientGameTest {
 				c.options.hideGui = false; // the hand is hidden along with the rest
 				c.options.fov().set(70);
 			});
-			context.waitTicks(6);
+			context.waitTicks(b[0].equals("Ava") ? 60 : 6);
 			context.takeScreenshot("blade-" + b[0].toLowerCase(java.util.Locale.ROOT) + "-first-person");
+			if (b[0].equals("Savior")) server.runCommand("time set noon");
 			context.runOnClient(c -> c.options.fov().set(40));
 		}
 		// Exodus has nothing of his own to hold: a sword in his hand is the sword it is
@@ -562,16 +607,23 @@ public class CostumeTest implements FabricClientGameTest {
 			context.waitTicks(3);
 		}
 		check(thrown[1] > thrown[0] + 0.3, "Savior throws what he hits much further back (" + String.format("%.2f", thrown[0]) + " without, " + String.format("%.2f", thrown[1]) + " as Savior)");
-		// ---- Savior's sword: any sword hits at least as hard as a plain netherite one; a stronger one keeps its own
-		float[][] blows = new float[2][3];
+		// ---- Savior's sword: any sword is three levels of Sharpness sharper, and what he hits glows
+		float[][] blows = new float[2][5];
+		boolean[] glows = new boolean[2];
 		for (int i = 0; i < 2; i++) {
 			String name = i == 0 ? null : "Savior";
+			int who = i;
 			server.runOnServer(s -> wear(player(s), amulet(name)));
 			context.waitTicks(25); // the costume is looked up once a tick, and the swing has recovered
-			net.minecraft.world.item.Item[] held = {Items.WOODEN_SWORD, Items.NETHERITE_AXE, Items.STICK};
+			net.minecraft.world.item.Item[] held = {Items.WOODEN_SWORD, Items.NETHERITE_AXE, Items.STICK, Items.WOODEN_SWORD, Items.NETHERITE_SWORD};
 			for (int k = 0; k < held.length; k++) {
 				net.minecraft.world.item.Item weapon = held[k];
-				server.runOnServer(s -> player(s).setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(weapon)));
+				int sharp = k == 3 ? 1 : k == 4 ? 5 : 0;
+				server.runOnServer(s -> {
+					ItemStack stack = new ItemStack(weapon);
+					if (sharp > 0) stack.enchant(s.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT).getHolderOrThrow(net.minecraft.world.item.enchantment.Enchantments.SHARPNESS), sharp);
+					player(s).setItemInHand(InteractionHand.MAIN_HAND, stack);
+				});
 				context.waitTicks(25);
 				blows[i][k] = server.computeOnServer(s -> {
 					ServerPlayer p = player(s);
@@ -583,15 +635,19 @@ public class CostumeTest implements FabricClientGameTest {
 					float before = golem.getHealth();
 					p.attack(golem);
 					float dealt = before - golem.getHealth();
+					glows[who] = golem.hasEffect(net.minecraft.world.effect.MobEffects.GLOWING);
 					golem.discard();
 					return dealt;
 				});
 			}
 		}
 		check(Math.abs(blows[0][0] - 4f) < 0.01f, "without a costume a wooden sword hits for 4 (" + blows[0][0] + ")");
-		check(Math.abs(blows[1][0] - 8f) < 0.01f, "in Savior's hand a wooden sword hits for 8, as a plain netherite sword does (" + blows[1][0] + ")");
-		check(Math.abs(blows[1][1] - blows[0][1]) < 0.01f && blows[1][1] > 8f, "a weapon that already hits harder is left as it is (" + blows[1][1] + ")");
-		check(Math.abs(blows[1][2] - blows[0][2]) < 0.01f, "and what is not a sword is not raised (" + blows[1][2] + ")");
+		check(Math.abs(blows[1][0] - 6f) < 0.01f, "in Savior's hand it hits for 6, as with Sharpness III (" + blows[1][0] + ")");
+		check(Math.abs(blows[0][3] - 5f) < 0.01f && Math.abs(blows[1][3] - 6.5f) < 0.01f, "one with Sharpness I hits as with Sharpness IV (" + blows[0][3] + ", " + blows[1][3] + ")");
+		check(Math.abs(blows[0][4] - 11f) < 0.01f && Math.abs(blows[1][4] - 12.5f) < 0.01f, "and a netherite sword with Sharpness V as with VIII (" + blows[0][4] + ", " + blows[1][4] + ")");
+		check(glows[1] && !glows[0], "what Savior hits glows, and what anyone else hits does not");
+		check(Math.abs(blows[1][1] - blows[0][1]) < 0.01f, "an axe is no sharper for him (" + blows[1][1] + ")");
+		check(Math.abs(blows[1][2] - blows[0][2]) < 0.01f, "nor is a stick (" + blows[1][2] + ")");
 		server.runOnServer(s -> player(s).setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY));
 		coloursOff(context, server);
 		leap(context, server);

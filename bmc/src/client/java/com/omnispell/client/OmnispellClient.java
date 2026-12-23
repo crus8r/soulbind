@@ -234,6 +234,7 @@ public class OmnispellClient implements ClientModInitializer {
 		while (LEAP.consumeClick()) leap = true;
 		if (leap && client.screen == null && com.omnispell.costume.Leap.can(client.player)) ClientPlayNetworking.send(new OmniNet.CastSpell(-7));
 		LeapMotion.tick(client);
+		com.omnispell.client.costume.BladeDrip.tick(client);
 		while (MAP != null && MAP.consumeClick()) {
 			if (client.screen == null) MapKey.press();
 		}

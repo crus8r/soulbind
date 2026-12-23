@@ -34,14 +34,16 @@ public final class Costumes {
 	 * @param blade     the item a held weapon or tool is drawn as (a blade, Snapshot's spray can), or null
 	 * @param colours   the colours the dust of their spells takes, or null to leave spells their own
 	 * @param knockback how much harder everything they hit is thrown back (0 for none; a Knockback II sword adds 1.0)
-	 * @param swordFloor the least a sword in their hand hits for, enchantments counted (0 for none; a plain netherite sword is 8)
+	 * @param sharpness how many levels of Sharpness a sword in their hand has beyond its own (0 for none)
+	 * @param glow      how long whatever they hurt glows, in ticks (0 for not at all)
 	 * @param sprint    how many times as fast they sprint (0 for as anyone does); the sprint also tires them far less
 	 * @param jump      how much is added to the strength of their jump (0 for none; a plain jump is 0.42)
-	 * @param leap      whether they can leap to whoever they look at
+	 * @param runJump   how much is added to it instead while they sprint (0 for no more than {@code jump})
+	 * @param leap      whether they can leap to whoever they look at, or the way they face
 	 * @param owl       whether they carry the owl totem and can take an owl's shape
 	 */
-	public record Character(String costume, List<String> names, Supplier<Item> blade, int[] colours, double knockback, double swordFloor, double sprint, double jump,
-			boolean leap, boolean owl) {
+	public record Character(String costume, List<String> names, Supplier<Item> blade, int[] colours, double knockback, int sharpness, int glow, double sprint, double jump,
+			double runJump, boolean leap, boolean owl) {
 	}
 
 	private static final int[] GREEN = {0x3FA34D, 0x7BD88F, 0x1F6B33};
@@ -50,11 +52,11 @@ public final class Costumes {
 	private static final int[] GREEN_AND_TURQUOISE = {0x2E8B57, 0x30D5C8};
 
 	public static final List<Character> ALL = List.of(
-			new Character("savior", List.of("savior"), () -> OmniItems.AEGIS_BLADE, GREEN, 0.9, 8, 0, 0, true, false),
-			new Character("savior_hooded", List.of("dauntless", "savior hooded", "hooded savior"), () -> OmniItems.AEGIS_BLADE, GREEN, 0.9, 8, 0, 0, true, false),
-			new Character("ava", List.of("ava"), () -> OmniItems.NIGHTBORN_BLADE, BLACK_AND_WHITE, 0, 0, 0, 0, false, true),
-			new Character("snapshot", List.of("snapshot"), () -> OmniItems.SPRAY_CAN, PINK_AND_BABY_BLUE, 0, 0, 4, 0.1, false, false),
-			new Character("exodus", List.of("exodus"), null, GREEN_AND_TURQUOISE, 0, 0, 4, 0.1, false, false));
+			new Character("savior", List.of("savior"), () -> OmniItems.AEGIS_BLADE, GREEN, 0.9, 3, 160, 0, 0, 0, true, false),
+			new Character("savior_hooded", List.of("dauntless", "savior hooded", "hooded savior"), () -> OmniItems.AEGIS_BLADE, GREEN, 0.9, 3, 160, 0, 0, 0, true, false),
+			new Character("ava", List.of("ava"), () -> OmniItems.NIGHTBORN_BLADE, BLACK_AND_WHITE, 0, 0, 0, 0, 0, 0, false, true),
+			new Character("snapshot", List.of("snapshot"), () -> OmniItems.SPRAY_CAN, PINK_AND_BABY_BLUE, 0, 0, 0, 4, 0.1, 0, false, false),
+			new Character("exodus", List.of("exodus"), null, GREEN_AND_TURQUOISE, 0, 0, 0, 4, 0.1, 0.28, false, false));
 
 	/** Every name an amulet answers to, for tooltips and the guide: "Savior, Dauntless or Ava". */
 	public static String namesForText() {
