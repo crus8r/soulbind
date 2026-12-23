@@ -782,8 +782,22 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			com.omnispell.spell.Casting.cast(p, wand, 0);
 			check(com.omnispell.spell.RitualCast.channelling(p), "the stronghold ritual begins");
 		});
-		context.waitTicks(240);
-		String[] rose = {""};
+		String[] rose = {""}, told = {""};
+		for (int i = 0; i < 12; i++) { // what the game says along the way, so a ritual that stops says why
+			context.waitTicks(20);
+			String line = context.computeOnClient(c -> {
+				try {
+					for (var f : net.minecraft.client.gui.Gui.class.getDeclaredFields()) {
+						f.setAccessible(true);
+						if (f.getType() == net.minecraft.network.chat.Component.class && f.get(c.gui) instanceof net.minecraft.network.chat.Component t && !t.getString().isBlank()) return t.getString();
+					}
+				} catch (ReflectiveOperationException e) {
+					return e.toString();
+				}
+				return "";
+			});
+			if (!line.equals(told[0])) System.out.println("[omnispell-test] stronghold, after " + (i + 1) + "s: " + (told[0] = line));
+		}
 		server.runOnServer(s -> {
 			ServerPlayer p = player(s);
 			var up = com.omnispell.spell.RitualCast.standingOf(p);
