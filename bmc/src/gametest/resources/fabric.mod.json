@@ -18,7 +18,8 @@
 			"com.omnispell.test.DarkSightTest",
 			"com.omnispell.test.LodesTest",
 			"com.omnispell.test.PortalTest",
-			"com.omnispell.test.PiecesTest"
+			"com.omnispell.test.PiecesTest",
+			"com.omnispell.test.TogetherTest"
 		]
 	},
 	"depends": {
