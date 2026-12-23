@@ -789,7 +789,7 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				try {
 					for (var f : net.minecraft.client.gui.Gui.class.getDeclaredFields()) {
 						f.setAccessible(true);
-						if (f.getType() == net.minecraft.network.chat.Component.class && f.get(c.gui) instanceof net.minecraft.network.chat.Component t && !t.getString().isBlank()) return t.getString();
+						if (!java.lang.reflect.Modifier.isStatic(f.getModifiers()) && f.getType() == net.minecraft.network.chat.Component.class && f.get(c.gui) instanceof net.minecraft.network.chat.Component t && !t.getString().isBlank()) return t.getString();
 					}
 				} catch (ReflectiveOperationException e) {
 					return e.toString();
@@ -1699,6 +1699,14 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				server.runCommand("gamemode survival @a");
 				context.waitTicks(10);
 				chestLoot(context, server);
+				return;
+			}
+			if (System.getenv("OMNISPELL_KEEP") != null) { // the stronghold and the blinks into it alone
+				server.runCommand("gamemode survival @a");
+				context.waitTicks(40);
+				double high = Double.parseDouble(System.getenv("OMNISPELL_KEEP")); // how far up the check before it left the player
+				if (high > 0) server.runOnServer(s -> player(s).omni$teleportTo(((ServerLevel) player(s).level()), player(s).getX(), player(s).getY() + high, player(s).getZ(), java.util.Set.of(), 180f, 0f, true));
+				blinkIntoKeep(context, server);
 				return;
 			}
 			if (System.getenv("OMNISPELL_LOOKS") != null) { // the newest spells' looks alone
