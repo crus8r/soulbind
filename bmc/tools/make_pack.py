@@ -17,7 +17,8 @@ LOADER_VERSION = '0.19.5'
 FABRIC_API = 'fabric-api'
 # Better MC mods left out of the combined pack (file name prefixes).
 # The update checker lays its button over Singleplayer and offers plain Better MC, which would replace this pack.
-DROP = ('modpack-update-checker-',)
+# Just Zoom sits on C, the third spell's key, and Omnispell makes shared keys all fire.
+DROP = ('modpack-update-checker-', 'justzoom_')
 BMC_URL = 'https://cdn.modrinth.com/data/NHUidpfR/versions/OdTbhRit/Better%20MC%20%5BFABRIC%5D%20BMC3%20v30.mrpack'
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, '..')

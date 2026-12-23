@@ -85,6 +85,18 @@ public final class OmniNet {
 		}
 	}
 
+	/** Savior's leap: beside whom, where he comes down, and how high the arc is. */
+	public record LeapTo(int entityId, double x, double y, double z, double height) implements CustomPacketPayload {
+		public static final Type<LeapTo> TYPE = OmniNet.makeType("leap_to");
+		public static final StreamCodec<ByteBuf, LeapTo> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, LeapTo::entityId, ByteBufCodecs.DOUBLE, LeapTo::x,
+				ByteBufCodecs.DOUBLE, LeapTo::y, ByteBufCodecs.DOUBLE, LeapTo::z, ByteBufCodecs.DOUBLE, LeapTo::height, LeapTo::new);
+
+		@Override
+		public Type<LeapTo> type() {
+			return TYPE;
+		}
+	}
+
 	/** How corrupted a player is (0 to 100), so everyone can see their veins. */
 	public record CorruptionLevel(int entityId, int percent) implements CustomPacketPayload {
 		public static final Type<CorruptionLevel> TYPE = OmniNet.makeType("corruption_level");
@@ -152,11 +164,12 @@ public final class OmniNet {
 		}
 	}
 
-	/** Open the rename / recolour screen for a waypoint pair. */
-	public record OpenWaypoint(String pairId, String name, int color) implements CustomPacketPayload {
+	/** Open the rename / recolour screen for a waypoint pair. {@code taken}: for each colour, the names of the other pairs that have it. */
+	public record OpenWaypoint(String pairId, String name, int color, String taken) implements CustomPacketPayload {
 		public static final Type<OpenWaypoint> TYPE = OmniNet.makeType("open_waypoint");
 		public static final StreamCodec<ByteBuf, OpenWaypoint> CODEC = StreamCodec.composite(
-				ByteBufCodecs.STRING_UTF8, OpenWaypoint::pairId, ByteBufCodecs.STRING_UTF8, OpenWaypoint::name, ByteBufCodecs.VAR_INT, OpenWaypoint::color, OpenWaypoint::new);
+				ByteBufCodecs.STRING_UTF8, OpenWaypoint::pairId, ByteBufCodecs.STRING_UTF8, OpenWaypoint::name, ByteBufCodecs.VAR_INT, OpenWaypoint::color,
+				BIG_STRING, OpenWaypoint::taken, OpenWaypoint::new);
 
 		@Override
 		public Type<OpenWaypoint> type() {
@@ -247,6 +260,7 @@ public final class OmniNet {
 		PayloadTypeRegistry.playS2C().register(Inert.TYPE, Inert.CODEC);
 		PayloadTypeRegistry.playS2C().register(CorruptionLevel.TYPE, CorruptionLevel.CODEC);
 		PayloadTypeRegistry.playS2C().register(CacheTarget.TYPE, CacheTarget.CODEC);
+		PayloadTypeRegistry.playS2C().register(LeapTo.TYPE, LeapTo.CODEC);
 		PayloadTypeRegistry.playS2C().register(OpenWaypoint.TYPE, OpenWaypoint.CODEC);
 		PayloadTypeRegistry.playS2C().register(OpenSummoned.TYPE, OpenSummoned.CODEC);
 		PayloadTypeRegistry.playC2S().register(EditWaypoint.TYPE, EditWaypoint.CODEC);

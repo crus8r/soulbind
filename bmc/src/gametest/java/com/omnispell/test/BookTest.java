@@ -122,7 +122,8 @@ public class BookTest implements FabricClientGameTest {
 			shot(context, 2, "spellbook");
 			shot(context, 6, "wand");
 			shot(context, 3, "guide");
-			context.runOnClient(c -> c.setScreen(new com.omnispell.client.WaypointScreen("test", "Home", 10)));
+			context.runOnClient(c -> c.setScreen(new com.omnispell.client.WaypointScreen("test", "Home", 0,
+					"[[\"Mine\"],[],[],[],[\"\",\"Far Field\"],[],[],[\"\"],[],[],[],[],[],[],[\"a\",\"b\",\"c\"],[],[],[\"Tower\"],[],[\"Dark\"]]")));
 			context.waitTicks(6);
 			context.takeScreenshot("book-waypoint");
 			context.runOnClient(c -> {

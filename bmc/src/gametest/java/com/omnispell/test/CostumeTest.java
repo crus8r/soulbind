@@ -215,6 +215,178 @@ public class CostumeTest implements FabricClientGameTest {
 		});
 	}
 
+	/** The Wand page's switch for spell colours: off, spells keep their own, and the look is untouched. */
+	private static void coloursOff(ClientGameTestContext context, TestServerContext server) {
+		server.runOnServer(s -> wear(player(s), amulet("Savior")));
+		context.waitTicks(5);
+		for (boolean off : new boolean[] {true, false}) {
+			context.runOnClient(c -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new com.omnispell.net.OmniNet.BookAction("costume_part", Costumes.COLOURS)));
+			context.waitTicks(8);
+			String got = server.computeOnServer(s -> {
+				com.omnispell.costume.Tint.enter(player(s));
+				try {
+					org.joml.Vector3f v = com.omnispell.compat.Particles.dust(0xFF0000, 1f).getColor();
+					return (v.x > 0.9f && v.y < 0.1f ? "own" : "green") + " " + Costumes.off(player(s));
+				} finally {
+					com.omnispell.costume.Tint.clear();
+				}
+			});
+			check(got.equals(off ? "own 0" : "green 0"), "spell colors switched " + (off ? "off: Savior's spells keep their own, and he looks the same" : "on again: green") + " (" + got + ")");
+			check(context.computeOnClient(c -> Costumes.colours(c.player)) != off, "and the book's switch shows it");
+		}
+	}
+
+	private static final int LY = 200;
+
+	private static net.minecraft.world.entity.monster.Husk husk(ServerPlayer p, double x, double y, double z) {
+		var h = net.minecraft.world.entity.EntityType.HUSK.create(p.serverLevel());
+		h.moveTo(x, y, z, 0, 0);
+		h.setNoAi(true);
+		h.setNoGravity(true);
+		h.setPersistenceRequired();
+		p.serverLevel().addFreshEntity(h);
+		return h;
+	}
+
+	/** Back to the start of the course, full of health and mana, looking south (+z) and so far to the side; everything else cleared away. */
+	private static void ready(ClientGameTestContext context, TestServerContext server, double x0, double z0, float yaw, java.util.function.Consumer<ServerPlayer> set) {
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			for (var e : p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(90))) e.discard();
+			p.teleportTo(p.serverLevel(), x0, LY + 1, z0, yaw, 0);
+			p.setHealth(p.getMaxHealth());
+			phase(p, 3);
+			set.accept(p);
+		});
+		context.waitTicks(12);
+	}
+
+	private static double[] press(ClientGameTestContext context, TestServerContext server, int ticks) {
+		context.getInput().pressKey(com.omnispell.client.OmnispellClient.LEAP);
+		context.waitTicks(ticks);
+		return flight(server);
+	}
+
+	/** Savior's leap: loose aim, a soft landing beside whoever he looks at, a little Phase mana; nothing without a target. */
+	private static void leap(ClientGameTestContext context, TestServerContext server) {
+		server.runCommand("gamemode survival @a");
+		double[] o = server.computeOnServer(s -> {
+			ServerPlayer p = player(s);
+			wear(p, amulet("Savior"));
+			for (int i = 0; i < 9; i++) p.getInventory().setItem(i, ItemStack.EMPTY); // no wand: the bar shows for the leap alone
+			int x = p.getBlockX(), z = p.getBlockZ();
+			for (int dx = -14; dx <= 14; dx++) for (int dz = -4; dz <= 50; dz++) {
+				// a floor with a chasm across it, eight blocks wide
+				if (dz < 6 || dz > 13) p.serverLevel().setBlock(new net.minecraft.core.BlockPos(x + dx, LY, z + dz), net.minecraft.world.level.block.Blocks.SMOOTH_STONE.defaultBlockState(), 2);
+			}
+			return new double[] {x + 0.5, z + 0.5};
+		});
+		double x = o[0], z = o[1];
+		// a mob across the chasm, 12 degrees off the crosshair
+		ready(context, server, x, z, 12, p -> husk(p, x, LY + 1, z + 20));
+		context.getInput().pressKey(com.omnispell.client.OmnispellClient.LEAP);
+		context.waitTicks(7);
+		double[] mid = flight(server);
+		context.runOnClient(c -> c.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+		context.waitTicks(1);
+		context.takeScreenshot("leap");
+		context.runOnClient(c -> c.options.setCameraType(CameraType.FIRST_PERSON));
+		context.waitTicks(32);
+		double[] at = flight(server);
+		check(mid[0] > LY + 2.5, "Savior leaps high (" + String.format("%.1f", mid[0] - LY - 1) + " blocks up on the way)");
+		double gap = Math.hypot(at[2] - x, at[3] - (z + 20));
+		check(gap < 2.5 && Math.abs(at[0] - LY - 1) < 0.1, "over a chasm, to land beside a mob 20 blocks off (" + String.format("%.1f from it", gap) + ")");
+		check(server.computeOnServer(s -> player(s).getHealth() >= player(s).getMaxHealth() && player(s).onGround() && !com.omnispell.costume.Leap.leaping(player(s))), "unhurt, and done leaping");
+		check(3 - at[1] > 0.3 && 3 - at[1] <= 0.51, "for a little Phase mana (" + String.format("%.2f", 3 - at[1]) + ")");
+		// what he can't leap to
+		ready(context, server, x, z, 40, p -> husk(p, x, LY + 1, z + 20));
+		at = press(context, server, 25);
+		check(Math.hypot(at[2] - x, at[3] - z) < 0.5 && at[1] >= 3, "a mob 40 degrees off is not leapt to, and nothing is spent");
+		ready(context, server, x, z, 0, p -> husk(p, x, LY + 1, z + 34));
+		at = press(context, server, 25);
+		check(Math.hypot(at[2] - x, at[3] - z) < 0.5 && at[1] >= 3, "nor is one 34 blocks away");
+		ready(context, server, x, z, 0, p -> {
+			husk(p, x, LY + 1, z + 20);
+			for (int dx = -14; dx <= 14; dx++) for (int dy = 1; dy < 8; dy++) p.serverLevel().setBlock(net.minecraft.core.BlockPos.containing(x + dx, LY + dy, z + 16), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);
+		});
+		at = press(context, server, 25);
+		check(Math.hypot(at[2] - x, at[3] - z) < 0.5 && at[1] >= 3, "nor one behind a wall");
+		server.runOnServer(s -> {
+			for (int dx = -14; dx <= 14; dx++) for (int dy = 1; dy < 8; dy++) player(s).serverLevel().removeBlock(net.minecraft.core.BlockPos.containing(x + dx, LY + dy, z + 16), false);
+		});
+		// a player: at the same 40 degrees, and at 34 blocks
+		String friend = server.computeOnServer(s -> {
+			ServerPlayer p = player(s);
+			for (var e : p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(90))) e.discard();
+			var other = net.fabricmc.fabric.api.entity.FakePlayer.get(p.serverLevel());
+			StringBuilder seen = new StringBuilder();
+			for (double[] t : new double[][] {{0, 34}, {0, 45}, {13, 25}, {0, 60}}) {
+				other.moveTo(x + t[0], LY + 1, z + t[1], 0, 0);
+				p.serverLevel().addFreshEntity(other);
+				p.teleportTo(p.serverLevel(), x, LY + 1, z, 0, 0);
+				seen.append(com.omnispell.costume.Leap.target(p) == other ? 'y' : 'n');
+			}
+			// a mob straight ahead still comes before a friend well off to the side
+			other.moveTo(x + 13, LY + 1, z + 25, 0, 0);
+			var h = husk(p, x, LY + 1, z + 5);
+			seen.append(com.omnispell.costume.Leap.target(p) == h ? 'y' : 'n');
+			h.discard();
+			other.remove(net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
+			return seen.toString();
+		});
+		check(friend.equals("yyyny"), "a player can be leapt to from 45 blocks or 27 degrees off, not from 60, and a mob dead ahead still comes first (" + friend + ")");
+		// one high in the air: beside it, then softly down
+		ready(context, server, x, z, 0, p -> {
+			husk(p, x, LY + 13, z + 18);
+			p.connection.teleport(x, LY + 1, z, 0, -30);
+		});
+		context.getInput().pressKey(com.omnispell.client.OmnispellClient.LEAP);
+		context.waitTicks(24);
+		mid = flight(server);
+		context.waitTicks(110);
+		at = flight(server);
+		check(mid[0] > LY + 9, "a mob in the air can be leapt to (" + String.format("%.1f", mid[0] - LY - 1) + " blocks up)");
+		check(Math.abs(at[0] - LY - 1) < 0.1 && server.computeOnServer(s -> player(s).getHealth() >= player(s).getMaxHealth()), "and he floats down from it unhurt");
+		// one that moves while he is in the air
+		ready(context, server, x, z, 0, p -> husk(p, x - 2, LY + 1, z + 18));
+		context.getInput().pressKey(com.omnispell.client.OmnispellClient.LEAP);
+		for (int i = 0; i < 8; i++) {
+			context.waitTicks(2);
+			server.runOnServer(s -> {
+				for (var e : player(s).serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, player(s).getBoundingBox().inflate(60))) e.teleportTo(e.getX() + 0.5, e.getY(), e.getZ());
+			});
+		}
+		context.waitTicks(25);
+		at = flight(server);
+		gap = Math.hypot(at[2] - (x + 2), at[3] - (z + 18));
+		check(gap < 3.2, "he follows one that moves (" + String.format("%.1f from it", gap) + ")");
+		// no mana, and not Savior
+		ready(context, server, x, z, 0, p -> {
+			husk(p, x, LY + 1, z + 20);
+			phase(p, 0);
+		});
+		at = press(context, server, 5);
+		check(Math.hypot(at[2] - x, at[3] - z) < 0.5, "without Phase mana he stays where he is");
+		ready(context, server, x, z, 0, p -> {
+			husk(p, x, LY + 1, z + 20);
+			wear(p, amulet("Exodus"));
+		});
+		at = press(context, server, 25);
+		check(Math.hypot(at[2] - x, at[3] - z) < 0.5 && at[1] >= 3, "no one else leaps");
+		// the third spell's key no longer zooms
+		String zoom = context.computeOnClient(c -> {
+			for (var k : c.options.keyMappings) if (k.getName().equals("justzoom.keybinds.keybind.zoom")) return k.saveString();
+			return "not installed";
+		});
+		check(zoom.equals("key.keyboard.unknown") || zoom.equals("not installed"), "nothing zooms on C (" + zoom + ")");
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			for (var e : p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, p.getBoundingBox().inflate(90))) e.discard();
+			wear(p, amulet("Savior"));
+		});
+		context.waitTicks(10);
+	}
+
 	/** A character's blade, colours and powers: the Aegis and Nightborn blades, spell dust, Savior's strength, Ava's owl. */
 	/** Snapshot and Exodus: a sprint four times as fast that tires them far less, a higher jump, and a view that does not turn inside out. */
 	private static void speed(ClientGameTestContext context, TestServerContext server) {
@@ -421,6 +593,8 @@ public class CostumeTest implements FabricClientGameTest {
 		check(Math.abs(blows[1][1] - blows[0][1]) < 0.01f && blows[1][1] > 8f, "a weapon that already hits harder is left as it is (" + blows[1][1] + ")");
 		check(Math.abs(blows[1][2] - blows[0][2]) < 0.01f, "and what is not a sword is not raised (" + blows[1][2] + ")");
 		server.runOnServer(s -> player(s).setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY));
+		coloursOff(context, server);
+		leap(context, server);
 		// ---- Ava's owl totem
 		server.runCommand("gamemode survival @a");
 		server.runOnServer(s -> {

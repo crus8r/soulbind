@@ -37,10 +37,11 @@ public final class Costumes {
 	 * @param swordFloor the least a sword in their hand hits for, enchantments counted (0 for none; a plain netherite sword is 8)
 	 * @param sprint    how many times as fast they sprint (0 for as anyone does); the sprint also tires them far less
 	 * @param jump      how much is added to the strength of their jump (0 for none; a plain jump is 0.42)
+	 * @param leap      whether they can leap to whoever they look at
 	 * @param owl       whether they carry the owl totem and can take an owl's shape
 	 */
 	public record Character(String costume, List<String> names, Supplier<Item> blade, int[] colours, double knockback, double swordFloor, double sprint, double jump,
-			boolean owl) {
+			boolean leap, boolean owl) {
 	}
 
 	private static final int[] GREEN = {0x3FA34D, 0x7BD88F, 0x1F6B33};
@@ -49,11 +50,11 @@ public final class Costumes {
 	private static final int[] GREEN_AND_TURQUOISE = {0x2E8B57, 0x30D5C8};
 
 	public static final List<Character> ALL = List.of(
-			new Character("savior", List.of("savior"), () -> OmniItems.AEGIS_BLADE, GREEN, 0.9, 8, 0, 0, false),
-			new Character("savior_hooded", List.of("dauntless", "savior hooded", "hooded savior"), () -> OmniItems.AEGIS_BLADE, GREEN, 0.9, 8, 0, 0, false),
-			new Character("ava", List.of("ava"), () -> OmniItems.NIGHTBORN_BLADE, BLACK_AND_WHITE, 0, 0, 0, 0, true),
-			new Character("snapshot", List.of("snapshot"), () -> OmniItems.SPRAY_CAN, PINK_AND_BABY_BLUE, 0, 0, 4, 0.1, false),
-			new Character("exodus", List.of("exodus"), null, GREEN_AND_TURQUOISE, 0, 0, 4, 0.1, false));
+			new Character("savior", List.of("savior"), () -> OmniItems.AEGIS_BLADE, GREEN, 0.9, 8, 0, 0, true, false),
+			new Character("savior_hooded", List.of("dauntless", "savior hooded", "hooded savior"), () -> OmniItems.AEGIS_BLADE, GREEN, 0.9, 8, 0, 0, true, false),
+			new Character("ava", List.of("ava"), () -> OmniItems.NIGHTBORN_BLADE, BLACK_AND_WHITE, 0, 0, 0, 0, false, true),
+			new Character("snapshot", List.of("snapshot"), () -> OmniItems.SPRAY_CAN, PINK_AND_BABY_BLUE, 0, 0, 4, 0.1, false, false),
+			new Character("exodus", List.of("exodus"), null, GREEN_AND_TURQUOISE, 0, 0, 4, 0.1, false, false));
 
 	/** Every name an amulet answers to, for tooltips and the guide: "Savior, Dauntless or Ava". */
 	public static String namesForText() {
@@ -92,6 +93,9 @@ public final class Costumes {
 	/** The parts of a costume its wearer can leave off, so that part lies flat and their gear shows over it. */
 	public static final int HAIR = 1, HEAD = 2, CHEST = 4, LEGS = 8, BLADE = 16;
 	public static final String[] PARTS = {"hair", "head", "chest", "legs", "blade"};
+	/** Kept with the parts, but no part of the look: whether their spells take the character's colours. */
+	public static final String COLOURS = "colours";
+	private static final int LOOKS = 31, COLOURS_BIT = 32;
 	private static final String OFF = "omnispell_costume_off";
 
 	/** The costume a player is wearing, or null. Looked up at most once a tick per player. */
@@ -101,7 +105,12 @@ public final class Costumes {
 
 	/** The parts (HAIR | HEAD | ...) of the worn costume that are switched off; 0 with no costume. */
 	public static int off(Player player) {
-		return (int) state(player)[2];
+		return (int) state(player)[2] & LOOKS;
+	}
+
+	/** Whether this player's spells take their character's colours: true unless they switched it off. */
+	public static boolean colours(Player player) {
+		return ((int) state(player)[2] & COLOURS_BIT) == 0;
 	}
 
 	private static final Object[] NONE = {0, null, 0};
@@ -113,26 +122,30 @@ public final class Costumes {
 		if (cached != null && (int) cached[0] == tick) return cached;
 		ItemStack amulet = amulet(player);
 		String found = of(amulet);
-		cached = new Object[]{tick, found, found == null ? 0 : off(amulet)};
+		cached = new Object[]{tick, found, found == null ? 0 : switched(amulet)};
 		CACHE.put(player, cached);
 		return cached;
 	}
 
 	/** The parts an amulet has switched off: kept on the amulet, so everyone who sees the costume sees the same. */
 	public static int off(ItemStack amulet) {
-		var data = amulet.get(DataComponents.CUSTOM_DATA);
-		return data == null || !data.contains(OFF) ? 0 : data.copyTag().getInt(OFF) & 31;
+		return switched(amulet) & LOOKS;
 	}
 
-	/** Switches one part ("hair", "head", "chest", "legs" or "blade") of the worn costume on or off. */
+	private static int switched(ItemStack amulet) {
+		var data = amulet.get(DataComponents.CUSTOM_DATA);
+		return data == null || !data.contains(OFF) ? 0 : data.copyTag().getInt(OFF) & (LOOKS | COLOURS_BIT);
+	}
+
+	/** Switches one part ("hair", "head", "chest", "legs" or "blade") of the worn costume, or its spell colours, on or off. */
 	public static void toggle(Player player, String part) {
-		int bit = 0;
+		int bit = COLOURS.equals(part) ? COLOURS_BIT : 0;
 		for (int i = 0; i < PARTS.length; i++) if (PARTS[i].equals(part)) bit = 1 << i;
 		if (bit == 0) return;
 		int flip = bit;
 		java.util.function.UnaryOperator<ItemStack> change = stack -> {
 			ItemStack next = stack.copy();
-			int now = off(next) ^ flip;
+			int now = switched(next) ^ flip;
 			net.minecraft.world.item.component.CustomData.update(DataComponents.CUSTOM_DATA, next, tag -> {
 				if (now == 0) tag.remove(OFF);
 				else tag.putInt(OFF, now);

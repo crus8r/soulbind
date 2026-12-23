@@ -38,7 +38,10 @@ public final class ManaHud {
 			phase(g, client.font, g.guiHeight());
 			return;
 		}
-		if (wand.isEmpty()) return;
+		if (wand.isEmpty()) {
+			if (LeapMotion.recent()) phase(g, client.font, g.guiHeight());
+			return;
+		}
 		Font font = client.font;
 		int w = g.guiWidth();
 		int h = g.guiHeight();

@@ -102,6 +102,7 @@ public class Omnispell implements ModInitializer {
 		com.omnispell.spell.SpellCrafting.left(player);
 		com.omnispell.spell.Ritual.left(player);
 		com.omnispell.costume.OwlForm.forget(player);
+		com.omnispell.costume.Leap.forget(player);
 		PlayerStore.unload(player);
 		com.omnispell.player.CreativeLedger.left(player);
 		com.omnispell.player.AirWalk.forget(player);
@@ -114,6 +115,10 @@ public class Omnispell implements ModInitializer {
 			ServerPlayer player = context.player();
 			if (payload.slot() == -6) {
 				com.omnispell.costume.OwlForm.flap(player);
+				return;
+			}
+			if (payload.slot() == -7) {
+				com.omnispell.costume.Leap.use(player);
 				return;
 			}
 			ItemStack wand = WandItem.heldWand(player);
@@ -218,6 +223,10 @@ public class Omnispell implements ModInitializer {
 			}
 			if (!near) return;
 			com.omnispell.waypoint.Waypoints.edit(context.server(), payload.pairId(), payload.name(), payload.color());
+			if (com.omnispell.waypoint.Waypoints.sets(context.server(), pair.color).size() > 1) {
+				player.omni$sendOverlayMessage(net.minecraft.network.chat.Component.literal("This pair is " + com.omnispell.waypoint.Waypoints.label(context.server(), payload.pairId()) + ".")
+						.withStyle(st -> st.withColor(com.omnispell.waypoint.Waypoints.COLORS[pair.color])));
+			}
 		});
 	}
 
@@ -439,6 +448,7 @@ public class Omnispell implements ModInitializer {
 			com.omnispell.costume.Tint.clear();
 			for (ServerPlayer player : server.getPlayerList().getPlayers()) com.omnispell.item.CoreAbilities.tick(player);
 			for (ServerPlayer player : List.copyOf(server.getPlayerList().getPlayers())) com.omnispell.costume.OwlForm.tick(player);
+			for (ServerPlayer player : server.getPlayerList().getPlayers()) com.omnispell.costume.Leap.tick(player);
 			for (ServerPlayer player : server.getPlayerList().getPlayers()) com.omnispell.costume.Speed.tick(player);
 			if (tick % 10 == 0) {
 				MobControl.tick();

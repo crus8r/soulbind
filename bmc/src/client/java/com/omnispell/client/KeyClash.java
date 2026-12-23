@@ -25,6 +25,9 @@ public final class KeyClash {
 	/** Where a key goes when it has to move, if that key is free: Xaero's world map gives M to the minimap. */
 	private static final java.util.Map<String, Integer> PREFERRED = java.util.Map.of("gui.xaero_open_map", InputConstants.KEY_COMMA);
 
+	/** Just Zoom holds C, the third spell's key: every such cast zoomed the view. It is left without a key. */
+	private static final String ZOOM = "justzoom.keybinds.keybind.zoom";
+
 	private KeyClash() {
 	}
 
@@ -41,6 +44,14 @@ public final class KeyClash {
 		if (OmnispellClient.MAP != null) ours.add(OmnispellClient.MAP); // Xaero's world map opens on M out of the box
 		boolean changed = false;
 		for (KeyMapping other : client.options.keyMappings) {
+			// Better MC's own settings put it on C, so it does not count as on its default. Once is enough: it can be given a key again.
+			if (other.getName().equals(ZOOM) && !other.isUnbound() && !moved.contains(ZOOM) && on(ours, other)) {
+				other.setKey(InputConstants.UNKNOWN);
+				moved.add(ZOOM);
+				changed = true;
+				Omnispell.LOG.info("Took {} off its key", ZOOM);
+				continue;
+			}
 			if (ours.contains(other) || other.isUnbound() || !other.isDefault() || moved.contains(other.getName())) continue;
 			if (other.getCategory().startsWith("key.categories.")) continue; // the game's own keys are left alone
 			KeyMapping clash = null;
@@ -63,6 +74,11 @@ public final class KeyClash {
 		} catch (Exception e) {
 			Omnispell.LOG.warn("Could not note which keys were moved", e);
 		}
+	}
+
+	private static boolean on(List<KeyMapping> ours, KeyMapping other) {
+		for (KeyMapping mine : ours) if (!mine.isUnbound() && other.same(mine)) return true;
+		return false;
 	}
 
 	private static InputConstants.Key freeKey(Minecraft client, int[] codes) {

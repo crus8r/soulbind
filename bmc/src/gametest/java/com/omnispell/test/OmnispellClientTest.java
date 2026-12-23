@@ -3268,10 +3268,63 @@ public class OmnispellClientTest implements FabricClientGameTest {
 				check(p.level().getBlockState(ends[0]).getValue(com.omnispell.waypoint.WaypointBlock.COLOR) == 10
 						&& p.level().getBlockState(ends[1]).getValue(com.omnispell.waypoint.WaypointBlock.COLOR) == 10, "recolouring one end recolours both");
 			});
+			// a second pair of the same colour: set B, and one loop through all four
+			BlockPos[] loop = {ends[0], ends[1], ends[0].offset(0, 0, 12), ends[0].offset(20, 0, 12)};
+			server.runOnServer(s -> {
+				ServerPlayer p = player(s);
+				ServerLevel level = ((ServerLevel) p.level());
+				ItemStack fresh = com.omnispell.waypoint.WaypointItem.newPair(p);
+				String id = com.omnispell.waypoint.WaypointItem.pairId(fresh);
+				int given = com.omnispell.waypoint.Waypoints.pair(s, id).color;
+				check(given != 10 && com.omnispell.waypoint.Waypoints.sets(s, given).isEmpty(), "a new pair is given a colour no other pair has (" + given + ")");
+				check(com.omnispell.waypoint.Waypoints.taken(s, id).get(10).equals(List.of("Home")), "the recolour screen is told which colours are taken, and by whom");
+				for (int i = 2; i < 4; i++) {
+					level.setBlockAndUpdate(loop[i], OmniItems.WAYPOINT.defaultBlockState());
+					com.omnispell.waypoint.Waypoints.place(level, loop[i], id, given, "");
+				}
+				check(com.omnispell.waypoint.Waypoints.onward(level, loop[2]).size() == 1, "of its own colour, it goes only to its partner");
+				com.omnispell.waypoint.Waypoints.edit(s, id, "", 10);
+				check(com.omnispell.waypoint.Waypoints.label(s, id).equals("Blue B"), "recoloured to a taken colour it is set B (" + com.omnispell.waypoint.Waypoints.label(s, id) + ")");
+				check(com.omnispell.waypoint.Waypoints.label(s, com.omnispell.waypoint.Waypoints.pairAt(level, loop[0])).equals("Blue A"), "and the pair that had it is set A");
+				PlayerStore.get(p).mana[ManaPool.PHASE.ordinal()] = 5;
+			});
+			for (int i = 0; i < 5; i++) {
+				int from = i % 4, to = (i + 1) % 4;
+				server.runOnServer(s -> {
+					ServerPlayer p = player(s);
+					PlayerStore.get(p).mana[ManaPool.PHASE.ordinal()] = 5;
+					p.level().getBlockState(loop[from]).useWithoutItem(p.level(), p, new BlockHitResult(Vec3.atCenterOf(loop[from]), Direction.UP, loop[from], false));
+					check(p.blockPosition().closerThan(loop[to].above(), 2), "the four waypoints are one loop: " + (from + 1) + " goes to " + (to + 1));
+				});
+				context.waitTicks(4);
+			}
+			server.runOnServer(s -> {
+				ServerPlayer p = player(s);
+				ServerLevel level = ((ServerLevel) p.level());
+				// a stop across worlds is passed over without a pearl
+				String b = com.omnispell.waypoint.Waypoints.pairAt(level, loop[2]);
+				var pair = com.omnispell.waypoint.Waypoints.pair(s, b);
+				String was = pair.ends.get(0).dimension;
+				pair.ends.get(0).dimension = "minecraft:the_nether";
+				boolean hadPearl = p.getInventory().hasAnyMatching(st -> st.is(Items.ENDER_PEARL));
+				PlayerStore.get(p).mana[ManaPool.PHASE.ordinal()] = 5;
+				if (!hadPearl && !p.getAbilities().instabuild) {
+					level.getBlockState(loop[1]).useWithoutItem(level, p, new BlockHitResult(Vec3.atCenterOf(loop[1]), Direction.UP, loop[1], false));
+					check(p.blockPosition().closerThan(loop[3].above(), 2), "without an ender pearl, a waypoint in another world is passed over");
+				}
+				pair.ends.get(0).dimension = was;
+				for (int i = 2; i < 4; i++) {
+					com.omnispell.waypoint.Waypoints.remove(level, loop[i]);
+					level.removeBlock(loop[i], false);
+				}
+				check(com.omnispell.waypoint.Waypoints.onward(level, loop[1]).size() == 1, "with set B gone, the first pair goes back and forth as before");
+				p.teleportTo(ends[1].getX() + 0.5, ends[1].getY() + 1, ends[1].getZ() + 0.5);
+				System.out.println("[omnispell-test] pearl check " + (hadPearl || p.getAbilities().instabuild ? "skipped" : "done"));
+			});
 			context.getInput().lookAt(ends[1]);
 			context.waitTicks(10);
 			context.takeScreenshot("25-waypoint");
-			context.runOnClient(c -> c.setScreen(new com.omnispell.client.WaypointScreen("test", "Home", 10)));
+			context.runOnClient(c -> c.setScreen(new com.omnispell.client.WaypointScreen("test", "Home", 10, "[]")));
 			context.waitTicks(5);
 			context.takeScreenshot("26-waypoint-screen");
 			context.runOnClient(c -> c.setScreen(null));

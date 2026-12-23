@@ -1493,6 +1493,8 @@ public class BookScreen extends Screen {
 			oy = option(g, oy, names[i], onOff(on), on, () -> send("costume_part", part),
 					i == 4 ? "Off: what you hold looks like itself" : i == 1 ? "Off: flat" : "Off: your armor shows here");
 		}
+		boolean coloured = com.omnispell.costume.Costumes.colours(minecraft.player);
+		option(g, oy, "Spell colors", onOff(coloured), coloured, () -> send("costume_part", com.omnispell.costume.Costumes.COLOURS), "Off: spells keep their own colors");
 	}
 
 	// ------------------------------------------------------------------ guide

@@ -369,9 +369,10 @@ public final class Guide {
 				"Totem and Dragon Egg amulets stay with you when you die. A Totem amulet and a totem wand share one save every ten minutes."));
 		s.put("Costumes", List.of(
 				"Rename any amulet at an anvil to Savior, Dauntless, Ava, Snapshot or Exodus, and wear it. Everyone sees you as that character.",
-				"Armor under a costume still protects you but isn't drawn. The Wand page has a switch for each part of the costume. With a part off, your armor shows there.",
+				"Armor under a costume still protects you but isn't drawn. The Wand page has a switch for each part of the costume and for the spell colors. With a part off, your armor shows there.",
 				h("Savior and Dauntless"),
 				"Whatever they hurt is thrown back much further. Any sword hits for at least 8. Tools and swords look like the Aegis Blade. Spells are green.",
+				"Press " + OmnispellClient.LEAP.getTranslatedKeyMessage().getString() + " to leap to a mob or player you're looking toward and land softly beside them, for a little Phase mana. Players can be farther away.",
 				h("Ava"),
 				"She has the owl totem while the amulet is worn. Use it to become an owl, which can't fight, mine or cast. Gliding is free. Jump in the air to flap upward, which costs a little Phase mana. Crouch to dive. Use it again or hold something else to turn back. Tools and swords look like the Nightborn Blade. Spells are black and white.",
 				h("Snapshot"),
@@ -381,6 +382,7 @@ public final class Guide {
 		s.put("Waypoints", List.of(
 				"Waypoints come in pairs. Place both, then use either one to travel to the other. They can't be placed in the End.",
 				"Sneak and use one to rename or recolor the pair. Breaking one returns it, still paired.",
+				"Pairs of the same color become sets A, B and so on, in one loop: each use takes you to the next waypoint of that color. The recolor screen marks colors that are taken.",
 				"Travel costs Phase mana: 1 within 500 blocks, 2 within 2,000, 3 within 8,000 and 4 beyond. An ender pearl pays instead if you run out, and always pays for travel between realms.",
 				h("Dragon Egg wands"),
 				"Sneak and use the wand on a block to summon a waypoint for 3 Phase mana, once every twenty seconds. Do it again on the waypoint to take it back.",

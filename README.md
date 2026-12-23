@@ -74,7 +74,9 @@ Omnispell replaces it.
   The Omnispell potioneer decides the result; a recipe always gives the same potion.
 - An **Arcane Focus** in the off hand is the wizard's shield: 40% of each hit is paid from
   Barrier mana. The Book of Words is always kept on death.
-- **Waypoints** are crafted in pairs. Place both and use either to travel to the other.
+- **Waypoints** are crafted in pairs. Place both and use either to travel to the other. A new pair takes a
+  colour no other pair has. Pairs given the same colour become sets A, B... in one loop: each use goes on to
+  the next. The recolour screen marks taken colours with their sets.
 - **The Enchanted Forest** is Omnispell's own realm, reached by a craftable Forest Gate.
   Everything hostile there is half again as strong and scrolls found there are rarer.
   It is the only source of faewood, fae dust and familiar eggs, and holds ruins with
@@ -163,6 +165,7 @@ a waypoint realm) and falls back to other bodies without it. The changes to Bett
   game never finished starting. It stays off, so adding Aerial Hell back is safe.
 - Xaero's minimap is hidden to begin with. Omnispell adds one key for it (M): show, large,
   hide. Xaero's world map moves from M to the comma key.
+- Just Zoom is left out: it held C, the third spell's key. Where it is still installed, it loses its key once.
 - Lithium's collision shortcut is off, so petrified mobs stay solid to stand on.
 - Enhanced Celestials' advert screen no longer opens on every world join.
 - Modpack Update Checker is left out: its button lay over Singleplayer, and offered plain Better MC.
@@ -249,10 +252,13 @@ A character is more than a look:
 - **Their colours.** The coloured dust of their spells takes the character's colours (green
   for Savior and Dauntless, black and white for Ava, pink and baby blue for Snapshot, green
   and turquoise for Exodus). Shapes and every other particle
-  (flames, snow, sparks) are untouched.
+  (flames, snow, sparks) are untouched. The Wand page can switch the colours off.
 - **Savior's strength.** Whatever Savior or Dauntless hurts is thrown back much further, and
   any sword in his hand hits for at least 8 (a plain netherite sword), its enchantments
   counted; a sword that already hits harder keeps its own.
+- **Savior's leap.** His leap key (Left Alt) carries Savior or Dauntless in an arc to whoever is nearest his
+  crosshair and in plain sight, and sets him down softly beside them, for 0.5 Phase mana. Mobs: 24 blocks,
+  15 degrees off; players: 48 blocks, 30 degrees. It starts from the ground, water or a ladder.
 - **Snapshot's and Exodus's speed.** They sprint four times as fast, the sprint costs an
   eighth of the hunger, and they jump a little higher (+0.1 jump strength). Their sprint
   leaves a thin trail of dust in their colours.
@@ -263,7 +269,7 @@ A character is more than a look:
 
 Characters are listed in one table, `Costumes.ALL` (`bmc/src/main/java/com/omnispell/costume/Costumes.java`):
 the costume's id, the names an amulet may carry, what they hold, the spell colours, the extra
-knockback, the sword floor, the sprint, the jump and whether they carry the owl totem. Adding
+knockback, the sword floor, the sprint, the jump, whether they can leap and whether they carry the owl totem. Adding
 a character is a costume drawn in `bmc/tools/costumes` and listed in `build.py`, a sprite in
 `items.py` if they hold something of their own, and one line there.
 

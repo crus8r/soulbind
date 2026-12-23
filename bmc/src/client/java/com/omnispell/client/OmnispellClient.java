@@ -20,6 +20,8 @@ public class OmnispellClient implements ClientModInitializer {
 	public static final KeyMapping[] CAST = new KeyMapping[WandItem.SLOTS];
 	public static KeyMapping HUD;
 	public static KeyMapping BOOK;
+	/** Savior's leap. */
+	public static KeyMapping LEAP;
 	/** Xaero's minimap key: null when Xaero's Minimap is not installed. */
 	public static KeyMapping MAP;
 
@@ -161,6 +163,7 @@ public class OmnispellClient implements ClientModInitializer {
 		}
 		HUD = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.omnispell.hud", InputConstants.KEY_H, CATEGORY));
 		BOOK = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.omnispell.book", InputConstants.KEY_G, CATEGORY));
+		LEAP = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.omnispell.leap", InputConstants.KEY_LALT, CATEGORY));
 		if (MapKey.XAERO) MAP = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.omnispell.map", InputConstants.KEY_M, CATEGORY));
 		// another mod's key that sits on a spell key out of the box is moved aside, once
 		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STARTED.register(KeyClash::settle);
@@ -171,7 +174,7 @@ public class OmnispellClient implements ClientModInitializer {
 		ClientPlayNetworking.registerGlobalReceiver(OmniNet.BookMessage.TYPE, (payload, context) -> ClientState.say(payload.ok(), payload.text()));
 		ClientPlayNetworking.registerGlobalReceiver(OmniNet.OpenBook.TYPE, (payload, context) -> context.client().setScreen(new BookScreen()));
 		ClientPlayNetworking.registerGlobalReceiver(OmniNet.OpenWaypoint.TYPE, (payload, context) ->
-				context.client().setScreen(new WaypointScreen(payload.pairId(), payload.name(), payload.color())));
+				context.client().setScreen(new WaypointScreen(payload.pairId(), payload.name(), payload.color(), payload.taken())));
 		ClientPlayNetworking.registerGlobalReceiver(OmniNet.OpenSummoned.TYPE, (payload, context) -> context.client().setScreen(new SummonedScreen(payload.json())));
 		ClientPlayNetworking.registerGlobalReceiver(OmniNet.Shroud.TYPE, (payload, context) -> {
 			if (payload.ticks() <= 0) ClientState.shrouded.remove(payload.entityId());
@@ -183,6 +186,7 @@ public class OmnispellClient implements ClientModInitializer {
 			ClientState.cacheY = payload.y();
 			ClientState.cacheZ = payload.z();
 		});
+		ClientPlayNetworking.registerGlobalReceiver(OmniNet.LeapTo.TYPE, (payload, context) -> LeapMotion.start(context.client(), payload));
 		ClientPlayNetworking.registerGlobalReceiver(OmniNet.CorruptionLevel.TYPE, (payload, context) -> {
 			if (payload.percent() <= 0) ClientState.corruptionLevels.remove(payload.entityId());
 			else ClientState.corruptionLevels.put(payload.entityId(), payload.percent());
@@ -226,6 +230,10 @@ public class OmnispellClient implements ClientModInitializer {
 			ClientSettings.save();
 			client.player.omni$sendOverlayMessage(Component.literal(settings.showMana ? "Mana shown" : "Mana hidden"));
 		}
+		boolean leap = false;
+		while (LEAP.consumeClick()) leap = true;
+		if (leap && client.screen == null && com.omnispell.costume.Leap.can(client.player)) ClientPlayNetworking.send(new OmniNet.CastSpell(-7));
+		LeapMotion.tick(client);
 		while (MAP != null && MAP.consumeClick()) {
 			if (client.screen == null) MapKey.press();
 		}

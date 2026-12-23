@@ -21,7 +21,7 @@ public final class Tint {
 	/** From here on, dust is this player's: their character's colours if they are being one, else untouched. */
 	public static void enter(ServerPlayer player) {
 		Costumes.Character c = player == null ? null : Costumes.characterOf(player);
-		set(c == null ? null : c.colours());
+		set(c == null || !Costumes.colours(player) ? null : c.colours());
 	}
 
 	public static void enter(MinecraftServer server, UUID owner) {

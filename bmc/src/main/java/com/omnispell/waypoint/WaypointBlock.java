@@ -28,7 +28,8 @@ import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * One end of a waypoint pair. Use it to travel to the other end. Sneak and use
+ * One end of a waypoint pair. Use it to travel to the other end, or, where several
+ * pairs share the colour, on to the next of them all. Sneak and use
  * it to rename the pair or change its colour (both ends change together).
  *
  * Travel costs Phase mana, more the farther it is. With no Phase mana left, or
@@ -72,25 +73,39 @@ public class WaypointBlock extends Block {
 		}
 		Waypoints.Pair pair = Waypoints.pair(server.getServer(), pairId);
 		if (player.isShiftKeyDown()) {
-			ServerPlayNetworking.send(player, new OmniNet.OpenWaypoint(pairId, pair.name, pair.color));
+			ServerPlayNetworking.send(player, new OmniNet.OpenWaypoint(pairId, pair.name, pair.color,
+					com.omnispell.data.WordBank.GSON.toJson(Waypoints.taken(server.getServer(), pairId))));
 			return InteractionResult.SUCCESS;
 		}
-		Waypoints.End other = Waypoints.partner(server, pos);
-		if (other == null) {
+		java.util.List<Waypoints.Stop> stops = Waypoints.onward(server, pos);
+		if (stops.isEmpty()) {
 			player.omni$sendOverlayMessage(Component.literal("Its partner has not been placed yet.").withStyle(ChatFormatting.GRAY));
 			return InteractionResult.SUCCESS;
 		}
-		ServerLevel target = Waypoints.levelOf(server.getServer(), other);
+		boolean free = player.getAbilities().instabuild;
+		boolean pearl = free || player.getInventory().hasAnyMatching(stack -> stack.is(Items.ENDER_PEARL));
+		// The next stop that can be reached. One across worlds is passed over without a pearl, so the loop never sticks.
+		Waypoints.Stop next = null, across = null;
+		for (Waypoints.Stop stop : stops) {
+			ServerLevel there = Waypoints.levelOf(server.getServer(), stop.end());
+			if (there == null) continue;
+			if (there == server || pearl) {
+				next = stop;
+				break;
+			}
+			if (across == null) across = stop;
+		}
+		if (next == null) next = across;
+		ServerLevel target = next == null ? null : Waypoints.levelOf(server.getServer(), next.end());
 		if (target == null) {
 			player.omni$sendOverlayMessage(Component.literal("Its partner is in a realm that no longer exists."));
 			return InteractionResult.SUCCESS;
 		}
-		BlockPos to = other.pos();
+		BlockPos to = next.end().pos();
 		boolean sameWorld = target == server;
 		double distance = sameWorld ? Math.sqrt(pos.distSqr(to)) : Double.MAX_VALUE;
 		int manaCost = phaseCost(distance);
 
-		boolean free = player.getAbilities().instabuild;
 		if (!free) {
 			boolean needsPearl = !sameWorld || Mana.available(player, ManaPool.PHASE) < manaCost;
 			if (needsPearl) {
@@ -109,7 +124,8 @@ public class WaypointBlock extends Block {
 		player.omni$teleportTo(target, to.getX() + 0.5, to.getY() + 1.0, to.getZ() + 0.5, java.util.Set.of(), player.getYRot(), player.getXRot(), true);
 		player.fallDistance = 0;
 		depart(target, to, pair.color);
-		String name = pair.name.isEmpty() ? Waypoints.COLOR_NAMES[pair.color] + " waypoint" : pair.name;
+		Waypoints.Pair arrived = Waypoints.pair(server.getServer(), next.pairId());
+		String name = arrived.name.isEmpty() ? Waypoints.label(server.getServer(), next.pairId()) + " waypoint" : arrived.name;
 		player.omni$sendOverlayMessage(Component.literal(name).withStyle(s -> s.withColor(Waypoints.COLORS[pair.color])));
 		PlayerStore.syncVitals(player);
 		return InteractionResult.SUCCESS;

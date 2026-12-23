@@ -27,7 +27,7 @@ import java.util.UUID;
 /**
  * A waypoint, as an item. Waypoints are crafted two at a time. The first time a
  * fresh pair sits in a player's inventory it is bonded and given the next of the
- * twenty colours, so each player's pairs run through the colour wheel in order.
+ * twenty colours, passing over any that another pair in the world has.
  */
 public class WaypointItem extends BlockItem {
 	private static final String PAIR = "omni_pair";
@@ -55,13 +55,14 @@ public class WaypointItem extends BlockItem {
 		return stack;
 	}
 
-	/** A fresh pair for this player, in their next colour. */
+	/** A fresh pair for this player, in their next free colour. */
 	public static ItemStack newPair(ServerPlayer player) {
 		PlayerData data = PlayerStore.get(player);
-		int color = data.waypointPairs % Waypoints.COLORS.length;
+		String id = UUID.randomUUID().toString();
+		int color = Waypoints.claim(player.getServer(), id, data.waypointPairs % Waypoints.COLORS.length);
 		data.waypointPairs++;
 		PlayerStore.save(player);
-		return bonded(UUID.randomUUID().toString(), color, "", 2);
+		return bonded(id, color, "", 2);
 	}
 
 	private static CompoundTag tag(ItemStack stack) {
@@ -138,7 +139,7 @@ public class WaypointItem extends BlockItem {
 			Waypoints.Pair pair = Waypoints.pair(level.getServer(), pairId);
 			level.setBlockAndUpdate(context.getClickedPos(), level.getBlockState(context.getClickedPos()).setValue(WaypointBlock.COLOR, Math.floorMod(pair.color, Waypoints.COLORS.length)));
 			if (context.getPlayer() instanceof ServerPlayer player) {
-				player.omni$sendOverlayMessage(Component.literal(pair.ends.size() >= 2 ? "The pair is linked." : "First waypoint set. Place its partner elsewhere."));
+				player.omni$sendOverlayMessage(Component.literal(pair.ends.size() >= 2 ? "The pair is linked" + (Waypoints.sets(level.getServer(), Math.floorMod(pair.color, Waypoints.COLORS.length)).size() > 1 ? " as " + Waypoints.label(level.getServer(), pairId) : "") + "." : "First waypoint set. Place its partner elsewhere."));
 			}
 		}
 		return result;
