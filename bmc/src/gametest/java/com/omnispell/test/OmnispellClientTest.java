@@ -746,6 +746,9 @@ public class OmnispellClientTest implements FabricClientGameTest {
 			p.omni$teleportTo(((ServerLevel) p.level()), p.getX() - 90, p.getY(), p.getZ() + 90, java.util.Set.of(), 180f, 0f, true);
 		});
 		context.waitTicks(20);
+		// the blinks before may have left them high up: a hard landing breaks off a ritual, as it should
+		server.waitFor(s -> player(s).onGround(), 200);
+		context.waitTicks(20);
 		server.runOnServer(s -> {
 			ServerPlayer p = player(s);
 			ServerLevel level = ((ServerLevel) p.level());
