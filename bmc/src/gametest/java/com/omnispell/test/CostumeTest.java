@@ -319,10 +319,10 @@ public class CostumeTest implements FabricClientGameTest {
 		server.runOnServer(s -> {
 			for (int dx = -3; dx <= 3; dx++) for (int dz = 18; dz < 24; dz++) for (int dy = 1; dy < 5; dy++) player(s).serverLevel().removeBlock(net.minecraft.core.BlockPos.containing(x + dx, LY + dy, z + dz), false);
 		});
-		ready(context, server, x, z, 180, p -> {
+		ready(context, server, x + 10, z, 180, p -> {
 		});
 		at = press(context, server, 25);
-		check(Math.hypot(at[2] - x, at[3] - z) < 0.5 && at[1] >= 3, "facing a long drop he stays where he is, and nothing is spent");
+		check(Math.hypot(at[2] - x - 10, at[3] - z) < 0.5 && at[1] >= 3, "facing a long drop he stays where he is, and nothing is spent");
 		ready(context, server, x, z, 0, p -> {
 			husk(p, x, LY + 1, z + 20);
 			for (int dx = -14; dx <= 14; dx++) for (int dy = 1; dy < 8; dy++) p.serverLevel().setBlock(net.minecraft.core.BlockPos.containing(x + dx, LY + dy, z + 16), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);
@@ -519,8 +519,15 @@ public class CostumeTest implements FabricClientGameTest {
 			});
 			turn(context, 30f);
 			if (b[0].equals("Savior")) server.runCommand("time set midnight");
-			context.waitTicks(b[0].equals("Ava") ? 60 : 6); // time for the Nightborn Blade to drip
+			if (b[0].equals("Ava")) context.runOnClient(c -> c.options.particles().set(net.minecraft.client.ParticleStatus.ALL));
+			context.waitTicks(b[0].equals("Ava") ? 60 : b[0].equals("Savior") ? 30 : 6); // time for the Nightborn Blade to drip, and for night to fall
 			context.takeScreenshot("blade-" + b[0].toLowerCase(java.util.Locale.ROOT) + "-held");
+			if (b[0].equals("Ava")) for (int i = 0; i < 3; i++) {
+				context.waitTicks(5);
+				context.takeScreenshot("tear-held-" + i);
+			}
+			if (b[0].equals("Ava")) check(context.computeOnClient(c -> Integer.parseInt(c.particleEngine.countParticles())) > 0, "the Nightborn Blade drips");
+			if (b[0].equals("Savior")) check(context.computeOnClient(c -> com.omnispell.client.costume.BladeLight.of(c.player)) > 0, "the Aegis Blade gives off light");
 			turn(context, 0f);
 			context.runOnClient(c -> {
 				c.options.setCameraType(CameraType.FIRST_PERSON);
@@ -529,7 +536,12 @@ public class CostumeTest implements FabricClientGameTest {
 			});
 			context.waitTicks(b[0].equals("Ava") ? 60 : 6);
 			context.takeScreenshot("blade-" + b[0].toLowerCase(java.util.Locale.ROOT) + "-first-person");
+			if (b[0].equals("Ava")) for (int i = 0; i < 3; i++) {
+				context.waitTicks(5);
+				context.takeScreenshot("tear-first-person-" + i);
+			}
 			if (b[0].equals("Savior")) server.runCommand("time set noon");
+			if (b[0].equals("Ava")) context.runOnClient(c -> c.options.particles().set(net.minecraft.client.ParticleStatus.MINIMAL));
 			context.runOnClient(c -> c.options.fov().set(40));
 		}
 		// Exodus has nothing of his own to hold: a sword in his hand is the sword it is

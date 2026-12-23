@@ -256,7 +256,8 @@ A character is more than a look:
   (flames, snow, sparks) are untouched. The Wand page can switch the colours off.
 - **Savior's strength.** Whatever Savior or Dauntless hurts is thrown back much further and
   glows for eight seconds. Any sword in his hand counts as three levels of Sharpness higher
-  (Sharpness III with none of its own). The Aegis Blade is drawn at full brightness.
+  (Sharpness III with none of its own). The Aegis Blade is drawn at full brightness
+  and, with Sodium Dynamic Lights, lights the ground around him a little.
 - **Savior's leap.** His leap key (Left Alt) carries Savior or Dauntless in an arc to whoever is nearest his
   crosshair and in plain sight, and sets him down softly beside them, for 0.5 Phase mana. Mobs: 48 blocks,
   15 degrees off; players: 96 blocks, 30 degrees; in the far half of either, half as many degrees. With no one there

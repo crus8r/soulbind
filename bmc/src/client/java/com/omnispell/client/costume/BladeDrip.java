@@ -14,7 +14,7 @@ public final class BladeDrip {
 	}
 
 	/** One tear in so many ticks, on average. */
-	private static final int EVERY = 7;
+	private static final int EVERY = 4;
 
 	public static void tick(Minecraft client) {
 		if (client.level == null || client.isPaused()) return;
@@ -32,10 +32,12 @@ public final class BladeDrip {
 		double side = player.getMainArm() == HumanoidArm.RIGHT ? 1 : -1;
 		if (own) {
 			Vec3 look = player.getLookAngle(), right = Vec3.directionFromRotation(0, player.getYRot() + 90), up = right.cross(look);
-			return player.getEyePosition().add(look.scale(0.9)).add(right.scale(side * (0.62 - 0.12 * share))).add(up.scale(-0.3 + 0.5 * share));
+			// The hand is drawn with a view of its own, 70 degrees wide: placed to match on screen whatever the player's is.
+			double wide = Math.tan(Math.toRadians(Minecraft.getInstance().options.fov().get() / 2.0)) / Math.tan(Math.toRadians(35));
+			return player.getEyePosition().add(look.scale(0.9)).add(right.scale(side * wide * (0.64 + 0.2 * share))).add(up.scale(wide * (-0.42 + 0.5 * share)));
 		}
 		Vec3 ahead = Vec3.directionFromRotation(0, player.yBodyRot), right = Vec3.directionFromRotation(0, player.yBodyRot + 90);
 		double low = player.isCrouching() ? 0.2 : 0;
-		return player.position().add(right.scale(side * 0.38)).add(ahead.scale(0.45 + 0.95 * share)).add(0, 0.85 - low + 0.55 * share, 0);
+		return player.position().add(right.scale(side * 0.38)).add(ahead.scale(0.45 + 0.95 * share)).add(0, 0.72 - low + 0.28 * share, 0);
 	}
 }

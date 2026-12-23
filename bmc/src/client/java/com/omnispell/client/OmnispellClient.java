@@ -48,6 +48,7 @@ public class OmnispellClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		FamiliarRender.register();
+		com.omnispell.client.costume.BladeLight.register();
 		SerpentRender.register();
 		EagleRender.register();
 		WizardHatLayer.register();
