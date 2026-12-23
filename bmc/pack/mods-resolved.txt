@@ -12,5 +12,5 @@ YetAnotherConfigLib (YACL) | (Better MC's own)
 Cloth Config API | (Better MC's own)
 CorgiLib | 1.21.1-5.0.0.10-Fabric | LGPL-3.0-only | corgilib
 Data Anchor | 2.0.0.18-fabric | MPL-2.0 | data-anchor
-Left out of Better MC: modpack-update-checker
+Left out of Better MC: modpack-update-checker, justzoom_
 Fabric API | 0.116.19+1.21.1 (replaces Better MC's) | Fabric Loader 0.19.5
